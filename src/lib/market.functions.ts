@@ -58,7 +58,11 @@ export const getAnalysis = createServerFn({ method: "GET" })
         break;
       }
     }
-    if (!payload) throw new Error(`No data found for "${raw}" [${attempts.join(", ")}]. Try the full Yahoo ticker, e.g. RELIANCE.NS or AAPL.`);
+    if (!payload) throw new Error(
+      attempts.some((a) => a.endsWith(":429"))
+        ? "Yahoo Finance is rate-limiting requests from the server right now. A data-provider API key is needed for reliable quotes."
+        : `No data found for "${raw}". Try the full ticker, e.g. RELIANCE.NS or AAPL.`,
+    );
 
     const meta = payload["meta"] as Record<string, unknown>;
     const ts = (payload["timestamp"] as number[] | undefined) ?? [];
