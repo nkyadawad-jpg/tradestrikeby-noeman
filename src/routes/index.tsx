@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,12 +12,33 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { SMM_ITEMS, PAPA_SETUPS, type PapaSetup } from "@/lib/screener-data";
+import { getAnalysis, searchSymbols, type SearchHit } from "@/lib/market.functions";
+import type { Analysis } from "@/lib/indicators";
+import { LiveAnalysis } from "@/components/LiveAnalysis";
 import { toast, Toaster } from "sonner";
-import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen } from "lucide-react";
+import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   component: Screener,
+  head: () => ({
+    meta: [
+      { title: "SMM + PAPA Stock Screener — Live NSE & Global Data" },
+      {
+        name: "description",
+        content:
+          "Screen stocks for positional and intraday trades with live Yahoo Finance data, EMA/RSI/Stochastic/MACD signals, PAPA setups and an R:R-gated trade journal.",
+      },
+      { property: "og:title", content: "SMM + PAPA Stock Screener — Live Market Data" },
+      {
+        property: "og:description",
+        content: "Live quotes, auto-detected SMM signals, PAPA setups and a risk-reward gated journal for positional and intraday trading.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
 });
+
 
 type Mode = "positional" | "intraday";
 
@@ -70,6 +92,60 @@ function Screener() {
   const [side, setSide] = useState<"long" | "short">("long");
   const [papa, setPapa] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
+
+  const runAnalysis = useServerFn(getAnalysis);
+  const runSearch = useServerFn(searchSymbols);
+  const [live, setLive] = useState<Analysis | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [hits, setHits] = useState<SearchHit[]>([]);
+
+  async function fetchLive(sym = symbol) {
+    const s = sym.trim();
+    if (!s) { toast.error("Enter a symbol first"); return; }
+    setLoading(true);
+    setHits([]);
+    try {
+      const res = await runAnalysis({ data: { symbol: s, mode } });
+      setLive(res);
+      applyChecks(res);
+      toast.success(`${res.symbol} loaded — ${res.reasons.length} signals detected`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not fetch data");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function lookup() {
+    const q = symbol.trim();
+    if (q.length < 2) return;
+    try {
+      setHits(await runSearch({ data: { q } }));
+    } catch {
+      setHits([]);
+    }
+  }
+
+  function applyChecks(res: Analysis) {
+    const known = new Set(SMM_ITEMS.map(i => i.id));
+    const next: SmmState = {};
+    for (const [k, v] of Object.entries(res.autoChecks)) if (v && known.has(k)) next[k] = true;
+    setSmm(next);
+  }
+
+  function useSuggestedSetup(res: Analysis) {
+    setSide(res.suggested.side);
+    setEntry(res.suggested.entry);
+    setStop(res.suggested.stop);
+    setTarget(res.suggested.target);
+    toast.success("Setup copied into the trade panel");
+  }
+
+  useEffect(() => {
+    if (live) void fetchLive(live.symbol);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
 
   const { buyScore, sellScore, verdict, hatText } = useMemo(() => {
     let b = 0, s = 0;
@@ -163,12 +239,39 @@ function Screener() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Input
-              value={symbol}
-              onChange={e => setSymbol(e.target.value.toUpperCase())}
-              placeholder="SYMBOL (e.g. RELIANCE)"
-              className="w-52 font-mono uppercase"
-            />
+            <div className="relative">
+              <Input
+                value={symbol}
+                onChange={e => { setSymbol(e.target.value.toUpperCase()); setHits([]); }}
+                onKeyDown={e => { if (e.key === "Enter") void fetchLive(); }}
+                onBlur={() => setTimeout(() => setHits([]), 150)}
+                placeholder="SYMBOL (e.g. RELIANCE)"
+                className="w-52 font-mono uppercase"
+              />
+              {hits.length > 0 && (
+                <div className="absolute left-0 top-full z-30 mt-1 w-72 overflow-hidden rounded-md border border-border bg-panel shadow-lg">
+                  {hits.map(h => (
+                    <button
+                      key={h.symbol}
+                      type="button"
+                      className="block w-full px-3 py-2 text-left hover:bg-background/60"
+                      onMouseDown={() => { setSymbol(h.symbol); void fetchLive(h.symbol); }}
+                    >
+                      <span className="font-mono text-xs font-semibold">{h.symbol}</span>
+                      <span className="ml-2 text-[10px] text-muted-foreground">{h.exchange}</span>
+                      <div className="line-clamp-1 text-[11px] text-muted-foreground">{h.name}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <Button variant="outline" size="icon" onClick={lookup} aria-label="Search symbols">
+              <Search className="h-4 w-4" />
+            </Button>
+            <Button onClick={() => void fetchLive()} disabled={loading} className="bg-gold text-primary-foreground hover:bg-gold/90">
+              {loading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Activity className="mr-1 h-4 w-4" />}
+              Screen
+            </Button>
             <Select value={mode} onValueChange={(v) => setMode(v as Mode)}>
               <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -177,6 +280,7 @@ function Screener() {
               </SelectContent>
             </Select>
           </div>
+
         </div>
       </header>
 
@@ -282,7 +386,17 @@ function Screener() {
 
         {/* Sidebar */}
         <aside className="space-y-4 lg:sticky lg:top-24 self-start">
+          {live && (
+            <LiveAnalysis
+              data={live}
+              loading={loading}
+              onRefresh={() => void fetchLive(live.symbol)}
+              onApply={() => { applyChecks(live); toast.success("Checklist synced to live data"); }}
+              onUseSetup={() => useSuggestedSetup(live)}
+            />
+          )}
           <Card className="bg-panel border-border">
+
             <CardHeader className="pb-2">
               <CardTitle className="text-sm text-muted-foreground uppercase tracking-wide">Signal</CardTitle>
             </CardHeader>
