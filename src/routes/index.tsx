@@ -386,7 +386,17 @@ function Screener() {
 
         {/* Sidebar */}
         <aside className="space-y-4 lg:sticky lg:top-24 self-start">
+          {live && (
+            <LiveAnalysis
+              data={live}
+              loading={loading}
+              onRefresh={() => void fetchLive(live.symbol)}
+              onApply={() => { applyChecks(live); toast.success("Checklist synced to live data"); }}
+              onUseSetup={() => useSuggestedSetup(live)}
+            />
+          )}
           <Card className="bg-panel border-border">
+
             <CardHeader className="pb-2">
               <CardTitle className="text-sm text-muted-foreground uppercase tracking-wide">Signal</CardTitle>
             </CardHeader>
