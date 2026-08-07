@@ -93,6 +93,60 @@ function Screener() {
   const [papa, setPapa] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
 
+  const runAnalysis = useServerFn(getAnalysis);
+  const runSearch = useServerFn(searchSymbols);
+  const [live, setLive] = useState<Analysis | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [hits, setHits] = useState<SearchHit[]>([]);
+
+  async function fetchLive(sym = symbol) {
+    const s = sym.trim();
+    if (!s) { toast.error("Enter a symbol first"); return; }
+    setLoading(true);
+    setHits([]);
+    try {
+      const res = await runAnalysis({ data: { symbol: s, mode } });
+      setLive(res);
+      applyChecks(res);
+      toast.success(`${res.symbol} loaded — ${res.reasons.length} signals detected`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not fetch data");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function lookup() {
+    const q = symbol.trim();
+    if (q.length < 2) return;
+    try {
+      setHits(await runSearch({ data: { q } }));
+    } catch {
+      setHits([]);
+    }
+  }
+
+  function applyChecks(res: Analysis) {
+    const known = new Set(SMM_ITEMS.map(i => i.id));
+    const next: SmmState = {};
+    for (const [k, v] of Object.entries(res.autoChecks)) if (v && known.has(k)) next[k] = true;
+    setSmm(next);
+  }
+
+  function useSuggestedSetup(res: Analysis) {
+    setSide(res.suggested.side);
+    setEntry(res.suggested.entry);
+    setStop(res.suggested.stop);
+    setTarget(res.suggested.target);
+    toast.success("Setup copied into the trade panel");
+  }
+
+  useEffect(() => {
+    if (live) void fetchLive(live.symbol);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
+
   const { buyScore, sellScore, verdict, hatText } = useMemo(() => {
     let b = 0, s = 0;
     for (const it of SMM_ITEMS) {
