@@ -44,9 +44,11 @@ export const getAnalysis = createServerFn({ method: "GET" })
 
     let payload: Record<string, unknown> | undefined;
     let used = raw;
+    const attempts: string[] = [];
     for (const sym of candidates) {
       const url = `${YF}/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${interval}&includePrePost=false`;
       const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
+      attempts.push(`${sym}:${res.status}`);
       if (!res.ok) continue;
       const json = (await res.json()) as { chart?: { result?: Array<Record<string, unknown>> } };
       const result = json.chart?.result?.[0];
@@ -56,7 +58,7 @@ export const getAnalysis = createServerFn({ method: "GET" })
         break;
       }
     }
-    if (!payload) throw new Error(`No data found for "${raw}". Try the full Yahoo ticker, e.g. RELIANCE.NS or AAPL.`);
+    if (!payload) throw new Error(`No data found for "${raw}" [${attempts.join(", ")}]. Try the full Yahoo ticker, e.g. RELIANCE.NS or AAPL.`);
 
     const meta = payload["meta"] as Record<string, unknown>;
     const ts = (payload["timestamp"] as number[] | undefined) ?? [];
