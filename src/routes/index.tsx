@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,12 +12,33 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { SMM_ITEMS, PAPA_SETUPS, type PapaSetup } from "@/lib/screener-data";
+import { getAnalysis, searchSymbols, type SearchHit } from "@/lib/market.functions";
+import type { Analysis } from "@/lib/indicators";
+import { LiveAnalysis } from "@/components/LiveAnalysis";
 import { toast, Toaster } from "sonner";
-import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen } from "lucide-react";
+import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   component: Screener,
+  head: () => ({
+    meta: [
+      { title: "SMM + PAPA Stock Screener — Live NSE & Global Data" },
+      {
+        name: "description",
+        content:
+          "Screen stocks for positional and intraday trades with live Yahoo Finance data, EMA/RSI/Stochastic/MACD signals, PAPA setups and an R:R-gated trade journal.",
+      },
+      { property: "og:title", content: "SMM + PAPA Stock Screener — Live Market Data" },
+      {
+        property: "og:description",
+        content: "Live quotes, auto-detected SMM signals, PAPA setups and a risk-reward gated journal for positional and intraday trading.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
 });
+
 
 type Mode = "positional" | "intraday";
 
