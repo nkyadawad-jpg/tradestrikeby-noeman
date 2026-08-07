@@ -239,12 +239,39 @@ function Screener() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Input
-              value={symbol}
-              onChange={e => setSymbol(e.target.value.toUpperCase())}
-              placeholder="SYMBOL (e.g. RELIANCE)"
-              className="w-52 font-mono uppercase"
-            />
+            <div className="relative">
+              <Input
+                value={symbol}
+                onChange={e => { setSymbol(e.target.value.toUpperCase()); setHits([]); }}
+                onKeyDown={e => { if (e.key === "Enter") void fetchLive(); }}
+                onBlur={() => setTimeout(() => setHits([]), 150)}
+                placeholder="SYMBOL (e.g. RELIANCE)"
+                className="w-52 font-mono uppercase"
+              />
+              {hits.length > 0 && (
+                <div className="absolute left-0 top-full z-30 mt-1 w-72 overflow-hidden rounded-md border border-border bg-panel shadow-lg">
+                  {hits.map(h => (
+                    <button
+                      key={h.symbol}
+                      type="button"
+                      className="block w-full px-3 py-2 text-left hover:bg-background/60"
+                      onMouseDown={() => { setSymbol(h.symbol); void fetchLive(h.symbol); }}
+                    >
+                      <span className="font-mono text-xs font-semibold">{h.symbol}</span>
+                      <span className="ml-2 text-[10px] text-muted-foreground">{h.exchange}</span>
+                      <div className="line-clamp-1 text-[11px] text-muted-foreground">{h.name}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <Button variant="outline" size="icon" onClick={lookup} aria-label="Search symbols">
+              <Search className="h-4 w-4" />
+            </Button>
+            <Button onClick={() => void fetchLive()} disabled={loading} className="bg-gold text-primary-foreground hover:bg-gold/90">
+              {loading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Activity className="mr-1 h-4 w-4" />}
+              Screen
+            </Button>
             <Select value={mode} onValueChange={(v) => setMode(v as Mode)}>
               <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -253,6 +280,7 @@ function Screener() {
               </SelectContent>
             </Select>
           </div>
+
         </div>
       </header>
 
