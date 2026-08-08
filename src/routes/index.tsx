@@ -280,6 +280,28 @@ function Screener() {
                 <SelectItem value="intraday">Intraday</SelectItem>
               </SelectContent>
             </Select>
+            <div className="flex items-center gap-1.5">
+              <Label className="text-[10px] uppercase text-muted-foreground">MACD</Label>
+              <Select value={macdTf} onValueChange={(v) => setMacdTf(v as Timeframe)}>
+                <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="daily">Daily</SelectItem>
+                  <SelectItem value="weekly">Weekly</SelectItem>
+                  <SelectItem value="monthly">Monthly</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Label className="text-[10px] uppercase text-muted-foreground">Oscillators</Label>
+              <Select value={oscTf} onValueChange={(v) => setOscTf(v as Timeframe)}>
+                <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="daily">Daily</SelectItem>
+                  <SelectItem value="weekly">Weekly</SelectItem>
+                  <SelectItem value="monthly">Monthly</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
         </div>
@@ -289,10 +311,11 @@ function Screener() {
         <div>
           <Tabs defaultValue="smm">
             <TabsList className="bg-panel">
-              <TabsTrigger value="smm"><ClipboardList className="h-4 w-4 mr-1.5" />SMM Checklist</TabsTrigger>
-              <TabsTrigger value="papa"><Activity className="h-4 w-4 mr-1.5" />PAPA Setups</TabsTrigger>
+              <TabsTrigger value="smm"><ClipboardList className="h-4 w-4 mr-1.5" />Sheet 1 Checklist</TabsTrigger>
+              <TabsTrigger value="papa"><Activity className="h-4 w-4 mr-1.5" />Price Sheet Setups</TabsTrigger>
               <TabsTrigger value="journal"><BookOpen className="h-4 w-4 mr-1.5" />Journal ({trades.length})</TabsTrigger>
             </TabsList>
+
 
             <TabsContent value="smm" className="mt-4 space-y-4">
               <div className="flex justify-between items-center">
