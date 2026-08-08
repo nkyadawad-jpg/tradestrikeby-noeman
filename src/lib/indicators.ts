@@ -143,6 +143,39 @@ function pivot(values: number[], mode: "high" | "low") {
   return mode === "high" ? Math.max(...values) : Math.min(...values);
 }
 
+export type Timeframe = "daily" | "weekly" | "monthly";
+
+function bucketKey(t: number, tf: Timeframe): string {
+  const d = new Date(t);
+  if (tf === "monthly") return `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
+  // ISO-ish week bucket
+  const day = d.getUTCDay();
+  const monday = new Date(d);
+  monday.setUTCDate(d.getUTCDate() - ((day + 6) % 7));
+  return `${monday.getUTCFullYear()}-${monday.getUTCMonth()}-${monday.getUTCDate()}`;
+}
+
+/** Aggregate candles into weekly or monthly buckets. Daily returns the input. */
+export function resample(candles: Candle[], tf: Timeframe): Candle[] {
+  if (tf === "daily") return candles;
+  const out: Candle[] = [];
+  let key = "";
+  for (const c of candles) {
+    const k = bucketKey(c.t, tf);
+    const cur = out[out.length - 1];
+    if (k !== key || !cur) {
+      out.push({ ...c });
+      key = k;
+    } else {
+      cur.h = Math.max(cur.h, c.h);
+      cur.l = Math.min(cur.l, c.l);
+      cur.c = c.c;
+      cur.v += c.v;
+    }
+  }
+  return out;
+}
+
 export function analyze(
   symbol: string,
   name: string,
@@ -150,6 +183,7 @@ export function analyze(
   meta: { price: number; prevClose: number; dayHigh: number; dayLow: number; weekHigh52: number; weekLow52: number; volume: number; asOf: number },
   candles: Candle[],
   mode: "positional" | "intraday",
+  tf: { macd: Timeframe; osc: Timeframe } = { macd: "daily", osc: "daily" },
 ): Analysis {
   const closes = candles.map(c => c.c);
   const n = closes.length;
@@ -164,11 +198,19 @@ export function analyze(
       emaMap[String(p)] = +s[n - 1]!.toFixed(2);
     }
   }
-  const rsiS = rsiSeries(closes);
-  const rsi = +(rsiS[n - 1] ?? 50).toFixed(1);
-  const st = stochastic(candles);
-  const mk = macd(closes);
+
+  // MACD on its own timeframe, oscillators (Stochastic + RSI) on theirs.
+  const macdCandles = resample(candles, tf.macd);
+  const oscCandles = resample(candles, tf.osc);
+  const macdUsable = macdCandles.length > 40 ? macdCandles : candles;
+  const oscUsable = oscCandles.length > 20 ? oscCandles : candles;
+
+  const rsiS = rsiSeries(oscUsable.map(c => c.c));
+  const rsi = +(rsiS[rsiS.length - 1] ?? 50).toFixed(1);
+  const st = stochastic(oscUsable);
+  const mk = macd(macdUsable.map(c => c.c));
   const atr = atr14(candles);
+
 
   const vols = candles.map(c => c.v).filter(v => v > 0);
   const avgVolume = vols.slice(-20).reduce((a, b) => a + b, 0) / (vols.slice(-20).length || 1);
