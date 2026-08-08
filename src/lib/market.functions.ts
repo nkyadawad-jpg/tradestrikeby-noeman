@@ -32,6 +32,8 @@ export const getAnalysis = createServerFn({ method: "GET" })
       .object({
         symbol: z.string().min(1).max(30),
         mode: z.enum(["positional", "intraday"]),
+        macdTf: z.enum(["daily", "weekly", "monthly"]).default("weekly"),
+        oscTf: z.enum(["daily", "weekly", "monthly"]).default("daily"),
       })
       .parse(input),
   )
@@ -39,7 +41,8 @@ export const getAnalysis = createServerFn({ method: "GET" })
     const raw = data.symbol.trim().toUpperCase();
     // Bare Indian tickers default to NSE.
     const candidates = raw.includes(".") || raw.startsWith("^") ? [raw] : [`${raw}.NS`, `${raw}.BO`, raw];
-    const range = data.mode === "positional" ? "2y" : "1mo";
+    const needsLongHistory = data.macdTf === "monthly" || data.oscTf === "monthly";
+    const range = data.mode === "positional" ? (needsLongHistory ? "10y" : "5y") : "3mo";
     const interval = data.mode === "positional" ? "1d" : "15m";
 
     let payload: Record<string, unknown> | undefined;
@@ -74,7 +77,7 @@ export const getAnalysis = createServerFn({ method: "GET" })
       if (o == null || h == null || l == null || c == null) continue;
       candles.push({ t: ts[i]! * 1000, o, h, l, c, v: q["volume"]?.[i] ?? 0 });
     }
-    if (candles.length < 40) throw new Error(`Not enough history for ${used} to run the SMM analysis.`);
+    if (candles.length < 40) throw new Error(`Not enough history for ${used} to run the Sheet 1 analysis.`);
 
     const price = Number(meta["regularMarketPrice"] ?? candles[candles.length - 1]!.c);
     const prevClose = Number(meta["chartPreviousClose"] ?? meta["previousClose"] ?? candles[candles.length - 2]!.c);
@@ -95,5 +98,6 @@ export const getAnalysis = createServerFn({ method: "GET" })
       },
       candles,
       data.mode,
+      { macd: data.macdTf, osc: data.oscTf },
     );
   });
