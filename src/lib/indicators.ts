@@ -287,8 +287,9 @@ export function analyze(
   if (rsi > 60) { A["rsi_above_60"] = true; reasons.push(`RSI ${rsi} in bullish momentum zone`); }
   if (rsi < 40) { A["rsi_below_40"] = true; reasons.push(`RSI ${rsi} in bearish momentum zone`); }
   const win = 20;
-  if (n > win + 15) {
-    const pSlice = closes.slice(-win), rSlice = rsiS.slice(-win);
+  if (oscUsable.length > win + 15) {
+    const pSlice = oscUsable.map(c => c.c).slice(-win), rSlice = rsiS.slice(-win);
+
     const half = Math.floor(win / 2);
     const pLow1 = Math.min(...pSlice.slice(0, half)), pLow2 = Math.min(...pSlice.slice(half));
     const rLow1 = Math.min(...rSlice.slice(0, half)), rLow2 = Math.min(...rSlice.slice(half));
