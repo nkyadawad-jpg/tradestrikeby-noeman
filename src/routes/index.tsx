@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { SMM_ITEMS, PAPA_SETUPS, type PapaSetup } from "@/lib/screener-data";
 import { getAnalysis, searchSymbols, type SearchHit } from "@/lib/market.functions";
-import type { Analysis } from "@/lib/indicators";
+import type { Analysis, Timeframe } from "@/lib/indicators";
 import { LiveAnalysis } from "@/components/LiveAnalysis";
 import { toast, Toaster } from "sonner";
 import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2 } from "lucide-react";
@@ -22,16 +22,16 @@ export const Route = createFileRoute("/")({
   component: Screener,
   head: () => ({
     meta: [
-      { title: "SMM + PAPA Stock Screener — Live NSE & Global Data" },
+      { title: "Sheet 1 + Price Sheet Screener — Live NSE & Global Data" },
       {
         name: "description",
         content:
-          "Screen stocks for positional and intraday trades with live Yahoo Finance data, EMA/RSI/Stochastic/MACD signals, PAPA setups and an R:R-gated trade journal.",
+          "Screen stocks for positional and intraday trades with live Yahoo Finance data, EMA/RSI/Stochastic/MACD signals, Price Sheet setups and an R:R-gated trade journal.",
       },
-      { property: "og:title", content: "SMM + PAPA Stock Screener — Live Market Data" },
+      { property: "og:title", content: "Sheet 1 + Price Sheet Screener — Live Market Data" },
       {
         property: "og:description",
-        content: "Live quotes, auto-detected SMM signals, PAPA setups and a risk-reward gated journal for positional and intraday trading.",
+        content: "Live quotes, auto-detected Sheet 1 signals, Price Sheet setups and a risk-reward gated journal for positional and intraday trading.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -81,6 +81,8 @@ function useLocal<T>(key: string, initial: T) {
 
 function Screener() {
   const [mode, setMode] = useState<Mode>("positional");
+  const [macdTf, setMacdTf] = useState<Timeframe>("weekly");
+  const [oscTf, setOscTf] = useState<Timeframe>("daily");
   const [symbol, setSymbol] = useState("");
   const [smm, setSmm] = useLocal<SmmState>(LS_SMM, {});
   const [trades, setTrades] = useLocal<TradeEntry[]>(LS_TRADES, []);
@@ -105,7 +107,7 @@ function Screener() {
     setLoading(true);
     setHits([]);
     try {
-      const res = await runAnalysis({ data: { symbol: s, mode } });
+      const res = await runAnalysis({ data: { symbol: s, mode, macdTf, oscTf } });
       setLive(res);
       applyChecks(res);
       toast.success(`${res.symbol} loaded — ${res.reasons.length} signals detected`);
@@ -204,7 +206,7 @@ function Screener() {
       toast.error("Fill entry, stop, target and qty"); return;
     }
     if (!rrOk) {
-      toast.warning(`R:R is ${rr} — SMM rule requires ≥ 3. Saved anyway.`);
+      toast.warning(`R:R is ${rr} — Sheet 1 rule requires ≥ 3. Saved anyway.`);
     }
     const trade: TradeEntry = {
       id: crypto.randomUUID(),
@@ -482,7 +484,7 @@ function Screener() {
               </div>
 
               <div>
-                <Label className="text-xs text-muted-foreground">PAPA Setup (optional)</Label>
+                <Label className="text-xs text-muted-foreground">Price Sheet Setup (optional)</Label>
                 <Select value={papa || "none"} onValueChange={(v) => setPapa(v === "none" ? "" : v)}>
                   <SelectTrigger className="mt-1"><SelectValue placeholder="Pick a setup" /></SelectTrigger>
                   <SelectContent>
@@ -502,7 +504,7 @@ function Screener() {
         </aside>
       </main>
       <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">
-        Based on SMM Decision Checklist & PAPA Decision Sheet — Avadhut Sathe Trading Academy. Educational use only.
+        Sheet 1 checklist & Price Sheet setups. Educational use only — not investment advice.
       </footer>
     </div>
   );
