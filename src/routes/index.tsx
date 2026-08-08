@@ -234,9 +234,10 @@ function Screener() {
               <LineChart className="h-5 w-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-lg font-semibold tracking-tight">SMM + PAPA Screener</h1>
-              <p className="text-xs text-muted-foreground font-mono">Become a Pro · Money Will Flow</p>
+              <h1 className="text-lg font-semibold tracking-tight">Sheet 1 + Price Sheet Screener</h1>
+              <p className="text-xs text-muted-foreground font-mono">Think Like a Pro · Money Will Flow</p>
             </div>
+
           </div>
           <div className="flex items-center gap-2">
             <div className="relative">
