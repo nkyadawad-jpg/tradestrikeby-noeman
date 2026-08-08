@@ -226,15 +226,19 @@ export function analyze(
   const reasons: string[] = [];
   const A: Record<string, boolean> = {};
 
-  // Tide via MACD histogram slope
-  const hist = mk.hist[n - 1]!, prevHist = mk.hist[n - 2]!;
+  // Tide via MACD histogram slope, on the selected MACD timeframe
+  const mn = macdUsable.length;
+  const hist = mk.hist[mn - 1]!, prevHist = mk.hist[mn - 2]!;
   const tideUp = hist > prevHist;
-  if (tideUp) { A["tide_up"] = true; reasons.push(`MACD histogram upticking (${hist.toFixed(2)}) → Tide Up`); }
-  else { A["tide_down"] = true; reasons.push(`MACD histogram downticking (${hist.toFixed(2)}) → Tide Down`); }
+  const tfLabel = { daily: "Daily", weekly: "Weekly", monthly: "Monthly" };
+  if (tideUp) { A["tide_up"] = true; reasons.push(`${tfLabel[tf.macd]} MACD histogram upticking (${hist.toFixed(2)}) → Tide Up`); }
+  else { A["tide_down"] = true; reasons.push(`${tfLabel[tf.macd]} MACD histogram downticking (${hist.toFixed(2)}) → Tide Down`); }
 
-  // Wave via stochastic crossover
-  const k = st.k[n - 1] ?? 50, d = st.d[n - 1] ?? 50;
-  const kPrev = st.k[n - 2] ?? 50, dPrev = st.d[n - 2] ?? 50;
+  // Wave via stochastic crossover on the selected oscillator timeframe
+  const on = oscUsable.length;
+  const k = st.k[on - 1] ?? 50, d = st.d[on - 1] ?? 50;
+  const kPrev = st.k[on - 2] ?? 50, dPrev = st.d[on - 2] ?? 50;
+
   const crossUp = kPrev <= dPrev && k > d;
   const crossDown = kPrev >= dPrev && k < d;
   if (tideUp && (crossUp || k > d)) { A["wave_buy"] = true; reasons.push(`Stochastic %K ${k.toFixed(0)} above %D ${d.toFixed(0)} with Tide Up → Wave Buy`); }
