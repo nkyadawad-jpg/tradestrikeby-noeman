@@ -143,6 +143,39 @@ function pivot(values: number[], mode: "high" | "low") {
   return mode === "high" ? Math.max(...values) : Math.min(...values);
 }
 
+export type Timeframe = "daily" | "weekly" | "monthly";
+
+function bucketKey(t: number, tf: Timeframe): string {
+  const d = new Date(t);
+  if (tf === "monthly") return `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
+  // ISO-ish week bucket
+  const day = d.getUTCDay();
+  const monday = new Date(d);
+  monday.setUTCDate(d.getUTCDate() - ((day + 6) % 7));
+  return `${monday.getUTCFullYear()}-${monday.getUTCMonth()}-${monday.getUTCDate()}`;
+}
+
+/** Aggregate candles into weekly or monthly buckets. Daily returns the input. */
+export function resample(candles: Candle[], tf: Timeframe): Candle[] {
+  if (tf === "daily") return candles;
+  const out: Candle[] = [];
+  let key = "";
+  for (const c of candles) {
+    const k = bucketKey(c.t, tf);
+    const cur = out[out.length - 1];
+    if (k !== key || !cur) {
+      out.push({ ...c });
+      key = k;
+    } else {
+      cur.h = Math.max(cur.h, c.h);
+      cur.l = Math.min(cur.l, c.l);
+      cur.c = c.c;
+      cur.v += c.v;
+    }
+  }
+  return out;
+}
+
 export function analyze(
   symbol: string,
   name: string,
@@ -150,6 +183,7 @@ export function analyze(
   meta: { price: number; prevClose: number; dayHigh: number; dayLow: number; weekHigh52: number; weekLow52: number; volume: number; asOf: number },
   candles: Candle[],
   mode: "positional" | "intraday",
+  tf: { macd: Timeframe; osc: Timeframe } = { macd: "daily", osc: "daily" },
 ): Analysis {
   const closes = candles.map(c => c.c);
   const n = closes.length;
@@ -164,11 +198,19 @@ export function analyze(
       emaMap[String(p)] = +s[n - 1]!.toFixed(2);
     }
   }
-  const rsiS = rsiSeries(closes);
-  const rsi = +(rsiS[n - 1] ?? 50).toFixed(1);
-  const st = stochastic(candles);
-  const mk = macd(closes);
+
+  // MACD on its own timeframe, oscillators (Stochastic + RSI) on theirs.
+  const macdCandles = resample(candles, tf.macd);
+  const oscCandles = resample(candles, tf.osc);
+  const macdUsable = macdCandles.length > 40 ? macdCandles : candles;
+  const oscUsable = oscCandles.length > 20 ? oscCandles : candles;
+
+  const rsiS = rsiSeries(oscUsable.map(c => c.c));
+  const rsi = +(rsiS[rsiS.length - 1] ?? 50).toFixed(1);
+  const st = stochastic(oscUsable);
+  const mk = macd(macdUsable.map(c => c.c));
   const atr = atr14(candles);
+
 
   const vols = candles.map(c => c.v).filter(v => v > 0);
   const avgVolume = vols.slice(-20).reduce((a, b) => a + b, 0) / (vols.slice(-20).length || 1);
@@ -184,15 +226,19 @@ export function analyze(
   const reasons: string[] = [];
   const A: Record<string, boolean> = {};
 
-  // Tide via MACD histogram slope
-  const hist = mk.hist[n - 1]!, prevHist = mk.hist[n - 2]!;
+  // Tide via MACD histogram slope, on the selected MACD timeframe
+  const mn = macdUsable.length;
+  const hist = mk.hist[mn - 1]!, prevHist = mk.hist[mn - 2]!;
   const tideUp = hist > prevHist;
-  if (tideUp) { A["tide_up"] = true; reasons.push(`MACD histogram upticking (${hist.toFixed(2)}) → Tide Up`); }
-  else { A["tide_down"] = true; reasons.push(`MACD histogram downticking (${hist.toFixed(2)}) → Tide Down`); }
+  const tfLabel = { daily: "Daily", weekly: "Weekly", monthly: "Monthly" };
+  if (tideUp) { A["tide_up"] = true; reasons.push(`${tfLabel[tf.macd]} MACD histogram upticking (${hist.toFixed(2)}) → Tide Up`); }
+  else { A["tide_down"] = true; reasons.push(`${tfLabel[tf.macd]} MACD histogram downticking (${hist.toFixed(2)}) → Tide Down`); }
 
-  // Wave via stochastic crossover
-  const k = st.k[n - 1] ?? 50, d = st.d[n - 1] ?? 50;
-  const kPrev = st.k[n - 2] ?? 50, dPrev = st.d[n - 2] ?? 50;
+  // Wave via stochastic crossover on the selected oscillator timeframe
+  const on = oscUsable.length;
+  const k = st.k[on - 1] ?? 50, d = st.d[on - 1] ?? 50;
+  const kPrev = st.k[on - 2] ?? 50, dPrev = st.d[on - 2] ?? 50;
+
   const crossUp = kPrev <= dPrev && k > d;
   const crossDown = kPrev >= dPrev && k < d;
   if (tideUp && (crossUp || k > d)) { A["wave_buy"] = true; reasons.push(`Stochastic %K ${k.toFixed(0)} above %D ${d.toFixed(0)} with Tide Up → Wave Buy`); }
@@ -241,8 +287,9 @@ export function analyze(
   if (rsi > 60) { A["rsi_above_60"] = true; reasons.push(`RSI ${rsi} in bullish momentum zone`); }
   if (rsi < 40) { A["rsi_below_40"] = true; reasons.push(`RSI ${rsi} in bearish momentum zone`); }
   const win = 20;
-  if (n > win + 15) {
-    const pSlice = closes.slice(-win), rSlice = rsiS.slice(-win);
+  if (oscUsable.length > win + 15) {
+    const pSlice = oscUsable.map(c => c.c).slice(-win), rSlice = rsiS.slice(-win);
+
     const half = Math.floor(win / 2);
     const pLow1 = Math.min(...pSlice.slice(0, half)), pLow2 = Math.min(...pSlice.slice(half));
     const rLow1 = Math.min(...rSlice.slice(0, half)), rLow2 = Math.min(...rSlice.slice(half));
@@ -274,12 +321,13 @@ export function analyze(
     weekHigh52: +meta.weekHigh52.toFixed(2), weekLow52: +meta.weekLow52.toFixed(2),
     asOf: meta.asOf,
     timeframe: mode === "positional" ? "Daily candles · 2y" : "15m candles · 1mo",
-    tideTf: mode === "positional" ? "Weekly/Monthly (MACD proxy on daily)" : "Daily (MACD proxy on 15m)",
-    waveTf: mode === "positional" ? "Daily Stochastic" : "15m Stochastic",
+    tideTf: `${tfLabel[tf.macd]} MACD (${macdUsable.length} bars)`,
+    waveTf: `${tfLabel[tf.osc]} Stochastic & RSI (${oscUsable.length} bars)`,
     ema: emaMap,
     rsi,
     stoch: { k: +k.toFixed(1), d: +d.toFixed(1) },
-    macd: { line: +(mk.line[n - 1] ?? 0).toFixed(3), signal: +(mk.signal[n - 1] ?? 0).toFixed(3), hist: +hist.toFixed(3), prevHist: +prevHist.toFixed(3) },
+    macd: { line: +(mk.line[mn - 1] ?? 0).toFixed(3), signal: +(mk.signal[mn - 1] ?? 0).toFixed(3), hist: +hist.toFixed(3), prevHist: +prevHist.toFixed(3) },
+
     volume: Math.round(volume), avgVolume: Math.round(avgVolume), volRatio,
     atr: +atr.toFixed(2),
     support, resistance, fibRetracement,
