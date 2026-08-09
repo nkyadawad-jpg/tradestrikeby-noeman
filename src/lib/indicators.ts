@@ -15,6 +15,7 @@ export type Analysis = {
   weekLow52: number;
   asOf: number;
   timeframe: string;
+  viewTf: string;
   tideTf: string;
   waveTf: string;
   ema: Record<string, number>;
@@ -111,6 +112,7 @@ function atr14(candles: Candle[]) {
   return last.reduce((a, b) => a + b, 0) / (last.length || 1);
 }
 
+/** Named candlestick pattern for the last bar, compared against prior bars at the same timeframe. */
 function detectCandle(candles: Candle[]): string {
   const n = candles.length;
   const c = candles[n - 1]!, p = candles[n - 2]!, p2 = candles[n - 3];
@@ -120,33 +122,65 @@ function detectCandle(candles: Candle[]): string {
   const lower = Math.min(c.c, c.o) - c.l;
   const bull = c.c > c.o;
   const pBull = p.c > p.o;
+  const pBody = Math.abs(p.c - p.o);
+  const pRange = p.h - p.l || 1e-9;
+  const bodyPct = body / range;
 
-  if (body / range < 0.1) return "Doji — indecision";
-  if (lower > body * 2 && upper < body) return bull ? "Hammer" : "Hanging Man";
-  if (upper > body * 2 && lower < body) return "Inverted Hammer / Shooting Star";
-  if (bull && !pBull && c.c > p.o && c.o < p.c) return "Bullish Engulfing";
-  if (!bull && pBull && c.c < p.o && c.o > p.c) return "Bearish Engulfing";
+  // Single-bar indecision
+  if (bodyPct < 0.05) {
+    if (upper > range * 0.4 && lower > range * 0.4) return "Long-Legged Doji";
+    if (lower > range * 0.6) return "Dragonfly Doji";
+    if (upper > range * 0.6) return "Gravestone Doji";
+    return "Doji";
+  }
+
+  // Two-bar reversals (vs the prior bar at this timeframe)
+  if (bull && !pBull && c.c >= p.o && c.o <= p.c) return "Bullish Engulfing";
+  if (!bull && pBull && c.c <= p.o && c.o >= p.c) return "Bearish Engulfing";
+  if (bull && !pBull && c.o < p.c && c.c > p.o + pBody / 2 && c.c < p.o) return "Piercing Line";
+  if (!bull && pBull && c.o > p.c && c.c < p.c - pBody / 2 && c.c > p.o) return "Dark Cloud Cover";
+  if (bull && !pBull && c.o > p.c && c.c < p.o && pBody / pRange > 0.5) return "Bullish Harami";
+  if (!bull && pBull && c.o < p.c && c.c > p.o && pBody / pRange > 0.5) return "Bearish Harami";
+  if (Math.abs(c.l - p.l) / range < 0.05 && bull && !pBull) return "Tweezer Bottom";
+  if (Math.abs(c.h - p.h) / range < 0.05 && !bull && pBull) return "Tweezer Top";
+
+  // Three-bar patterns
   if (p2) {
     const p2Bear = p2.c < p2.o, p2Bull = p2.c > p2.o;
-    const pSmall = Math.abs(p.c - p.o) / (p.h - p.l || 1) < 0.35;
+    const pSmall = pBody / pRange < 0.35;
     if (p2Bear && pSmall && bull && c.c > p2.c - Math.abs(p2.c - p2.o) / 2) return "Morning Star";
     if (p2Bull && pSmall && !bull && c.c < p2.c - Math.abs(p2.c - p2.o) / 2) return "Evening Star";
     const three = candles.slice(-3);
-    if (three.every(x => x.c > x.o)) return "Three White Soldiers";
-    if (three.every(x => x.c < x.o)) return "Three Black Crows";
+    if (three.every(x => x.c > x.o) && three[2]!.c > three[1]!.c && three[1]!.c > three[0]!.c) return "Three White Soldiers";
+    if (three.every(x => x.c < x.o) && three[2]!.c < three[1]!.c && three[1]!.c < three[0]!.c) return "Three Black Crows";
   }
-  if (body / range > 0.6) return bull ? "Strong Bullish Candle" : "Strong Bearish Candle";
-  return bull ? "Bullish Candle" : "Bearish Candle";
+
+  // Single-bar shapes with shadow context
+  if (lower > body * 2 && upper < body * 0.6) return bull ? "Hammer" : "Hanging Man";
+  if (upper > body * 2 && lower < body * 0.6) return bull ? "Inverted Hammer" : "Shooting Star";
+  if (bodyPct > 0.9) return bull ? "Bullish Marubozu" : "Bearish Marubozu";
+  if (bodyPct > 0.6) return bull ? "Long White Body" : "Long Black Body";
+  if (upper > body && lower > body) return "Spinning Top";
+  if (bodyPct < 0.3) return bull ? "Small White Body" : "Small Black Body";
+  return bull ? "White Candle" : "Black Candle";
 }
 
 function pivot(values: number[], mode: "high" | "low") {
   return mode === "high" ? Math.max(...values) : Math.min(...values);
 }
 
-export type Timeframe = "daily" | "weekly" | "monthly";
+export type Timeframe = "daily" | "weekly" | "monthly" | "yearly";
+
+export const TF_LABEL: Record<Timeframe, string> = {
+  daily: "Daily",
+  weekly: "Weekly",
+  monthly: "Monthly",
+  yearly: "Yearly",
+};
 
 function bucketKey(t: number, tf: Timeframe): string {
   const d = new Date(t);
+  if (tf === "yearly") return `${d.getUTCFullYear()}`;
   if (tf === "monthly") return `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
   // ISO-ish week bucket
   const day = d.getUTCDay();
@@ -181,11 +215,17 @@ export function analyze(
   name: string,
   currency: string,
   meta: { price: number; prevClose: number; dayHigh: number; dayLow: number; weekHigh52: number; weekLow52: number; volume: number; asOf: number },
-  candles: Candle[],
+  raw: Candle[],
   mode: "positional" | "intraday",
-  tf: { macd: Timeframe; osc: Timeframe } = { macd: "daily", osc: "daily" },
+  tf: { view: Timeframe; macd: Timeframe; osc: Timeframe } = { view: "daily", macd: "daily", osc: "daily" },
+  rrTarget = 3,
 ): Analysis {
-  const closes = candles.map(c => c.c);
+  // Everything structural (EMA ladder, S/R, ATR, candle pattern, % change) is computed
+  // on the selected view timeframe.
+  const viewCandles = resample(raw, tf.view);
+  const base = viewCandles.length > 30 ? viewCandles : raw;
+
+  const closes = base.map(c => c.c);
   const n = closes.length;
   const last = closes[n - 1]!;
   const emaPeriods = [5, 13, 26, 50, 100, 200];
@@ -200,29 +240,28 @@ export function analyze(
   }
 
   // MACD on its own timeframe, oscillators (Stochastic + RSI) on theirs.
-  const macdCandles = resample(candles, tf.macd);
-  const oscCandles = resample(candles, tf.osc);
-  const macdUsable = macdCandles.length > 40 ? macdCandles : candles;
-  const oscUsable = oscCandles.length > 20 ? oscCandles : candles;
+  const macdCandles = resample(raw, tf.macd);
+  const oscCandles = resample(raw, tf.osc);
+  const macdUsable = macdCandles.length > 40 ? macdCandles : base;
+  const oscUsable = oscCandles.length > 20 ? oscCandles : base;
 
   const rsiS = rsiSeries(oscUsable.map(c => c.c));
   const rsi = +(rsiS[rsiS.length - 1] ?? 50).toFixed(1);
   const st = stochastic(oscUsable);
   const mk = macd(macdUsable.map(c => c.c));
-  const atr = atr14(candles);
+  const atr = atr14(base);
 
-
-  const vols = candles.map(c => c.v).filter(v => v > 0);
+  const vols = base.map(c => c.v).filter(v => v > 0);
   const avgVolume = vols.slice(-20).reduce((a, b) => a + b, 0) / (vols.slice(-20).length || 1);
-  const volume = candles[n - 1]!.v || meta.volume;
+  const volume = base[n - 1]!.v || meta.volume;
   const volRatio = avgVolume ? +(volume / avgVolume).toFixed(2) : 0;
 
-  const swing = candles.slice(-60);
+  const swing = base.slice(-60);
   const resistance = +pivot(swing.map(c => c.h), "high").toFixed(2);
   const support = +pivot(swing.map(c => c.l), "low").toFixed(2);
   const fibRetracement = resistance === support ? 0 : +(((resistance - last) / (resistance - support)) * 100).toFixed(1);
 
-  const pattern = detectCandle(candles);
+  const pattern = detectCandle(base);
   const reasons: string[] = [];
   const A: Record<string, boolean> = {};
 
@@ -230,7 +269,7 @@ export function analyze(
   const mn = macdUsable.length;
   const hist = mk.hist[mn - 1]!, prevHist = mk.hist[mn - 2]!;
   const tideUp = hist > prevHist;
-  const tfLabel = { daily: "Daily", weekly: "Weekly", monthly: "Monthly" };
+  const tfLabel = TF_LABEL;
   if (tideUp) { A["tide_up"] = true; reasons.push(`${tfLabel[tf.macd]} MACD histogram upticking (${hist.toFixed(2)}) → Tide Up`); }
   else { A["tide_down"] = true; reasons.push(`${tfLabel[tf.macd]} MACD histogram downticking (${hist.toFixed(2)}) → Tide Down`); }
 
@@ -246,19 +285,24 @@ export function analyze(
 
   // Candles
   const bullMap: Record<string, string> = {
-    "Hammer": "cs_hammer", "Bullish Engulfing": "cs_piercing_bull", "Morning Star": "cs_morning",
-    "Strong Bullish Candle": "cs_white", "Bullish Candle": "cs_white", "Three White Soldiers": "cs_white",
+    "Hammer": "cs_hammer", "Dragonfly Doji": "cs_hammer", "Tweezer Bottom": "cs_hammer",
+    "Bullish Engulfing": "cs_piercing_bull", "Piercing Line": "cs_piercing_bull", "Bullish Harami": "cs_piercing_bull",
+    "Morning Star": "cs_morning", "Inverted Hammer": "cs_hammer",
+    "Bullish Marubozu": "cs_white", "Long White Body": "cs_white", "White Candle": "cs_white",
+    "Small White Body": "cs_white", "Three White Soldiers": "cs_white",
   };
   const bearMap: Record<string, string> = {
-    "Hanging Man": "cs_hanging", "Bearish Engulfing": "cs_piercing_bear", "Evening Star": "cs_evening",
-    "Inverted Hammer / Shooting Star": "cs_inv_hammer", "Strong Bearish Candle": "cs_red",
-    "Bearish Candle": "cs_red", "Three Black Crows": "cs_red",
+    "Hanging Man": "cs_hanging", "Gravestone Doji": "cs_hanging", "Tweezer Top": "cs_hanging",
+    "Bearish Engulfing": "cs_piercing_bear", "Dark Cloud Cover": "cs_piercing_bear", "Bearish Harami": "cs_piercing_bear",
+    "Evening Star": "cs_evening", "Shooting Star": "cs_inv_hammer",
+    "Bearish Marubozu": "cs_red", "Long Black Body": "cs_red", "Black Candle": "cs_red",
+    "Small Black Body": "cs_red", "Three Black Crows": "cs_red",
   };
-  if (bullMap[pattern]) { A[bullMap[pattern]!] = true; reasons.push(`${pattern} on latest candle`); }
-  if (bearMap[pattern]) { A[bearMap[pattern]!] = true; reasons.push(`${pattern} on latest candle`); }
+  if (bullMap[pattern]) { A[bullMap[pattern]!] = true; reasons.push(`${pattern} on latest ${TF_LABEL[tf.view].toLowerCase()} candle`); }
+  if (bearMap[pattern]) { A[bearMap[pattern]!] = true; reasons.push(`${pattern} on latest ${TF_LABEL[tf.view].toLowerCase()} candle`); }
 
   // Volume
-  const lastBull = candles[n - 1]!.c > candles[n - 1]!.o;
+  const lastBull = base[n - 1]!.c > base[n - 1]!.o;
   if (volRatio > 1.5) {
     if (lastBull) { A["vol_green"] = true; reasons.push(`Volume ${volRatio}× 20-period average on a green candle`); }
     else { A["vol_red"] = true; reasons.push(`Volume ${volRatio}× 20-period average on a red candle`); }
@@ -303,24 +347,29 @@ export function analyze(
   if (fibRetracement >= 0 && fibRetracement <= 50) { A["fib_healthy"] = true; reasons.push(`Retracement ${fibRetracement}% from swing high — healthy`); }
   else if (fibRetracement > 61.8) { A["fib_watch"] = true; reasons.push(`Retracement ${fibRetracement}% — beyond 61.8%, caution`); }
 
-  // Suggested trade with ATR stop and 1:3 minimum
+  // Suggested trade with ATR stop and the selected R:R target
   const bullishBias = (A["tide_up"] && A["wave_buy"]) || rsi > 60;
   const side: "long" | "short" = bullishBias ? "long" : "short";
-  const stopRaw = side === "long" ? Math.min(candles[n - 1]!.l, last - 1.5 * atr) : Math.max(candles[n - 1]!.h, last + 1.5 * atr);
+  const stopRaw = side === "long" ? Math.min(base[n - 1]!.l, last - 1.5 * atr) : Math.max(base[n - 1]!.h, last + 1.5 * atr);
   const risk = Math.abs(last - stopRaw) || atr;
   const natural = side === "long" ? resistance : support;
-  const minTarget = side === "long" ? last + 3 * risk : last - 3 * risk;
+  const minTarget = side === "long" ? last + rrTarget * risk : last - rrTarget * risk;
   const target = side === "long" ? Math.max(natural, minTarget) : Math.min(natural, minTarget);
+
+  // % change is measured on the selected view timeframe (bar close vs prior bar close)
+  const prevViewClose = closes[n - 2] ?? meta.prevClose;
+  const changePct = prevViewClose ? +(((meta.price - prevViewClose) / prevViewClose) * 100).toFixed(2) : 0;
 
   return {
     symbol, name, currency,
     price: +meta.price.toFixed(2),
-    prevClose: +meta.prevClose.toFixed(2),
-    changePct: meta.prevClose ? +(((meta.price - meta.prevClose) / meta.prevClose) * 100).toFixed(2) : 0,
+    prevClose: +prevViewClose.toFixed(2),
+    changePct,
     dayHigh: +meta.dayHigh.toFixed(2), dayLow: +meta.dayLow.toFixed(2),
     weekHigh52: +meta.weekHigh52.toFixed(2), weekLow52: +meta.weekLow52.toFixed(2),
     asOf: meta.asOf,
-    timeframe: mode === "positional" ? "Daily candles · 2y" : "15m candles · 1mo",
+    timeframe: `${TF_LABEL[tf.view]} candles · ${n} bars${mode === "intraday" ? " · intraday feed" : ""}`,
+    viewTf: TF_LABEL[tf.view],
     tideTf: `${tfLabel[tf.macd]} MACD (${macdUsable.length} bars)`,
     waveTf: `${tfLabel[tf.osc]} Stochastic & RSI (${oscUsable.length} bars)`,
     ema: emaMap,
