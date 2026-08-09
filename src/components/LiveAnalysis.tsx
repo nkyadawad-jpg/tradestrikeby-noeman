@@ -56,12 +56,13 @@ export function LiveAnalysis({
           </span>
           <span className={`font-mono text-sm ${up ? "text-bull" : "text-bear"}`}>
             {up ? "+" : ""}
-            {data.changePct}%
+            {data.changePct}% <span className="text-muted-foreground">{data.viewTf}</span>
           </span>
         </div>
         <p className="font-mono text-[10px] text-muted-foreground">
           {data.timeframe} · as of {new Date(data.asOf).toLocaleString("en-IN")} · delayed 15m
         </p>
+
 
         <div className="grid grid-cols-3 gap-2">
           <Stat label="RSI 14" value={String(data.rsi)} tone={data.rsi > 60 ? "bull" : data.rsi < 40 ? "bear" : undefined} />
@@ -91,9 +92,10 @@ export function LiveAnalysis({
         </div>
 
         <div className="rounded-md border border-border bg-background/40 p-2">
-          <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Latest candle</div>
+          <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Latest {data.viewTf.toLowerCase()} candle</div>
           <div className="text-sm">{data.candlePattern}</div>
         </div>
+
 
         <Separator />
         <div>

@@ -32,8 +32,10 @@ export const getAnalysis = createServerFn({ method: "GET" })
       .object({
         symbol: z.string().min(1).max(30),
         mode: z.enum(["positional", "intraday"]),
-        macdTf: z.enum(["daily", "weekly", "monthly"]).default("weekly"),
-        oscTf: z.enum(["daily", "weekly", "monthly"]).default("daily"),
+        viewTf: z.enum(["daily", "weekly", "monthly", "yearly"]).default("daily"),
+        macdTf: z.enum(["daily", "weekly", "monthly", "yearly"]).default("weekly"),
+        oscTf: z.enum(["daily", "weekly", "monthly", "yearly"]).default("daily"),
+        rrTarget: z.number().min(0.5).max(20).default(3),
       })
       .parse(input),
   )
@@ -41,8 +43,9 @@ export const getAnalysis = createServerFn({ method: "GET" })
     const raw = data.symbol.trim().toUpperCase();
     // Bare Indian tickers default to NSE.
     const candidates = raw.includes(".") || raw.startsWith("^") ? [raw] : [`${raw}.NS`, `${raw}.BO`, raw];
-    const needsLongHistory = data.macdTf === "monthly" || data.oscTf === "monthly";
-    const range = data.mode === "positional" ? (needsLongHistory ? "10y" : "5y") : "3mo";
+    const tfs = [data.viewTf, data.macdTf, data.oscTf];
+    const needsLongHistory = tfs.includes("monthly") || tfs.includes("yearly");
+    const range = data.mode === "positional" ? (needsLongHistory ? "max" : "5y") : "3mo";
     const interval = data.mode === "positional" ? "1d" : "15m";
 
     let payload: Record<string, unknown> | undefined;
@@ -98,6 +101,7 @@ export const getAnalysis = createServerFn({ method: "GET" })
       },
       candles,
       data.mode,
-      { macd: data.macdTf, osc: data.oscTf },
+      { view: data.viewTf, macd: data.macdTf, osc: data.oscTf },
+      data.rrTarget,
     );
   });

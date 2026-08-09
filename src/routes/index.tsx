@@ -15,29 +15,39 @@ import { SMM_ITEMS, PAPA_SETUPS, type PapaSetup } from "@/lib/screener-data";
 import { getAnalysis, searchSymbols, type SearchHit } from "@/lib/market.functions";
 import type { Analysis, Timeframe } from "@/lib/indicators";
 import { LiveAnalysis } from "@/components/LiveAnalysis";
+import { OptionTradeModule } from "@/components/OptionTradeModule";
 import { toast, Toaster } from "sonner";
-import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2 } from "lucide-react";
+import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2, CandlestickChart } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   component: Screener,
   head: () => ({
     meta: [
-      { title: "Sheet 1 + Price Sheet Screener — Live NSE & Global Data" },
+      { title: "TradeStrike.Ai by Noeman — Stock & Options Screener" },
       {
         name: "description",
         content:
-          "Screen stocks for positional and intraday trades with live Yahoo Finance data, EMA/RSI/Stochastic/MACD signals, Price Sheet setups and an R:R-gated trade journal.",
+          "TradeStrike.Ai screens stocks for positional and intraday trades: multi-timeframe EMA/RSI/MACD signals, named candle patterns, adjustable risk:reward and AI option-chain analysis.",
       },
-      { property: "og:title", content: "Sheet 1 + Price Sheet Screener — Live Market Data" },
+      { property: "og:title", content: "TradeStrike.Ai by Noeman — Stock & Options Screener" },
       {
         property: "og:description",
-        content: "Live quotes, auto-detected Sheet 1 signals, Price Sheet setups and a risk-reward gated journal for positional and intraday trading.",
+        content: "Daily to yearly timeframe analysis, adjustable risk:reward levels, named candlestick patterns and buy-only option ideas from your option chain screenshot.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
 });
+
+const TF_OPTIONS: { value: Timeframe; label: string }[] = [
+  { value: "daily", label: "Daily" },
+  { value: "weekly", label: "Weekly" },
+  { value: "monthly", label: "Monthly" },
+  { value: "yearly", label: "Yearly" },
+];
+
+const RR_PRESETS = [1, 2, 3];
 
 
 type Mode = "positional" | "intraday";
@@ -81,8 +91,10 @@ function useLocal<T>(key: string, initial: T) {
 
 function Screener() {
   const [mode, setMode] = useState<Mode>("positional");
+  const [viewTf, setViewTf] = useState<Timeframe>("daily");
   const [macdTf, setMacdTf] = useState<Timeframe>("weekly");
   const [oscTf, setOscTf] = useState<Timeframe>("daily");
+  const [rrTarget, setRrTarget] = useState<number>(3);
   const [symbol, setSymbol] = useState("");
   const [smm, setSmm] = useLocal<SmmState>(LS_SMM, {});
   const [trades, setTrades] = useLocal<TradeEntry[]>(LS_TRADES, []);
@@ -107,7 +119,7 @@ function Screener() {
     setLoading(true);
     setHits([]);
     try {
-      const res = await runAnalysis({ data: { symbol: s, mode, macdTf, oscTf } });
+      const res = await runAnalysis({ data: { symbol: s, mode, viewTf, macdTf, oscTf, rrTarget } });
       setLive(res);
       applyChecks(res);
       toast.success(`${res.symbol} loaded — ${res.reasons.length} signals detected`);
@@ -143,10 +155,27 @@ function Screener() {
     toast.success("Setup copied into the trade panel");
   }
 
+  /** Recompute entry/stop/target from the live setup for a given reward:risk ratio. */
+  function applyRR(ratio: number, res: Analysis | null = live) {
+    setRrTarget(ratio);
+    if (!res) return;
+    const e = res.suggested.entry;
+    const s = res.suggested.stop;
+    const risk = Math.abs(e - s) || res.atr;
+    const long = res.suggested.side === "long";
+    const natural = long ? res.resistance : res.support;
+    const ratioTarget = long ? e + ratio * risk : e - ratio * risk;
+    const t = long ? Math.max(natural, ratioTarget) : Math.min(natural, ratioTarget);
+    setSide(res.suggested.side);
+    setEntry(+e.toFixed(2));
+    setStop(+s.toFixed(2));
+    setTarget(+t.toFixed(2));
+  }
+
   useEffect(() => {
     if (live) void fetchLive(live.symbol);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
+  }, [mode, viewTf, macdTf, oscTf]);
 
 
   const { buyScore, sellScore, verdict, hatText } = useMemo(() => {
@@ -183,7 +212,7 @@ function Screener() {
     return +(Math.abs(Number(entry) - Number(stop)) * Number(qty)).toFixed(2);
   }, [entry, stop, qty]);
 
-  const rrOk = rr >= 3;
+  const rrOk = rr >= rrTarget;
 
   const sections = useMemo(() => {
     const map = new Map<string, typeof SMM_ITEMS>();
@@ -206,7 +235,7 @@ function Screener() {
       toast.error("Fill entry, stop, target and qty"); return;
     }
     if (!rrOk) {
-      toast.warning(`R:R is ${rr} — Sheet 1 rule requires ≥ 3. Saved anyway.`);
+      toast.warning(`R:R is ${rr} — below your 1:${rrTarget} target. Saved anyway.`);
     }
     const trade: TradeEntry = {
       id: crypto.randomUUID(),
@@ -229,35 +258,41 @@ function Screener() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Toaster theme="dark" position="top-right" richColors />
-      <header className="border-b border-border bg-panel/80 backdrop-blur sticky top-0 z-20">
-        <div className="mx-auto max-w-7xl px-4 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-md bg-gold flex items-center justify-center">
-              <LineChart className="h-5 w-5 text-primary-foreground" />
+      <header className="sticky top-0 z-20 border-b border-border bg-panel/90 backdrop-blur">
+        <div className="mx-auto max-w-7xl space-y-3 px-3 py-3 sm:px-4 sm:py-4">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-gold">
+                <LineChart className="h-5 w-5 text-primary-foreground" />
+              </div>
+              <h1 className="truncate text-base font-semibold tracking-tight sm:text-lg">TradeStrike.Ai by Noeman</h1>
             </div>
-            <div>
-              <h1 className="text-lg font-semibold tracking-tight">Sheet 1 + Price Sheet Screener</h1>
-              <p className="text-xs text-muted-foreground font-mono">Think Like a Pro · Money Will Flow</p>
-            </div>
-
+            <Select value={mode} onValueChange={(v) => setMode(v as Mode)}>
+              <SelectTrigger className="w-32 sm:w-36"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="positional">Positional</SelectItem>
+                <SelectItem value="intraday">Intraday</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="relative">
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative flex-1 min-w-0">
               <Input
                 value={symbol}
                 onChange={e => { setSymbol(e.target.value.toUpperCase()); setHits([]); }}
                 onKeyDown={e => { if (e.key === "Enter") void fetchLive(); }}
                 onBlur={() => setTimeout(() => setHits([]), 150)}
                 placeholder="SYMBOL (e.g. RELIANCE)"
-                className="w-52 font-mono uppercase"
+                className="h-11 w-full font-mono uppercase sm:h-10"
               />
               {hits.length > 0 && (
-                <div className="absolute left-0 top-full z-30 mt-1 w-72 overflow-hidden rounded-md border border-border bg-panel shadow-lg">
+                <div className="absolute left-0 top-full z-30 mt-1 w-full max-w-sm overflow-hidden rounded-md border border-border bg-panel shadow-lg">
                   {hits.map(h => (
                     <button
                       key={h.symbol}
                       type="button"
-                      className="block w-full px-3 py-2 text-left hover:bg-background/60"
+                      className="block w-full px-3 py-2.5 text-left hover:bg-background/60"
                       onMouseDown={() => { setSymbol(h.symbol); void fetchLive(h.symbol); }}
                     >
                       <span className="font-mono text-xs font-semibold">{h.symbol}</span>
@@ -268,54 +303,62 @@ function Screener() {
                 </div>
               )}
             </div>
-            <Button variant="outline" size="icon" onClick={lookup} aria-label="Search symbols">
-              <Search className="h-4 w-4" />
-            </Button>
-            <Button onClick={() => void fetchLive()} disabled={loading} className="bg-gold text-primary-foreground hover:bg-gold/90">
-              {loading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Activity className="mr-1 h-4 w-4" />}
-              Screen
-            </Button>
-            <Select value={mode} onValueChange={(v) => setMode(v as Mode)}>
-              <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="positional">Positional</SelectItem>
-                <SelectItem value="intraday">Intraday</SelectItem>
-              </SelectContent>
-            </Select>
-            <div className="flex items-center gap-1.5">
-              <Label className="text-[10px] uppercase text-muted-foreground">MACD</Label>
-              <Select value={macdTf} onValueChange={(v) => setMacdTf(v as Timeframe)}>
-                <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="daily">Daily</SelectItem>
-                  <SelectItem value="weekly">Weekly</SelectItem>
-                  <SelectItem value="monthly">Monthly</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="flex gap-2">
+              <Button variant="outline" size="icon" className="h-11 w-11 shrink-0 sm:h-10 sm:w-10" onClick={lookup} aria-label="Search symbols">
+                <Search className="h-4 w-4" />
+              </Button>
+              <Button
+                onClick={() => void fetchLive()}
+                disabled={loading}
+                className="h-11 flex-1 bg-gold text-primary-foreground hover:bg-gold/90 sm:h-10 sm:flex-none"
+              >
+                {loading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Activity className="mr-1 h-4 w-4" />}
+                Screen
+              </Button>
             </div>
-            <div className="flex items-center gap-1.5">
-              <Label className="text-[10px] uppercase text-muted-foreground">Oscillators</Label>
-              <Select value={oscTf} onValueChange={(v) => setOscTf(v as Timeframe)}>
-                <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            <TfPicker label="Timeframe" value={viewTf} onChange={setViewTf} />
+            <TfPicker label="MACD" value={macdTf} onChange={setMacdTf} />
+            <TfPicker label="Oscillators" value={oscTf} onChange={setOscTf} />
+            <div className="min-w-0">
+              <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">Risk : Reward</Label>
+              <Select
+                value={RR_PRESETS.includes(rrTarget) ? String(rrTarget) : "custom"}
+                onValueChange={(v) => applyRR(v === "custom" ? 4 : Number(v))}
+              >
+                <SelectTrigger className="mt-1 h-11 w-full sm:h-9"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="daily">Daily</SelectItem>
-                  <SelectItem value="weekly">Weekly</SelectItem>
-                  <SelectItem value="monthly">Monthly</SelectItem>
+                  {RR_PRESETS.map(r => <SelectItem key={r} value={String(r)}>1 : {r}</SelectItem>)}
+                  <SelectItem value="custom">Custom…</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
-
+          {!RR_PRESETS.includes(rrTarget) && (
+            <div className="flex items-center gap-2">
+              <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">Custom R:R 1 :</Label>
+              <Input
+                type="number" step="0.1" min="0.5" max="20"
+                value={rrTarget}
+                onChange={e => applyRR(Number(e.target.value) || 1)}
+                className="h-9 w-24 font-mono"
+              />
+            </div>
+          )}
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 grid lg:grid-cols-[1fr_360px] gap-6">
-        <div>
+
+      <main className="mx-auto grid max-w-7xl gap-6 px-3 pb-28 pt-4 sm:px-4 sm:py-6 lg:grid-cols-[1fr_380px] lg:pb-6">
+        <div className="min-w-0">
           <Tabs defaultValue="smm">
-            <TabsList className="bg-panel">
-              <TabsTrigger value="smm"><ClipboardList className="h-4 w-4 mr-1.5" />Sheet 1 Checklist</TabsTrigger>
-              <TabsTrigger value="papa"><Activity className="h-4 w-4 mr-1.5" />Price Sheet Setups</TabsTrigger>
-              <TabsTrigger value="journal"><BookOpen className="h-4 w-4 mr-1.5" />Journal ({trades.length})</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2 gap-1 bg-panel sm:flex sm:w-auto">
+              <TabsTrigger value="smm" className="text-xs sm:text-sm"><ClipboardList className="mr-1.5 h-4 w-4" />Sheet 1</TabsTrigger>
+              <TabsTrigger value="papa" className="text-xs sm:text-sm"><Activity className="mr-1.5 h-4 w-4" />Price Sheet</TabsTrigger>
+              <TabsTrigger value="options" className="text-xs sm:text-sm"><CandlestickChart className="mr-1.5 h-4 w-4" />Options</TabsTrigger>
+              <TabsTrigger value="journal" className="text-xs sm:text-sm"><BookOpen className="mr-1.5 h-4 w-4" />Journal ({trades.length})</TabsTrigger>
             </TabsList>
 
 
@@ -356,11 +399,22 @@ function Screener() {
               ))}
             </TabsContent>
 
-            <TabsContent value="papa" className="mt-4 grid md:grid-cols-2 gap-3">
+            <TabsContent value="papa" className="mt-4 grid gap-3 md:grid-cols-2">
               {PAPA_SETUPS.map(s => (
                 <PapaCard key={s.id} setup={s} selected={papa === s.name} onSelect={() => setPapa(papa === s.name ? "" : s.name)} />
               ))}
             </TabsContent>
+
+            <TabsContent value="options" className="mt-4">
+              <OptionTradeModule
+                symbol={live?.symbol ?? symbol}
+                spot={live?.price}
+                bias={live ? live.suggested.side : "unknown"}
+                rrTarget={rrTarget}
+                context={live ? `${live.viewTf} view · ${live.candlePattern} · RSI ${live.rsi} · ${live.tideTf} · ATR ${live.atr} · support ${live.support} · resistance ${live.resistance}` : undefined}
+              />
+            </TabsContent>
+
 
             <TabsContent value="journal" className="mt-4">
               {trades.length === 0 ? (
@@ -464,24 +518,52 @@ function Screener() {
                   <TrendingDown className="h-4 w-4 mr-1" /> Short
                 </Button>
               </div>
-              <NumField label="Entry" value={entry} onChange={setEntry} />
-              <NumField label="Stop Loss" value={stop} onChange={setStop} />
-              <NumField label="Target" value={target} onChange={setTarget} />
-              <NumField label="Quantity" value={qty} onChange={setQty} />
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-1">
+                <NumField label="Entry" value={entry} onChange={setEntry} />
+                <NumField label="Stop Loss" value={stop} onChange={setStop} />
+                <NumField label="Target" value={target} onChange={setTarget} />
+                <NumField label="Quantity" value={qty} onChange={setQty} />
+              </div>
+
+              <div>
+                <Label className="text-xs text-muted-foreground">Reward : Risk target</Label>
+                <div className="mt-1 grid grid-cols-4 gap-1.5">
+                  {RR_PRESETS.map(r => (
+                    <Button
+                      key={r}
+                      size="sm"
+                      variant={rrTarget === r ? "default" : "outline"}
+                      className={`h-10 ${rrTarget === r ? "bg-gold text-primary-foreground hover:bg-gold/90" : ""}`}
+                      onClick={() => applyRR(r)}
+                    >
+                      1:{r}
+                    </Button>
+                  ))}
+                  <Input
+                    type="number" step="0.1" min="0.5" max="20"
+                    value={rrTarget}
+                    onChange={e => applyRR(Number(e.target.value) || 1)}
+                    className="h-10 font-mono"
+                    aria-label="Custom reward to risk ratio"
+                  />
+                </div>
+                <p className="mt-1 text-[10px] text-muted-foreground">Recalculates entry, stop and target from the live setup and support/resistance.</p>
+              </div>
 
               <div className={`rounded-md border p-3 ${rrOk ? "border-bull/40 bg-bull/10" : "border-warn/40 bg-warn/10"}`}>
                 <div className="flex items-center justify-between text-xs">
                   <span className="uppercase text-muted-foreground">Risk : Reward</span>
                   {rrOk ? <Badge className="bg-bull text-primary-foreground">Take it</Badge>
-                    : <Badge className="bg-warn text-primary-foreground"><ShieldAlert className="h-3 w-3 mr-1" />R:R &lt; 3</Badge>}
+                    : <Badge className="bg-warn text-primary-foreground"><ShieldAlert className="mr-1 h-3 w-3" />Below 1:{rrTarget}</Badge>}
                 </div>
-                <div className={`text-2xl font-mono font-bold mt-1 ${rrOk ? "text-bull" : "text-warn"}`}>
+                <div className={`mt-1 font-mono text-2xl font-bold ${rrOk ? "text-bull" : "text-warn"}`}>
                   1 : {rr || "—"}
                 </div>
-                <div className="text-[11px] text-muted-foreground mt-1 font-mono">
+                <div className="mt-1 font-mono text-[11px] text-muted-foreground">
                   Capital at risk: ₹{riskAmount.toLocaleString("en-IN")}
                 </div>
               </div>
+
 
               <div>
                 <Label className="text-xs text-muted-foreground">Price Sheet Setup (optional)</Label>
@@ -503,12 +585,44 @@ function Screener() {
           </Card>
         </aside>
       </main>
-      <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">
-        Sheet 1 checklist & Price Sheet setups. Educational use only — not investment advice.
+
+      {/* Mobile sticky action bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-panel/95 px-3 py-2.5 backdrop-blur lg:hidden">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
+          <div className="min-w-0">
+            <div className="truncate font-mono text-xs font-semibold">{live ? `${live.symbol} ₹${live.price}` : "No stock screened"}</div>
+            <div className={`truncate text-[10px] ${rrOk ? "text-bull" : "text-warn"}`}>R:R 1:{rr || "—"} · target 1:{rrTarget}</div>
+          </div>
+          <Button size="sm" variant="outline" className="h-10" onClick={() => void fetchLive()} disabled={loading}>
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Refresh"}
+          </Button>
+          <Button size="sm" className="h-10 bg-gold text-primary-foreground hover:bg-gold/90" onClick={saveTrade}>
+            Log
+          </Button>
+        </div>
+      </div>
+
+      <footer className="border-t border-border py-6 pb-24 text-center text-xs text-muted-foreground lg:pb-6">
+        TradeStrike.Ai by Noeman · Educational use only — not investment advice.
       </footer>
     </div>
   );
 }
+
+function TfPicker({ label, value, onChange }: { label: string; value: Timeframe; onChange: (v: Timeframe) => void }) {
+  return (
+    <div className="min-w-0">
+      <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</Label>
+      <Select value={value} onValueChange={(v) => onChange(v as Timeframe)}>
+        <SelectTrigger className="mt-1 h-11 w-full sm:h-9"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {TF_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 
 function SignalBadge({ signal, weight }: { signal: string; weight?: number }) {
   const map: Record<string, string> = {
