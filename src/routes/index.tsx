@@ -16,8 +16,10 @@ import { getAnalysis, searchSymbols, type SearchHit } from "@/lib/market.functio
 import type { Analysis, Timeframe } from "@/lib/indicators";
 import { LiveAnalysis } from "@/components/LiveAnalysis";
 import { OptionTradeModule } from "@/components/OptionTradeModule";
+import { ChainScanner } from "@/components/ChainScanner";
 import { toast, Toaster } from "sonner";
-import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2, CandlestickChart } from "lucide-react";
+import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2, CandlestickChart, Layers } from "lucide-react";
+
 
 export const Route = createFileRoute("/")({
   component: Screener,
@@ -73,6 +75,26 @@ type TradeEntry = {
 
 const LS_SMM = "smm_state_v1";
 const LS_TRADES = "trades_v1";
+const LS_TECH = "tech_scores_v1";
+
+type TechScore = { score: number; bias: "long" | "short" | "neutral" };
+
+/** Normalise the auto-detected Sheet 1 signals into a 0-100 technical score. */
+function techScoreFrom(res: Analysis): TechScore {
+  let b = 0, s = 0, total = 0;
+  for (const it of SMM_ITEMS) {
+    const w = it.weight ?? 1;
+    if (it.signal === "buy" || it.signal === "sell") total += w;
+    if (!res.autoChecks[it.id]) continue;
+    if (it.signal === "buy") b += w;
+    else if (it.signal === "sell") s += w;
+  }
+  const net = b - s;
+  const span = Math.max(1, total / 2);
+  const score = Math.round(Math.max(0, Math.min(100, 50 + (net / span) * 50)));
+  return { score, bias: net >= 2 ? "long" : net <= -2 ? "short" : "neutral" };
+}
+
 
 function useLocal<T>(key: string, initial: T) {
   const [v, setV] = useState<T>(initial);
@@ -98,6 +120,8 @@ function Screener() {
   const [symbol, setSymbol] = useState("");
   const [smm, setSmm] = useLocal<SmmState>(LS_SMM, {});
   const [trades, setTrades] = useLocal<TradeEntry[]>(LS_TRADES, []);
+  const [techScores, setTechScores] = useLocal<Record<string, TechScore>>(LS_TECH, {});
+
 
   const [entry, setEntry] = useState<number | "">("");
   const [stop, setStop] = useState<number | "">("");
@@ -122,7 +146,10 @@ function Screener() {
       const res = await runAnalysis({ data: { symbol: s, mode, viewTf, macdTf, oscTf, rrTarget } });
       setLive(res);
       applyChecks(res);
+      const base = res.symbol.replace(/\.(NS|BO)$/i, "").toUpperCase();
+      setTechScores({ ...techScores, [base]: techScoreFrom(res) });
       toast.success(`${res.symbol} loaded — ${res.reasons.length} signals detected`);
+
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not fetch data");
     } finally {
@@ -354,12 +381,14 @@ function Screener() {
       <main className="mx-auto grid max-w-7xl gap-6 px-3 pb-28 pt-4 sm:px-4 sm:py-6 lg:grid-cols-[1fr_380px] lg:pb-6">
         <div className="min-w-0">
           <Tabs defaultValue="smm">
-            <TabsList className="grid w-full grid-cols-2 gap-1 bg-panel sm:flex sm:w-auto">
+            <TabsList className="grid h-auto w-full grid-cols-3 gap-1 bg-panel p-1 sm:flex sm:w-auto">
               <TabsTrigger value="smm" className="text-xs sm:text-sm"><ClipboardList className="mr-1.5 h-4 w-4" />Sheet 1</TabsTrigger>
               <TabsTrigger value="papa" className="text-xs sm:text-sm"><Activity className="mr-1.5 h-4 w-4" />Price Sheet</TabsTrigger>
+              <TabsTrigger value="scanner" className="text-xs sm:text-sm"><Layers className="mr-1.5 h-4 w-4" />Scanner</TabsTrigger>
               <TabsTrigger value="options" className="text-xs sm:text-sm"><CandlestickChart className="mr-1.5 h-4 w-4" />Options</TabsTrigger>
               <TabsTrigger value="journal" className="text-xs sm:text-sm"><BookOpen className="mr-1.5 h-4 w-4" />Journal ({trades.length})</TabsTrigger>
             </TabsList>
+
 
 
             <TabsContent value="smm" className="mt-4 space-y-4">
@@ -405,8 +434,17 @@ function Screener() {
               ))}
             </TabsContent>
 
+            <TabsContent value="scanner" className="mt-4">
+              <ChainScanner
+                rrTarget={rrTarget}
+                techScores={techScores}
+                onScreen={(s) => { setSymbol(s); void fetchLive(s); }}
+              />
+            </TabsContent>
+
             <TabsContent value="options" className="mt-4">
               <OptionTradeModule
+
                 symbol={live?.symbol ?? symbol}
                 spot={live?.price}
                 bias={live ? live.suggested.side : "unknown"}

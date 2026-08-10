@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { ChainRead } from "./chain-scoring";
 
 export type OptionIdea = {
   action: "BUY CALL" | "BUY PUT";
@@ -113,5 +114,109 @@ export const analyzeOptionChain = createServerFn({ method: "POST" })
       confidence: num(parsed.confidence),
       rationale: String(parsed.rationale ?? ""),
       warnings: Array.isArray(parsed.warnings) ? parsed.warnings.map(String).slice(0, 6) : [],
+    };
+  });
+
+export const readChainImage = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        image: z.string().min(100).max(12_000_000),
+        hintSymbol: z.string().max(30).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }): Promise<ChainRead> => {
+    const key = process.env["LOVABLE_API_KEY"];
+    if (!key) throw new Error("AI is not configured for this project yet.");
+
+    const system = [
+      "You read NSE/global equity option chain screenshots and return structured data only.",
+      "Identify the UNDERLYING stock/index symbol and the EXPIRY shown in the screenshot.",
+      "Return expiry as YYYY-MM-DD when a date is visible; otherwise return the visible label.",
+      "Extract up to 25 strike rows around the money with call and put LTP, IV, OI and change in OI.",
+      "Compute pcr = total put OI / total call OI over the visible rows (2 decimals).",
+      "Compute maxPain = the strike with the lowest total option-writer pain across visible rows.",
+      "callBuildup/putBuildup describe OI change vs price on that side: 'long' (OI up, side gaining), 'short' (OI up, side writing/losing), 'unwinding' (OI down), or 'unclear'.",
+      "Numbers must be plain numbers with no commas, units or currency symbols. Use null for anything unreadable and add a short warning.",
+      "Reply with JSON only, no prose, matching exactly:",
+      `{"underlying":string,"expiry":string,"expiryLabel":string,"spot":number|null,"atmStrike":number|null,"atmCallIv":number|null,"atmPutIv":number|null,"pcr":number|null,"maxPain":number|null,"lotSize":number|null,"callBuildup":"long"|"short"|"unwinding"|"unclear","putBuildup":"long"|"short"|"unwinding"|"unclear","heaviestCallOiStrike":number|null,"heaviestPutOiStrike":number|null,"strikes":[{"strike":number,"callLtp":number|null,"callIv":number|null,"callOi":number|null,"callOiChg":number|null,"putLtp":number|null,"putIv":number|null,"putOi":number|null,"putOiChg":number|null}],"warnings":string[]}`,
+    ].join("\n");
+
+    const res = await fetch(GATEWAY, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+        "Lovable-API-Key": key,
+      },
+      body: JSON.stringify({
+        model: "google/gemini-3.6-flash",
+        messages: [
+          { role: "system", content: system },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: data.hintSymbol
+                  ? `This chain is expected to be for ${data.hintSymbol}, but trust the screenshot if it differs.`
+                  : "Read this option chain screenshot.",
+              },
+              { type: "image_url", image_url: { url: data.image } },
+            ],
+          },
+        ],
+        response_format: { type: "json_object" },
+      }),
+    });
+
+    if (res.status === 429) throw new Error("AI rate limit hit — retry this image in a moment.");
+    if (res.status === 402) throw new Error("AI credits exhausted for this workspace.");
+    if (!res.ok) throw new Error(`Could not read the chain (${res.status}).`);
+
+    const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+    const match = (json.choices?.[0]?.message?.content ?? "").match(/\{[\s\S]*\}/);
+    if (!match) throw new Error("Unreadable AI response — try a clearer screenshot.");
+
+    const p = JSON.parse(match[0]) as Record<string, unknown>;
+    const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    const buildup = (v: unknown): ChainRead["callBuildup"] =>
+      v === "long" || v === "short" || v === "unwinding" ? v : "unclear";
+
+    const rawStrikes = Array.isArray(p["strikes"]) ? (p["strikes"] as Array<Record<string, unknown>>) : [];
+    const strikes: ChainRead["strikes"] = rawStrikes
+      .map((r) => ({
+        strike: n(r["strike"]) ?? NaN,
+        callLtp: n(r["callLtp"]),
+        callIv: n(r["callIv"]),
+        callOi: n(r["callOi"]),
+        callOiChg: n(r["callOiChg"]),
+        putLtp: n(r["putLtp"]),
+        putIv: n(r["putIv"]),
+        putOi: n(r["putOi"]),
+        putOiChg: n(r["putOiChg"]),
+      }))
+      .filter((r) => Number.isFinite(r.strike))
+      .slice(0, 30);
+
+    const label = String(p["expiryLabel"] ?? p["expiry"] ?? "—");
+    return {
+      underlying: String(p["underlying"] ?? data.hintSymbol ?? "UNKNOWN").toUpperCase().trim(),
+      expiry: String(p["expiry"] ?? label),
+      expiryLabel: label,
+      spot: n(p["spot"]),
+      atmStrike: n(p["atmStrike"]),
+      atmCallIv: n(p["atmCallIv"]),
+      atmPutIv: n(p["atmPutIv"]),
+      pcr: n(p["pcr"]),
+      maxPain: n(p["maxPain"]),
+      lotSize: n(p["lotSize"]),
+      callBuildup: buildup(p["callBuildup"]),
+      putBuildup: buildup(p["putBuildup"]),
+      heaviestCallOiStrike: n(p["heaviestCallOiStrike"]),
+      heaviestPutOiStrike: n(p["heaviestPutOiStrike"]),
+      strikes,
+      warnings: Array.isArray(p["warnings"]) ? (p["warnings"] as unknown[]).map(String).slice(0, 6) : [],
     };
   });
