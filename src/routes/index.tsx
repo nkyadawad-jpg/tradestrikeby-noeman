@@ -120,6 +120,8 @@ function Screener() {
   const [symbol, setSymbol] = useState("");
   const [smm, setSmm] = useLocal<SmmState>(LS_SMM, {});
   const [trades, setTrades] = useLocal<TradeEntry[]>(LS_TRADES, []);
+  const [techScores, setTechScores] = useLocal<Record<string, TechScore>>(LS_TECH, {});
+
 
   const [entry, setEntry] = useState<number | "">("");
   const [stop, setStop] = useState<number | "">("");
