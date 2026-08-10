@@ -146,7 +146,10 @@ function Screener() {
       const res = await runAnalysis({ data: { symbol: s, mode, viewTf, macdTf, oscTf, rrTarget } });
       setLive(res);
       applyChecks(res);
+      const base = res.symbol.replace(/\.(NS|BO)$/i, "").toUpperCase();
+      setTechScores({ ...techScores, [base]: techScoreFrom(res) });
       toast.success(`${res.symbol} loaded — ${res.reasons.length} signals detected`);
+
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not fetch data");
     } finally {
