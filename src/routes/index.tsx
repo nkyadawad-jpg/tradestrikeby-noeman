@@ -434,8 +434,17 @@ function Screener() {
               ))}
             </TabsContent>
 
+            <TabsContent value="scanner" className="mt-4">
+              <ChainScanner
+                rrTarget={rrTarget}
+                techScores={techScores}
+                onScreen={(s) => { setSymbol(s); void fetchLive(s); }}
+              />
+            </TabsContent>
+
             <TabsContent value="options" className="mt-4">
               <OptionTradeModule
+
                 symbol={live?.symbol ?? symbol}
                 spot={live?.price}
                 bias={live ? live.suggested.side : "unknown"}
