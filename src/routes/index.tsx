@@ -16,8 +16,10 @@ import { getAnalysis, searchSymbols, type SearchHit } from "@/lib/market.functio
 import type { Analysis, Timeframe } from "@/lib/indicators";
 import { LiveAnalysis } from "@/components/LiveAnalysis";
 import { OptionTradeModule } from "@/components/OptionTradeModule";
+import { ChainScanner } from "@/components/ChainScanner";
 import { toast, Toaster } from "sonner";
-import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2, CandlestickChart } from "lucide-react";
+import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2, CandlestickChart, Layers } from "lucide-react";
+
 
 export const Route = createFileRoute("/")({
   component: Screener,
