@@ -75,6 +75,26 @@ type TradeEntry = {
 
 const LS_SMM = "smm_state_v1";
 const LS_TRADES = "trades_v1";
+const LS_TECH = "tech_scores_v1";
+
+type TechScore = { score: number; bias: "long" | "short" | "neutral" };
+
+/** Normalise the auto-detected Sheet 1 signals into a 0-100 technical score. */
+function techScoreFrom(res: Analysis): TechScore {
+  let b = 0, s = 0, total = 0;
+  for (const it of SMM_ITEMS) {
+    const w = it.weight ?? 1;
+    if (it.signal === "buy" || it.signal === "sell") total += w;
+    if (!res.autoChecks[it.id]) continue;
+    if (it.signal === "buy") b += w;
+    else if (it.signal === "sell") s += w;
+  }
+  const net = b - s;
+  const span = Math.max(1, total / 2);
+  const score = Math.round(Math.max(0, Math.min(100, 50 + (net / span) * 50)));
+  return { score, bias: net >= 2 ? "long" : net <= -2 ? "short" : "neutral" };
+}
+
 
 function useLocal<T>(key: string, initial: T) {
   const [v, setV] = useState<T>(initial);
