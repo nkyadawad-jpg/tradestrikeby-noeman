@@ -384,9 +384,11 @@ function Screener() {
             <TabsList className="grid w-full grid-cols-2 gap-1 bg-panel sm:flex sm:w-auto">
               <TabsTrigger value="smm" className="text-xs sm:text-sm"><ClipboardList className="mr-1.5 h-4 w-4" />Sheet 1</TabsTrigger>
               <TabsTrigger value="papa" className="text-xs sm:text-sm"><Activity className="mr-1.5 h-4 w-4" />Price Sheet</TabsTrigger>
+              <TabsTrigger value="scanner" className="text-xs sm:text-sm"><Layers className="mr-1.5 h-4 w-4" />Scanner</TabsTrigger>
               <TabsTrigger value="options" className="text-xs sm:text-sm"><CandlestickChart className="mr-1.5 h-4 w-4" />Options</TabsTrigger>
               <TabsTrigger value="journal" className="text-xs sm:text-sm"><BookOpen className="mr-1.5 h-4 w-4" />Journal ({trades.length})</TabsTrigger>
             </TabsList>
+
 
 
             <TabsContent value="smm" className="mt-4 space-y-4">
