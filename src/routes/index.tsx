@@ -292,7 +292,11 @@ function Screener() {
               <div className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-gold">
                 <LineChart className="h-5 w-5 text-primary-foreground" />
               </div>
-              <h1 className="truncate text-base font-semibold tracking-tight sm:text-lg">TradeStrike.Ai by Noeman</h1>
+              <div className="min-w-0">
+                <h1 className="truncate text-base font-semibold tracking-tight sm:text-lg">TradeStrike.Ai</h1>
+                <p className="truncate text-[11px] text-muted-foreground sm:text-xs">by Noeman</p>
+              </div>
+
             </div>
             <Select value={mode} onValueChange={(v) => setMode(v as Mode)}>
               <SelectTrigger className="w-32 sm:w-36"><SelectValue /></SelectTrigger>
