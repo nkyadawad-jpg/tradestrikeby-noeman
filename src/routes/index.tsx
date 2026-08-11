@@ -17,8 +17,9 @@ import type { Analysis, Timeframe } from "@/lib/indicators";
 import { LiveAnalysis } from "@/components/LiveAnalysis";
 import { OptionTradeModule } from "@/components/OptionTradeModule";
 import { ChainScanner } from "@/components/ChainScanner";
+import { PapaScanner } from "@/components/PapaScanner";
 import { toast, Toaster } from "sonner";
-import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2, CandlestickChart, Layers } from "lucide-react";
+import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2, CandlestickChart, Layers, Radar } from "lucide-react";
 
 
 export const Route = createFileRoute("/")({
@@ -292,7 +293,11 @@ function Screener() {
               <div className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-gold">
                 <LineChart className="h-5 w-5 text-primary-foreground" />
               </div>
-              <h1 className="truncate text-base font-semibold tracking-tight sm:text-lg">TradeStrike.Ai by Noeman</h1>
+              <div className="min-w-0">
+                <h1 className="truncate text-base font-semibold tracking-tight sm:text-lg">TradeStrike.Ai</h1>
+                <p className="truncate text-[11px] text-muted-foreground sm:text-xs">by Noeman</p>
+              </div>
+
             </div>
             <Select value={mode} onValueChange={(v) => setMode(v as Mode)}>
               <SelectTrigger className="w-32 sm:w-36"><SelectValue /></SelectTrigger>
@@ -386,6 +391,7 @@ function Screener() {
               <TabsTrigger value="papa" className="text-xs sm:text-sm"><Activity className="mr-1.5 h-4 w-4" />Price Sheet</TabsTrigger>
               <TabsTrigger value="scanner" className="text-xs sm:text-sm"><Layers className="mr-1.5 h-4 w-4" />Scanner</TabsTrigger>
               <TabsTrigger value="options" className="text-xs sm:text-sm"><CandlestickChart className="mr-1.5 h-4 w-4" />Options</TabsTrigger>
+              <TabsTrigger value="setups" className="text-xs sm:text-sm"><Radar className="mr-1.5 h-4 w-4" />PAPA scan</TabsTrigger>
               <TabsTrigger value="journal" className="text-xs sm:text-sm"><BookOpen className="mr-1.5 h-4 w-4" />Journal ({trades.length})</TabsTrigger>
             </TabsList>
 
@@ -440,6 +446,10 @@ function Screener() {
                 techScores={techScores}
                 onScreen={(s) => { setSymbol(s); void fetchLive(s); }}
               />
+            </TabsContent>
+
+            <TabsContent value="setups" className="mt-4">
+              <PapaScanner onScreen={(sym) => { setSymbol(sym); void fetchLive(sym); }} />
             </TabsContent>
 
             <TabsContent value="options" className="mt-4">

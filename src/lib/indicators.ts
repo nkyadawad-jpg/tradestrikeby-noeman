@@ -77,18 +77,21 @@ function sma(values: number[], period: number): number[] {
   return out;
 }
 
-export function stochastic(candles: Candle[], period = 14, smoothD = 3) {
-  const ks: number[] = new Array(candles.length).fill(NaN);
+/** Stochastic oscillator with settings 14, 3, 3: %K period 14, %K slowing 3, %D period 3. */
+export function stochastic(candles: Candle[], period = 14, slowK = 3, smoothD = 3) {
+  const raw: number[] = new Array(candles.length).fill(NaN);
   for (let i = period - 1; i < candles.length; i++) {
     const slice = candles.slice(i - period + 1, i + 1);
     const hh = Math.max(...slice.map(c => c.h));
     const ll = Math.min(...slice.map(c => c.l));
-    ks[i] = hh === ll ? 50 : ((candles[i]!.c - ll) / (hh - ll)) * 100;
+    raw[i] = hh === ll ? 50 : ((candles[i]!.c - ll) / (hh - ll)) * 100;
   }
-  const valid = ks.map(v => (Number.isFinite(v) ? v : 0));
-  const ds = sma(valid, smoothD);
+  const valid = raw.map(v => (Number.isFinite(v) ? v : 0));
+  const ks = sma(valid, slowK);
+  const ds = sma(ks.map(v => (Number.isFinite(v) ? v : 0)), smoothD);
   return { k: ks, d: ds };
 }
+
 
 export function macd(closes: number[], fast = 12, slow = 26, sig = 9) {
   const ef = ema(closes, fast);

@@ -7,6 +7,8 @@ import { Progress } from "@/components/ui/progress";
 import { useServerFn } from "@tanstack/react-start";
 import { readChainImage } from "@/lib/options.functions";
 import { buildScanRows, type ChainRead, type ScanRow } from "@/lib/chain-scoring";
+import { parseChainCsv, isCsvFile } from "@/lib/chain-csv";
+
 import { toast } from "sonner";
 import {
   Upload, Loader2, TrendingUp, TrendingDown, Trash2, RefreshCw,
@@ -143,9 +145,15 @@ export function ChainScanner({
         const item = queue[cursor++]!;
         setFiles(prev => prev.map(f => (f.id === item.id ? { ...f, status: "reading" } : f)));
         try {
-          if (item.file.size > 8_000_000) throw new Error("Image over 8 MB");
-          const dataUrl = await toDataUrl(item.file);
-          const result = await read({ data: { image: dataUrl } });
+          let result: ChainRead;
+          if (isCsvFile(item.file)) {
+            const text = await item.file.text();
+            result = parseChainCsv(text, item.file.name);
+          } else {
+            if (item.file.size > 8_000_000) throw new Error("Image over 8 MB");
+            const dataUrl = await toDataUrl(item.file);
+            result = await read({ data: { image: dataUrl } });
+          }
           setReads(prev => {
             const dedup = prev.filter(r => !(r.underlying === result.underlying && r.expiry === result.expiry));
             return [...dedup, result];
@@ -161,12 +169,13 @@ export function ChainScanner({
   }
 
   function addFiles(list: FileList | null) {
-    const picked = Array.from(list ?? []).filter(f => f.type.startsWith("image/"));
-    if (picked.length === 0) { toast.error("Pick option chain images"); return; }
+    const picked = Array.from(list ?? []).filter(f => f.type.startsWith("image/") || isCsvFile(f));
+    if (picked.length === 0) { toast.error("Pick option chain screenshots or .csv exports"); return; }
     const queue: FileState[] = picked.map(f => ({ id: crypto.randomUUID(), name: f.name, status: "queued", file: f }));
     setFiles(prev => [...prev, ...queue]);
-    void processAll(queue).then(() => toast.success(`${picked.length} chain image(s) processed`));
+    void processAll(queue).then(() => toast.success(`${picked.length} chain file(s) processed`));
   }
+
 
   function retryFailed() {
     const again = failed.map(f => ({ ...f, status: "queued" as const, error: undefined }));
@@ -187,7 +196,7 @@ export function ChainScanner({
         <CardHeader className="pb-3">
           <CardTitle className="text-sm uppercase tracking-wide text-gold">Advance chain scanner</CardTitle>
           <p className="text-xs text-muted-foreground">
-            Upload current-month and next-month option chain screenshots for as many stocks as you like. Symbol and expiry
+            Upload current-month and next-month option chain screenshots or .csv exports for as many stocks as you like. Symbol and expiry
             are detected automatically, then every stock is ranked by chain conviction and your Sheet 1 read.
           </p>
         </CardHeader>
@@ -195,7 +204,7 @@ export function ChainScanner({
           <input
             ref={inputRef}
             type="file"
-            accept="image/*"
+            accept="image/*,.csv,text/csv"
             multiple
             className="hidden"
             onChange={e => { addFiles(e.target.files); e.target.value = ""; }}
@@ -212,10 +221,10 @@ export function ChainScanner({
               disabled={busy}
             >
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-              {busy ? `Reading ${done}/${files.length}…` : "Upload chain screenshots"}
+              {busy ? `Reading ${done}/${files.length}…` : "Upload chain screenshots or CSV"}
             </Button>
             <p className="mt-2 text-[11px] text-muted-foreground">
-              Or drop images here. Two per stock (this month + next month) gives the best read.
+              Or drop files here — screenshots (.png/.jpg) or option chain .csv exports. Two per stock (this month + next month) gives the best read.
             </p>
           </div>
 
