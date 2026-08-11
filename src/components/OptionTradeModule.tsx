@@ -6,7 +6,9 @@ import { Separator } from "@/components/ui/separator";
 import { useServerFn } from "@tanstack/react-start";
 import { analyzeOptionChain, type OptionIdea } from "@/lib/options.functions";
 import { toast } from "sonner";
-import { Upload, Loader2, ImageIcon, TrendingUp, TrendingDown, CalendarClock } from "lucide-react";
+import { Upload, Loader2, ImageIcon, FileSpreadsheet, TrendingUp, TrendingDown, CalendarClock } from "lucide-react";
+import { parseChainCsv, isCsvFile } from "@/lib/chain-csv";
+import { scoreChain, buildPlan } from "@/lib/chain-scoring";
 
 function Cell({ label, value, tone }: { label: string; value: string; tone?: "bull" | "bear" | "warn" }) {
   return (
@@ -41,9 +43,11 @@ export function OptionTradeModule({
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [idea, setIdea] = useState<OptionIdea | null>(null);
+  const [source, setSource] = useState<"image" | "csv">("image");
 
   async function onPick(file: File) {
     if (!symbol.trim()) { toast.error("Screen a symbol first"); return; }
+    if (isCsvFile(file)) { await onPickCsv(file); return; }
     if (file.size > 8_000_000) { toast.error("Image too large — keep it under 8 MB"); return; }
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const r = new FileReader();
@@ -52,6 +56,7 @@ export function OptionTradeModule({
       r.readAsDataURL(file);
     });
     setPreview(dataUrl);
+    setSource("image");
     setLoading(true);
     setIdea(null);
     try {
@@ -67,6 +72,44 @@ export function OptionTradeModule({
     }
   }
 
+  /** CSV path: parse the export locally, then score it with the same chain logic. */
+  async function onPickCsv(file: File) {
+    setLoading(true);
+    setPreview(null);
+    setIdea(null);
+    setSource("csv");
+    try {
+      const read = parseChainCsv(await file.text(), file.name, symbol.trim().toUpperCase());
+      const chain = scoreChain(read, null);
+      const direction: "call" | "put" =
+        chain.direction !== "none" ? chain.direction : bias === "short" ? "put" : "call";
+      const plan = buildPlan(read, direction, rrTarget);
+      if (!plan) throw new Error("The CSV had no usable premium data for a trade plan");
+      setIdea({
+        action: plan.action,
+        underlying: read.underlying === "UNKNOWN" ? symbol.trim().toUpperCase() : read.underlying,
+        spot: read.spot ?? spot ?? null,
+        strike: plan.strike,
+        expiry: read.expiryLabel,
+        lotSize: plan.lotSize,
+        iv: plan.iv,
+        premiumEntry: plan.premiumEntry,
+        premiumTarget: plan.premiumTarget,
+        premiumStop: plan.premiumStop,
+        holdingDays: plan.holdingDays,
+        targetDate: plan.targetDate,
+        confidence: plan.confidence,
+        rationale: chain.notes.join(" · "),
+        warnings: read.warnings,
+      });
+      toast.success(`${plan.action} suggested from ${file.name}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not read the CSV");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   const isCall = idea?.action === "BUY CALL";
   const n = (v: number | null, prefix = "") => (v === null ? "—" : `${prefix}${v.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
 
@@ -75,14 +118,14 @@ export function OptionTradeModule({
       <CardHeader className="pb-3">
         <CardTitle className="text-sm uppercase tracking-wide text-gold">Options trade — buy only</CardTitle>
         <p className="text-xs text-muted-foreground">
-          Upload an option chain screenshot for {symbol || "the selected stock"}. Long CALL or long PUT only — no option selling.
+          Upload an option chain screenshot or .csv export for {symbol || "the selected stock"}. Long CALL or long PUT only — no option selling.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
         <input
           ref={fileRef}
           type="file"
-          accept="image/*"
+          accept="image/*,.csv,text/csv"
           className="hidden"
           onChange={e => {
             const f = e.target.files?.[0];
@@ -98,11 +141,12 @@ export function OptionTradeModule({
             disabled={loading}
           >
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-            {loading ? "Reading chain…" : "Upload option chain screenshot"}
+            {loading ? "Reading chain…" : "Upload option chain screenshot or CSV"}
           </Button>
-          {preview && (
+          {(preview || (idea && source === "csv")) && (
             <div className="flex h-12 items-center gap-2 rounded-md border border-border bg-background/40 px-3 text-xs text-muted-foreground">
-              <ImageIcon className="h-4 w-4" /> Screenshot attached
+              {source === "csv" ? <FileSpreadsheet className="h-4 w-4" /> : <ImageIcon className="h-4 w-4" />}
+              {source === "csv" ? "CSV parsed" : "Screenshot attached"}
             </div>
           )}
         </div>
@@ -170,7 +214,7 @@ export function OptionTradeModule({
 
         {!idea && !loading && (
           <p className="text-xs text-muted-foreground">
-            Tip: capture the full chain with strikes, LTP, IV and OI columns plus the expiry header for the best read.
+            Tip: capture the full chain with strikes, LTP, IV and OI columns plus the expiry header — or upload the broker .csv export for an exact read.
           </p>
         )}
       </CardContent>
