@@ -143,9 +143,15 @@ export function ChainScanner({
         const item = queue[cursor++]!;
         setFiles(prev => prev.map(f => (f.id === item.id ? { ...f, status: "reading" } : f)));
         try {
-          if (item.file.size > 8_000_000) throw new Error("Image over 8 MB");
-          const dataUrl = await toDataUrl(item.file);
-          const result = await read({ data: { image: dataUrl } });
+          let result: ChainRead;
+          if (isCsvFile(item.file)) {
+            const text = await item.file.text();
+            result = parseChainCsv(text, item.file.name);
+          } else {
+            if (item.file.size > 8_000_000) throw new Error("Image over 8 MB");
+            const dataUrl = await toDataUrl(item.file);
+            result = await read({ data: { image: dataUrl } });
+          }
           setReads(prev => {
             const dedup = prev.filter(r => !(r.underlying === result.underlying && r.expiry === result.expiry));
             return [...dedup, result];
@@ -161,12 +167,13 @@ export function ChainScanner({
   }
 
   function addFiles(list: FileList | null) {
-    const picked = Array.from(list ?? []).filter(f => f.type.startsWith("image/"));
-    if (picked.length === 0) { toast.error("Pick option chain images"); return; }
+    const picked = Array.from(list ?? []).filter(f => f.type.startsWith("image/") || isCsvFile(f));
+    if (picked.length === 0) { toast.error("Pick option chain screenshots or .csv exports"); return; }
     const queue: FileState[] = picked.map(f => ({ id: crypto.randomUUID(), name: f.name, status: "queued", file: f }));
     setFiles(prev => [...prev, ...queue]);
-    void processAll(queue).then(() => toast.success(`${picked.length} chain image(s) processed`));
+    void processAll(queue).then(() => toast.success(`${picked.length} chain file(s) processed`));
   }
+
 
   function retryFailed() {
     const again = failed.map(f => ({ ...f, status: "queued" as const, error: undefined }));
