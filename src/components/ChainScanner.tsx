@@ -196,7 +196,7 @@ export function ChainScanner({
         <CardHeader className="pb-3">
           <CardTitle className="text-sm uppercase tracking-wide text-gold">Advance chain scanner</CardTitle>
           <p className="text-xs text-muted-foreground">
-            Upload current-month and next-month option chain screenshots for as many stocks as you like. Symbol and expiry
+            Upload current-month and next-month option chain screenshots or .csv exports for as many stocks as you like. Symbol and expiry
             are detected automatically, then every stock is ranked by chain conviction and your Sheet 1 read.
           </p>
         </CardHeader>
@@ -204,7 +204,7 @@ export function ChainScanner({
           <input
             ref={inputRef}
             type="file"
-            accept="image/*"
+            accept="image/*,.csv,text/csv"
             multiple
             className="hidden"
             onChange={e => { addFiles(e.target.files); e.target.value = ""; }}
@@ -221,10 +221,10 @@ export function ChainScanner({
               disabled={busy}
             >
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-              {busy ? `Reading ${done}/${files.length}…` : "Upload chain screenshots"}
+              {busy ? `Reading ${done}/${files.length}…` : "Upload chain screenshots or CSV"}
             </Button>
             <p className="mt-2 text-[11px] text-muted-foreground">
-              Or drop images here. Two per stock (this month + next month) gives the best read.
+              Or drop files here — screenshots (.png/.jpg) or option chain .csv exports. Two per stock (this month + next month) gives the best read.
             </p>
           </div>
 
