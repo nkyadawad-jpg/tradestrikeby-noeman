@@ -7,6 +7,8 @@ import { Progress } from "@/components/ui/progress";
 import { useServerFn } from "@tanstack/react-start";
 import { readChainImage } from "@/lib/options.functions";
 import { buildScanRows, type ChainRead, type ScanRow } from "@/lib/chain-scoring";
+import { parseChainCsv, isCsvFile } from "@/lib/chain-csv";
+
 import { toast } from "sonner";
 import {
   Upload, Loader2, TrendingUp, TrendingDown, Trash2, RefreshCw,
