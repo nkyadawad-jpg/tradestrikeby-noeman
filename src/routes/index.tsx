@@ -19,7 +19,7 @@ import { OptionTradeModule } from "@/components/OptionTradeModule";
 import { ChainScanner } from "@/components/ChainScanner";
 import { PapaScanner } from "@/components/PapaScanner";
 import { toast, Toaster } from "sonner";
-import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2, CandlestickChart, Layers } from "lucide-react";
+import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2, CandlestickChart, Layers, Radar } from "lucide-react";
 
 
 export const Route = createFileRoute("/")({
@@ -386,7 +386,7 @@ function Screener() {
       <main className="mx-auto grid max-w-7xl gap-6 px-3 pb-28 pt-4 sm:px-4 sm:py-6 lg:grid-cols-[1fr_380px] lg:pb-6">
         <div className="min-w-0">
           <Tabs defaultValue="smm">
-            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 xs:grid-cols-3 bg-panel p-1 sm:flex sm:w-auto">
+            <TabsList className="grid h-auto w-full grid-cols-3 gap-1 bg-panel p-1 sm:flex sm:w-auto">
               <TabsTrigger value="smm" className="text-xs sm:text-sm"><ClipboardList className="mr-1.5 h-4 w-4" />Sheet 1</TabsTrigger>
               <TabsTrigger value="papa" className="text-xs sm:text-sm"><Activity className="mr-1.5 h-4 w-4" />Price Sheet</TabsTrigger>
               <TabsTrigger value="scanner" className="text-xs sm:text-sm"><Layers className="mr-1.5 h-4 w-4" />Scanner</TabsTrigger>
