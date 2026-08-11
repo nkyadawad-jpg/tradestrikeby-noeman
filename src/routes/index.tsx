@@ -17,6 +17,7 @@ import type { Analysis, Timeframe } from "@/lib/indicators";
 import { LiveAnalysis } from "@/components/LiveAnalysis";
 import { OptionTradeModule } from "@/components/OptionTradeModule";
 import { ChainScanner } from "@/components/ChainScanner";
+import { PapaScanner } from "@/components/PapaScanner";
 import { toast, Toaster } from "sonner";
 import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2, CandlestickChart, Layers } from "lucide-react";
 
@@ -385,11 +386,12 @@ function Screener() {
       <main className="mx-auto grid max-w-7xl gap-6 px-3 pb-28 pt-4 sm:px-4 sm:py-6 lg:grid-cols-[1fr_380px] lg:pb-6">
         <div className="min-w-0">
           <Tabs defaultValue="smm">
-            <TabsList className="grid h-auto w-full grid-cols-3 gap-1 bg-panel p-1 sm:flex sm:w-auto">
+            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 xs:grid-cols-3 bg-panel p-1 sm:flex sm:w-auto">
               <TabsTrigger value="smm" className="text-xs sm:text-sm"><ClipboardList className="mr-1.5 h-4 w-4" />Sheet 1</TabsTrigger>
               <TabsTrigger value="papa" className="text-xs sm:text-sm"><Activity className="mr-1.5 h-4 w-4" />Price Sheet</TabsTrigger>
               <TabsTrigger value="scanner" className="text-xs sm:text-sm"><Layers className="mr-1.5 h-4 w-4" />Scanner</TabsTrigger>
               <TabsTrigger value="options" className="text-xs sm:text-sm"><CandlestickChart className="mr-1.5 h-4 w-4" />Options</TabsTrigger>
+              <TabsTrigger value="setups" className="text-xs sm:text-sm"><Radar className="mr-1.5 h-4 w-4" />PAPA scan</TabsTrigger>
               <TabsTrigger value="journal" className="text-xs sm:text-sm"><BookOpen className="mr-1.5 h-4 w-4" />Journal ({trades.length})</TabsTrigger>
             </TabsList>
 
@@ -444,6 +446,10 @@ function Screener() {
                 techScores={techScores}
                 onScreen={(s) => { setSymbol(s); void fetchLive(s); }}
               />
+            </TabsContent>
+
+            <TabsContent value="setups" className="mt-4">
+              <PapaScanner onScreen={(sym) => { setSymbol(sym); void fetchLive(sym); }} />
             </TabsContent>
 
             <TabsContent value="options" className="mt-4">
