@@ -2,24 +2,14 @@
 
 import { detectPapa, type PapaHit } from "./papa-scan";
 import type { Candle } from "./indicators";
+import { PA_UNIVERSE_500 } from "./pa-universe";
 
 const HOSTS = ["https://query2.finance.yahoo.com", "https://query1.finance.yahoo.com"];
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Safari/537.36";
 
-/** Liquid NSE F&O names scanned daily. */
-export const PAPA_UNIVERSE = [
-  "RELIANCE", "HDFCBANK", "ICICIBANK", "INFY", "TCS", "SBIN", "AXISBANK", "KOTAKBANK",
-  "LT", "ITC", "BHARTIARTL", "HINDUNILVR", "MARUTI", "TATAMOTORS", "TATASTEEL", "JSWSTEEL",
-  "HINDALCO", "COALINDIA", "ONGC", "NTPC", "POWERGRID", "BPCL", "IOC", "GAIL",
-  "SUNPHARMA", "CIPLA", "DRREDDY", "DIVISLAB", "APOLLOHOSP", "TITAN", "ASIANPAINT", "NESTLEIND",
-  "BAJFINANCE", "BAJAJFINSV", "HDFCLIFE", "SBILIFE", "INDUSINDBK", "BANKBARODA", "PNB", "CANBK",
-  "WIPRO", "HCLTECH", "TECHM", "LTIM", "PERSISTENT", "ADANIENT", "ADANIPORTS", "DLF",
-  "GRASIM", "ULTRACEMCO", "AMBUJACEM", "SHREECEM", "EICHERMOT", "HEROMOTOCO", "BAJAJ-AUTO", "M&M",
-  "BEL", "HAL", "IRCTC", "IRFC", "ZOMATO", "PAYTM", "TRENT", "PIDILITIND",
-  "VEDL", "NMDC", "SAIL", "TVSMOTOR", "MOTHERSON", "BHARATFORG", "CUMMINSIND", "ABB",
-  "SIEMENS", "HAVELLS", "VOLTAS", "DIXON", "TATACONSUM", "BRITANNIA", "DABUR", "MARICO",
-] as const;
+/** Scanned universe: top ~500 NSE stocks by market cap. */
+export const PAPA_UNIVERSE = PA_UNIVERSE_500;
 
 async function fetchDaily(symbol: string): Promise<{ candles: Candle[]; name: string; asOf: number } | null> {
   for (const host of HOSTS) {
@@ -55,7 +45,7 @@ async function fetchDaily(symbol: string): Promise<{ candles: Candle[]; name: st
 
 export type PapaScanResult = { hits: PapaHit[]; scanned: number; failed: number; ranAt: number };
 
-export async function runPapaScan(symbols: readonly string[], concurrency = 6): Promise<PapaScanResult> {
+export async function runPapaScan(symbols: readonly string[], concurrency = 10): Promise<PapaScanResult> {
   const hits: PapaHit[] = [];
   let scanned = 0, failed = 0;
   let cursor = 0;
