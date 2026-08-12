@@ -8,6 +8,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { readChainImage } from "@/lib/options.functions";
 import { buildScanRows, type ChainRead, type ScanRow } from "@/lib/chain-scoring";
 import { parseChainCsv, isCsvFile } from "@/lib/chain-csv";
+import { ExportButtons } from "@/components/ExportButtons";
+import { appendScanLog } from "@/lib/trade-log";
 
 import { toast } from "sonner";
 import {
@@ -197,7 +199,7 @@ export function ChainScanner({
           <CardTitle className="text-sm uppercase tracking-wide text-gold">Advance chain scanner</CardTitle>
           <p className="text-xs text-muted-foreground">
             Upload current-month and next-month option chain screenshots or .csv exports for as many stocks as you like. Symbol and expiry
-            are detected automatically, then every stock is ranked by chain conviction and your Sheet 1 read.
+            are detected automatically, then every stock is ranked by chain conviction and your Double Screen Check read.
           </p>
         </CardHeader>
         <CardContent className="space-y-3">

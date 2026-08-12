@@ -83,7 +83,7 @@ export const getAnalysis = createServerFn({ method: "GET" })
       if (o == null || h == null || l == null || c == null) continue;
       candles.push({ t: ts[i]! * 1000, o, h, l, c, v: q["volume"]?.[i] ?? 0 });
     }
-    if (candles.length < 40) throw new Error(`Not enough history for ${used} to run the Sheet 1 analysis.`);
+    if (candles.length < 40) throw new Error(`Not enough history for ${used} to run the Double Screen Check analysis.`);
 
     const price = Number(meta["regularMarketPrice"] ?? candles[candles.length - 1]!.c);
     const prevClose = Number(meta["chartPreviousClose"] ?? meta["previousClose"] ?? candles[candles.length - 2]!.c);

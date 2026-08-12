@@ -89,7 +89,7 @@ const LS_TECH = "tech_scores_v1";
 
 type TechScore = { score: number; bias: "long" | "short" | "neutral" };
 
-/** Normalise the auto-detected Sheet 1 signals into a 0-100 technical score. */
+/** Normalise the auto-detected Double Screen Check signals into a 0-100 technical score. */
 function techScoreFrom(res: Analysis): TechScore {
   let b = 0, s = 0, total = 0;
   for (const it of SMM_ITEMS) {
