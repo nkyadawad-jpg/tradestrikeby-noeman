@@ -7,7 +7,7 @@ export type { PapaHit, PapaScanResult };
 
 export const scanPapaSetups = createServerFn({ method: "POST" })
   .inputValidator((input) =>
-    z.object({ symbols: z.array(z.string().min(1).max(20)).max(200).optional() }).parse(input ?? {}),
+    z.object({ symbols: z.array(z.string().min(1).max(20)).max(600).optional() }).parse(input ?? {}),
   )
   .handler(async ({ data }): Promise<PapaScanResult> => {
     const universe = data.symbols?.length ? data.symbols.map((s) => s.trim().toUpperCase()) : PAPA_UNIVERSE;
