@@ -125,6 +125,7 @@ export function ChainScanner({
   const [reads, setReads] = useState<ChainRead[]>([]);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   const rows = useMemo(() => buildScanRows(reads, techScores, rrTarget), [reads, techScores, rrTarget]);
   const done = files.filter(f => f.status === "done").length;
@@ -168,6 +169,20 @@ export function ChainScanner({
     };
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker));
     setBusy(false);
+    setReads(prev => {
+      appendScanLog(
+        buildScanRows(prev, techScores, rrTarget).map(r => ({
+          kind: "chain-scan" as const,
+          symbol: r.symbol,
+          label: r.near?.expiryLabel ?? "chain upload",
+          setup: r.plan?.action ?? r.chain.direction,
+          bias: r.plan?.action === "BUY CALL" ? "Bullish" : r.plan?.action === "BUY PUT" ? "Bearish" : undefined,
+          score: r.combined,
+          notes: r.chain.notes.slice(0, 3).join(" | "),
+        })),
+      );
+      return prev;
+    });
   }
 
   function addFiles(list: FileList | null) {
@@ -265,11 +280,34 @@ export function ChainScanner({
       </Card>
 
       {rows.length > 0 && (
-        <Card className="bg-panel border-border">
+        <Card ref={resultsRef} className="bg-panel border-border">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm uppercase tracking-wide text-gold">
-              Ranked candidates · R:R 1:{rrTarget}
-            </CardTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="text-sm uppercase tracking-wide text-gold">
+                Ranked candidates · R:R 1:{rrTarget}
+              </CardTitle>
+              <ExportButtons
+                targetRef={resultsRef}
+                rows={() => rows.map(r => ({
+                  Symbol: r.symbol,
+                  Action: r.plan?.action ?? "—",
+                  Strike: r.plan?.strike ?? "",
+                  "Premium entry": r.plan?.premiumEntry ?? "",
+                  "Premium target": r.plan?.premiumTarget ?? "",
+                  "Premium stop": r.plan?.premiumStop ?? "",
+                  IV: r.plan?.iv ?? "",
+                  "Holding days": r.plan?.holdingDays ?? "",
+                  "Chain direction": r.chain.direction,
+                  "Chain conviction": r.chain.conviction,
+                  "Tech score": r.techScore ?? "",
+                  "Tech bias": r.techBias ?? "",
+                  Combined: r.combined,
+                  Notes: r.chain.notes.join(" | "),
+                }))}
+                filename="chain-scan"
+                sheet="Chain Scan"
+              />
+            </div>
           </CardHeader>
           <CardContent className="space-y-2">
             {rows.map(row => {
