@@ -298,7 +298,7 @@ export function ChainScanner({
                   IV: r.plan?.iv ?? "",
                   "Holding days": r.plan?.holdingDays ?? "",
                   "Chain direction": r.chain.direction,
-                  "Chain conviction": r.chain.conviction,
+                  "Chain conviction": r.chain.score,
                   "Tech score": r.techScore ?? "",
                   "Tech bias": r.techBias ?? "",
                   Combined: r.combined,
