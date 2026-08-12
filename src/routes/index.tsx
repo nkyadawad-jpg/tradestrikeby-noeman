@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,13 +13,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { SMM_ITEMS, PAPA_SETUPS, type PapaSetup } from "@/lib/screener-data";
 import { getAnalysis, searchSymbols, type SearchHit } from "@/lib/market.functions";
-import type { Analysis, Timeframe } from "@/lib/indicators";
+import { TF_LABEL, type Analysis, type Timeframe } from "@/lib/indicators";
 import { LiveAnalysis } from "@/components/LiveAnalysis";
 import { OptionTradeModule } from "@/components/OptionTradeModule";
 import { ChainScanner } from "@/components/ChainScanner";
 import { PapaScanner } from "@/components/PapaScanner";
+import { ExportButtons } from "@/components/ExportButtons";
+import { INDEX_REFS } from "@/lib/index-data";
+import { appendScanLog, clearScanLog, deleteScanLog, readScanLog, subscribeScanLog, type ScanLogEntry } from "@/lib/trade-log";
 import { toast, Toaster } from "sonner";
-import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, ClipboardList, BookOpen, Search, Loader2, CandlestickChart, Layers, Radar } from "lucide-react";
+import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, SlidersHorizontal, ChevronDown, ClipboardList, BookOpen, Search, Loader2, CandlestickChart, Layers, Radar } from "lucide-react";
 
 
 export const Route = createFileRoute("/")({
@@ -44,6 +47,8 @@ export const Route = createFileRoute("/")({
 });
 
 const TF_OPTIONS: { value: Timeframe; label: string }[] = [
+  { value: "hourly", label: "1-Hourly" },
+  { value: "4hourly", label: "4-Hourly" },
   { value: "daily", label: "Daily" },
   { value: "weekly", label: "Weekly" },
   { value: "monthly", label: "Monthly" },
@@ -51,6 +56,10 @@ const TF_OPTIONS: { value: Timeframe; label: string }[] = [
 ];
 
 const RR_PRESETS = [1, 2, 3];
+
+/** Tide = Daily or 4-Hourly (MACD). Wave = 1-Hourly (Stochastic/RSI). */
+const TIDE_OPTIONS: Timeframe[] = ["4hourly", "daily", "weekly", "monthly", "yearly"];
+const WAVE_OPTIONS: Timeframe[] = ["hourly", "4hourly", "daily", "weekly"];
 
 
 type Mode = "positional" | "intraday";
@@ -80,7 +89,7 @@ const LS_TECH = "tech_scores_v1";
 
 type TechScore = { score: number; bias: "long" | "short" | "neutral" };
 
-/** Normalise the auto-detected Sheet 1 signals into a 0-100 technical score. */
+/** Normalise the auto-detected Double Screen Check signals into a 0-100 technical score. */
 function techScoreFrom(res: Analysis): TechScore {
   let b = 0, s = 0, total = 0;
   for (const it of SMM_ITEMS) {
@@ -118,6 +127,10 @@ function Screener() {
   const [macdTf, setMacdTf] = useState<Timeframe>("weekly");
   const [oscTf, setOscTf] = useState<Timeframe>("daily");
   const [rrTarget, setRrTarget] = useState<number>(3);
+  const [tfOpen, setTfOpen] = useState(false);
+  const [scanLog, setScanLog] = useState<ScanLogEntry[]>([]);
+  const smmRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
   const [symbol, setSymbol] = useState("");
   const [smm, setSmm] = useLocal<SmmState>(LS_SMM, {});
   const [trades, setTrades] = useLocal<TradeEntry[]>(LS_TRADES, []);
@@ -138,6 +151,11 @@ function Screener() {
   const [loading, setLoading] = useState(false);
   const [hits, setHits] = useState<SearchHit[]>([]);
 
+  useEffect(() => {
+    setScanLog(readScanLog());
+    return subscribeScanLog(() => setScanLog(readScanLog()));
+  }, []);
+
   async function fetchLive(sym = symbol) {
     const s = sym.trim();
     if (!s) { toast.error("Enter a symbol first"); return; }
@@ -149,6 +167,17 @@ function Screener() {
       applyChecks(res);
       const base = res.symbol.replace(/\.(NS|BO)$/i, "").toUpperCase();
       setTechScores({ ...techScores, [base]: techScoreFrom(res) });
+      appendScanLog([{
+        kind: "double-screen",
+        symbol: res.symbol,
+        label: res.name,
+        setup: `${TF_LABEL[macdTf]} Tide · ${TF_LABEL[oscTf]} Wave`,
+        bias: res.suggested.side === "long" ? "Long" : "Short",
+        price: res.price,
+        rsi: res.rsi,
+        score: techScoreFrom(res).score,
+        notes: res.reasons.slice(0, 4).join(" | "),
+      }]);
       toast.success(`${res.symbol} loaded — ${res.reasons.length} signals detected`);
 
     } catch (e) {
@@ -350,35 +379,71 @@ function Screener() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            <TfPicker label="Timeframe" value={viewTf} onChange={setViewTf} />
-            <TfPicker label="MACD" value={macdTf} onChange={setMacdTf} />
-            <TfPicker label="Oscillators" value={oscTf} onChange={setOscTf} />
-            <div className="min-w-0">
-              <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">Risk : Reward</Label>
-              <Select
-                value={RR_PRESETS.includes(rrTarget) ? String(rrTarget) : "custom"}
-                onValueChange={(v) => applyRR(v === "custom" ? 4 : Number(v))}
-              >
-                <SelectTrigger className="mt-1 h-11 w-full sm:h-9"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {RR_PRESETS.map(r => <SelectItem key={r} value={String(r)}>1 : {r}</SelectItem>)}
-                  <SelectItem value="custom">Custom…</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          {!RR_PRESETS.includes(rrTarget) && (
-            <div className="flex items-center gap-2">
-              <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">Custom R:R 1 :</Label>
-              <Input
-                type="number" step="0.1" min="0.5" max="20"
-                value={rrTarget}
-                onChange={e => applyRR(Number(e.target.value) || 1)}
-                className="h-9 w-24 font-mono"
-              />
+          {!tfOpen ? (
+            <button
+              type="button"
+              onClick={() => setTfOpen(true)}
+              className="flex w-full items-center gap-2 rounded-md border border-border bg-background/40 px-3 py-2 text-left text-[11px] text-muted-foreground hover:border-gold/50"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-gold" />
+              <span className="min-w-0 flex-1 truncate font-mono">
+                View {TF_LABEL[viewTf]} · Tide {TF_LABEL[macdTf]} MACD · Wave {TF_LABEL[oscTf]} Stoch · R:R 1:{rrTarget}
+              </span>
+              <span className="shrink-0 text-gold">Change</span>
+            </button>
+          ) : (
+            <div className="space-y-2 rounded-md border border-gold/40 bg-background/40 p-2.5">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                <TfPicker label="Timeframe" value={viewTf} onChange={(v) => { setViewTf(v); setTfOpen(false); }} />
+                <TfPicker label="Tide — MACD" value={macdTf} onChange={(v) => { setMacdTf(v); setTfOpen(false); }} only={TIDE_OPTIONS} />
+                <TfPicker label="Wave — Stochastic" value={oscTf} onChange={(v) => { setOscTf(v); setTfOpen(false); }} only={WAVE_OPTIONS} />
+                <div className="min-w-0">
+                  <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">Risk : Reward</Label>
+                  <Select
+                    value={RR_PRESETS.includes(rrTarget) ? String(rrTarget) : "custom"}
+                    onValueChange={(v) => { applyRR(v === "custom" ? 4 : Number(v)); if (v !== "custom") setTfOpen(false); }}
+                  >
+                    <SelectTrigger className="mt-1 h-11 w-full sm:h-9"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {RR_PRESETS.map(r => <SelectItem key={r} value={String(r)}>1 : {r}</SelectItem>)}
+                      <SelectItem value="custom">Custom…</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              {!RR_PRESETS.includes(rrTarget) && (
+                <div className="flex items-center gap-2">
+                  <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">Custom R:R 1 :</Label>
+                  <Input
+                    type="number" step="0.1" min="0.5" max="20"
+                    value={rrTarget}
+                    onChange={e => applyRR(Number(e.target.value) || 1)}
+                    className="h-9 w-24 font-mono"
+                  />
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] text-muted-foreground">Tide = Daily / 4-Hourly · Wave = 1-Hourly</p>
+                <Button variant="ghost" size="sm" className="h-8" onClick={() => setTfOpen(false)}>
+                  <ChevronDown className="mr-1 h-3.5 w-3.5" /> Hide
+                </Button>
+              </div>
             </div>
           )}
+
+          <div className="flex flex-wrap gap-1.5">
+            {INDEX_REFS.map(ix => (
+              <Button
+                key={ix.symbol}
+                variant="outline"
+                size="sm"
+                className="h-8 text-[11px]"
+                onClick={() => { setSymbol(ix.symbol); void fetchLive(ix.symbol); }}
+              >
+                {ix.label}
+              </Button>
+            ))}
+          </div>
         </div>
       </header>
 
@@ -387,11 +452,12 @@ function Screener() {
         <div className="min-w-0">
           <Tabs defaultValue="smm">
             <TabsList className="grid h-auto w-full grid-cols-3 gap-1 bg-panel p-1 sm:flex sm:w-auto">
-              <TabsTrigger value="smm" className="text-xs sm:text-sm"><ClipboardList className="mr-1.5 h-4 w-4" />Sheet 1</TabsTrigger>
+              <TabsTrigger value="smm" className="text-xs sm:text-sm"><ClipboardList className="mr-1.5 h-4 w-4" />Double Screen Check</TabsTrigger>
               <TabsTrigger value="papa" className="text-xs sm:text-sm"><Activity className="mr-1.5 h-4 w-4" />Price Sheet</TabsTrigger>
               <TabsTrigger value="scanner" className="text-xs sm:text-sm"><Layers className="mr-1.5 h-4 w-4" />Scanner</TabsTrigger>
               <TabsTrigger value="options" className="text-xs sm:text-sm"><CandlestickChart className="mr-1.5 h-4 w-4" />Options</TabsTrigger>
-              <TabsTrigger value="setups" className="text-xs sm:text-sm"><Radar className="mr-1.5 h-4 w-4" />PAPA scan</TabsTrigger>
+              <TabsTrigger value="setups" className="text-xs sm:text-sm"><Radar className="mr-1.5 h-4 w-4" />PA Scan</TabsTrigger>
+              <TabsTrigger value="log" className="text-xs sm:text-sm"><Layers className="mr-1.5 h-4 w-4" />Trade Log ({scanLog.length})</TabsTrigger>
               <TabsTrigger value="journal" className="text-xs sm:text-sm"><BookOpen className="mr-1.5 h-4 w-4" />Journal ({trades.length})</TabsTrigger>
             </TabsList>
 
@@ -404,8 +470,20 @@ function Screener() {
                     ? "Positional: Monthly/Weekly for Tide · Daily for Wave"
                     : "Intraday: Daily for Tide · Hourly/15m for Wave"}
                 </p>
-                <Button variant="ghost" size="sm" onClick={resetChecklist}>Reset</Button>
+                <div className="flex items-center gap-2">
+                  <ExportButtons
+                    targetRef={smmRef}
+                    rows={() => SMM_ITEMS.map(it => ({
+                      Section: it.section, Check: it.label, Detail: it.detail ?? "",
+                      Signal: it.signal, Weight: it.weight ?? 1, Checked: smm[it.id] ? "Yes" : "No",
+                    }))}
+                    filename="double-screen-check"
+                    sheet="Double Screen"
+                  />
+                  <Button variant="ghost" size="sm" onClick={resetChecklist}>Reset</Button>
+                </div>
               </div>
+              <div ref={smmRef} className="space-y-4">
               {sections.map(([sec, items]) => (
                 <Card key={sec} className="bg-panel border-border">
                   <CardHeader className="pb-3">
@@ -432,6 +510,7 @@ function Screener() {
                   </CardContent>
                 </Card>
               ))}
+              </div>
             </TabsContent>
 
             <TabsContent value="papa" className="mt-4 grid gap-3 md:grid-cols-2">
@@ -463,6 +542,68 @@ function Screener() {
               />
             </TabsContent>
 
+
+            <TabsContent value="log" className="mt-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-muted-foreground">
+                  Every scan is logged here and kept until you delete it.
+                </p>
+                <div className="flex items-center gap-2">
+                  <ExportButtons
+                    targetRef={logRef}
+                    rows={() => scanLog.map(e => ({
+                      Logged: new Date(e.createdAt).toLocaleString("en-IN"),
+                      Source: e.kind, Symbol: e.symbol, Name: e.label,
+                      Setup: e.setup ?? "", Patterns: e.patterns ?? "", Bias: e.bias ?? "",
+                      Price: e.price ?? "", RSI: e.rsi ?? "", ADX: e.adx ?? "", BB: e.bb ?? "",
+                      Score: e.score ?? "", Notes: e.notes ?? "",
+                    }))}
+                    filename="trade-log"
+                    sheet="Trade Log"
+                  />
+                  <Button variant="ghost" size="sm" disabled={scanLog.length === 0}
+                    onClick={() => { clearScanLog(); toast.success("Trade log cleared"); }}>
+                    Clear all
+                  </Button>
+                </div>
+              </div>
+              <div ref={logRef} className="space-y-2">
+                {scanLog.length === 0 ? (
+                  <Card className="bg-panel border-border">
+                    <CardContent className="p-10 text-center text-sm text-muted-foreground">
+                      No scans logged yet. Run a screen or a PA scan.
+                    </CardContent>
+                  </Card>
+                ) : scanLog.map(e => (
+                  <Card key={e.id} className="bg-panel border-border">
+                    <CardContent className="flex items-start gap-3 p-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-sm font-semibold">{e.symbol}</span>
+                          <Badge variant="outline" className="text-[10px] uppercase">{e.kind}</Badge>
+                          {e.bias && <Badge variant="outline" className={e.bias === "Long" || e.bias === "Bullish" ? "border-bull text-bull text-[10px]" : "border-bear text-bear text-[10px]"}>{e.bias}</Badge>}
+                          {e.setup && <Badge variant="outline" className="text-[10px]">{e.setup}</Badge>}
+                          {e.patterns && <Badge variant="outline" className="border-gold/50 text-gold text-[10px] font-mono">{e.patterns}</Badge>}
+                        </div>
+                        <p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground">{e.label}</p>
+                        <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+                          {new Date(e.createdAt).toLocaleString("en-IN")}
+                          {e.price != null && ` · ₹${e.price}`}
+                          {e.rsi != null && ` · RSI ${e.rsi}`}
+                          {e.adx != null && ` · ADX ${e.adx}`}
+                          {e.bb && ` · ${e.bb}`}
+                          {e.score != null && ` · Score ${e.score}`}
+                        </p>
+                        {e.notes && <p className="mt-1 text-[11px] text-muted-foreground">{e.notes}</p>}
+                      </div>
+                      <Button variant="ghost" size="icon" onClick={() => deleteScanLog(e.id)} aria-label="Delete log entry">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </TabsContent>
 
             <TabsContent value="journal" className="mt-4">
               {trades.length === 0 ? (
@@ -657,14 +798,15 @@ function Screener() {
   );
 }
 
-function TfPicker({ label, value, onChange }: { label: string; value: Timeframe; onChange: (v: Timeframe) => void }) {
+function TfPicker({ label, value, onChange, only }: { label: string; value: Timeframe; onChange: (v: Timeframe) => void; only?: Timeframe[] }) {
+  const options = only ? TF_OPTIONS.filter(o => only.includes(o.value)) : TF_OPTIONS;
   return (
     <div className="min-w-0">
       <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</Label>
       <Select value={value} onValueChange={(v) => onChange(v as Timeframe)}>
         <SelectTrigger className="mt-1 h-11 w-full sm:h-9"><SelectValue /></SelectTrigger>
         <SelectContent>
-          {TF_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+          {options.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
         </SelectContent>
       </Select>
     </div>
