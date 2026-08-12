@@ -172,19 +172,28 @@ function pivot(values: number[], mode: "high" | "low") {
   return mode === "high" ? Math.max(...values) : Math.min(...values);
 }
 
-export type Timeframe = "daily" | "weekly" | "monthly" | "yearly";
+export type Timeframe = "hourly" | "4hourly" | "daily" | "weekly" | "monthly" | "yearly";
 
 export const TF_LABEL: Record<Timeframe, string> = {
+  hourly: "1-Hourly",
+  "4hourly": "4-Hourly",
   daily: "Daily",
   weekly: "Weekly",
   monthly: "Monthly",
   yearly: "Yearly",
 };
 
+/** Timeframes that need intraday (60m) source candles. */
+export const INTRADAY_TFS: Timeframe[] = ["hourly", "4hourly"];
+export const isIntradayTf = (tf: Timeframe) => INTRADAY_TFS.includes(tf);
+
 function bucketKey(t: number, tf: Timeframe): string {
   const d = new Date(t);
+  if (tf === "hourly") return `${Math.floor(t / 3_600_000)}`;
+  if (tf === "4hourly") return `${Math.floor(t / 14_400_000)}`;
   if (tf === "yearly") return `${d.getUTCFullYear()}`;
   if (tf === "monthly") return `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
+  if (tf === "daily") return `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`;
   // ISO-ish week bucket
   const day = d.getUTCDay();
   const monday = new Date(d);
@@ -192,7 +201,7 @@ function bucketKey(t: number, tf: Timeframe): string {
   return `${monday.getUTCFullYear()}-${monday.getUTCMonth()}-${monday.getUTCDate()}`;
 }
 
-/** Aggregate candles into weekly or monthly buckets. Daily returns the input. */
+/** Aggregate candles into the requested bucket. */
 export function resample(candles: Candle[], tf: Timeframe): Candle[] {
   if (tf === "daily") return candles;
   const out: Candle[] = [];
