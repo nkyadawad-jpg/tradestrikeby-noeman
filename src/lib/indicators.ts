@@ -203,7 +203,7 @@ function bucketKey(t: number, tf: Timeframe): string {
 
 /** Aggregate candles into the requested bucket. */
 export function resample(candles: Candle[], tf: Timeframe): Candle[] {
-  if (tf === "daily") return candles;
+  if (candles.length === 0) return candles;
   const out: Candle[] = [];
   let key = "";
   for (const c of candles) {
