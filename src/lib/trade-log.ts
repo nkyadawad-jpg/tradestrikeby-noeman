@@ -2,7 +2,7 @@
 
 export type ScanLogEntry = {
   id: string;
-  kind: "pa-scan" | "double-screen" | "chain-scan" | "options";
+  kind: "pa-scan" | "double-screen" | "chain-scan" | "options" | "rsi-scan";
   symbol: string;
   label: string;
   setup?: string;
