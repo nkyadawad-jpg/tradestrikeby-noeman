@@ -18,6 +18,7 @@ import { LiveAnalysis } from "@/components/LiveAnalysis";
 import { OptionTradeModule } from "@/components/OptionTradeModule";
 import { ChainScanner } from "@/components/ChainScanner";
 import { PapaScanner } from "@/components/PapaScanner";
+import { RsiScanner } from "@/components/RsiScanner";
 import { ExportButtons } from "@/components/ExportButtons";
 import { INDEX_REFS } from "@/lib/index-data";
 import { appendScanLog, clearScanLog, deleteScanLog, readScanLog, subscribeScanLog, type ScanLogEntry } from "@/lib/trade-log";
@@ -457,6 +458,7 @@ function Screener() {
               <TabsTrigger value="scanner" className="text-xs sm:text-sm"><Layers className="mr-1.5 h-4 w-4" />Scanner</TabsTrigger>
               <TabsTrigger value="options" className="text-xs sm:text-sm"><CandlestickChart className="mr-1.5 h-4 w-4" />Options</TabsTrigger>
               <TabsTrigger value="setups" className="text-xs sm:text-sm"><Radar className="mr-1.5 h-4 w-4" />PA Scan</TabsTrigger>
+              <TabsTrigger value="rsi" className="text-xs sm:text-sm"><Activity className="mr-1.5 h-4 w-4" />RSI Setups</TabsTrigger>
               <TabsTrigger value="log" className="text-xs sm:text-sm"><Layers className="mr-1.5 h-4 w-4" />Trade Log ({scanLog.length})</TabsTrigger>
               <TabsTrigger value="journal" className="text-xs sm:text-sm"><BookOpen className="mr-1.5 h-4 w-4" />Journal ({trades.length})</TabsTrigger>
             </TabsList>
@@ -529,6 +531,10 @@ function Screener() {
 
             <TabsContent value="setups" className="mt-4">
               <PapaScanner onScreen={(sym) => { setSymbol(sym); void fetchLive(sym); }} />
+            </TabsContent>
+
+            <TabsContent value="rsi" className="mt-4">
+              <RsiScanner onScreen={(sym) => { setSymbol(sym); void fetchLive(sym); }} />
             </TabsContent>
 
             <TabsContent value="options" className="mt-4">
