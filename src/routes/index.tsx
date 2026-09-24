@@ -19,6 +19,7 @@ import { OptionTradeModule } from "@/components/OptionTradeModule";
 import { ChainScanner } from "@/components/ChainScanner";
 import { PapaScanner } from "@/components/PapaScanner";
 import { RsiScanner } from "@/components/RsiScanner";
+import { OptionBreakoutScanner } from "@/components/OptionBreakoutScanner";
 import { ExportButtons } from "@/components/ExportButtons";
 import { INDEX_REFS } from "@/lib/index-data";
 import { appendScanLog, clearScanLog, deleteScanLog, readScanLog, subscribeScanLog, type ScanLogEntry } from "@/lib/trade-log";
@@ -451,7 +452,7 @@ function Screener() {
 
       <main className="mx-auto grid max-w-7xl gap-6 px-3 pb-28 pt-4 sm:px-4 sm:py-6 lg:grid-cols-[1fr_380px] lg:pb-6">
         <div className="min-w-0">
-          <Tabs defaultValue="smm">
+          <Tabs defaultValue={typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "obo" ? "obo" : "smm"}>
             <TabsList className="grid h-auto w-full grid-cols-3 gap-1 bg-panel p-1 sm:flex sm:w-auto">
               <TabsTrigger value="smm" className="text-xs sm:text-sm"><ClipboardList className="mr-1.5 h-4 w-4" />Double Screen Check</TabsTrigger>
               <TabsTrigger value="papa" className="text-xs sm:text-sm"><Activity className="mr-1.5 h-4 w-4" />Price Sheet</TabsTrigger>
@@ -459,6 +460,7 @@ function Screener() {
               <TabsTrigger value="options" className="text-xs sm:text-sm"><CandlestickChart className="mr-1.5 h-4 w-4" />Options</TabsTrigger>
               <TabsTrigger value="setups" className="text-xs sm:text-sm"><Radar className="mr-1.5 h-4 w-4" />PA Scan</TabsTrigger>
               <TabsTrigger value="rsi" className="text-xs sm:text-sm"><Activity className="mr-1.5 h-4 w-4" />RSI Setups</TabsTrigger>
+              <TabsTrigger value="obo" className="text-xs sm:text-sm"><CandlestickChart className="mr-1.5 h-4 w-4" />Option Breakouts</TabsTrigger>
               <TabsTrigger value="log" className="text-xs sm:text-sm"><Layers className="mr-1.5 h-4 w-4" />Trade Log ({scanLog.length})</TabsTrigger>
               <TabsTrigger value="journal" className="text-xs sm:text-sm"><BookOpen className="mr-1.5 h-4 w-4" />Journal ({trades.length})</TabsTrigger>
             </TabsList>
@@ -548,6 +550,10 @@ function Screener() {
               />
             </TabsContent>
 
+
+            <TabsContent value="obo" className="mt-4">
+              <OptionBreakoutScanner />
+            </TabsContent>
 
             <TabsContent value="log" className="mt-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
