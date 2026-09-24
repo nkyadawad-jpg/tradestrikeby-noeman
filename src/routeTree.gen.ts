@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicFyersLoginRouteImport } from './routes/api/public/fyers-login'
 import { Route as ApiPublicFyersCallbackRouteImport } from './routes/api/public/fyers-callback'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicFyersLoginRoute = ApiPublicFyersLoginRouteImport.update({
+  id: '/api/public/fyers-login',
+  path: '/api/public/fyers-login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicFyersCallbackRoute = ApiPublicFyersCallbackRouteImport.update({
@@ -26,27 +32,35 @@ const ApiPublicFyersCallbackRoute = ApiPublicFyersCallbackRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/public/fyers-callback': typeof ApiPublicFyersCallbackRoute
+  '/api/public/fyers-login': typeof ApiPublicFyersLoginRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/public/fyers-callback': typeof ApiPublicFyersCallbackRoute
+  '/api/public/fyers-login': typeof ApiPublicFyersLoginRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/public/fyers-callback': typeof ApiPublicFyersCallbackRoute
+  '/api/public/fyers-login': typeof ApiPublicFyersLoginRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/public/fyers-callback'
+  fullPaths: '/' | '/api/public/fyers-callback' | '/api/public/fyers-login'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/public/fyers-callback'
-  id: '__root__' | '/' | '/api/public/fyers-callback'
+  to: '/' | '/api/public/fyers-callback' | '/api/public/fyers-login'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/public/fyers-callback'
+    | '/api/public/fyers-login'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiPublicFyersCallbackRoute: typeof ApiPublicFyersCallbackRoute
+  ApiPublicFyersLoginRoute: typeof ApiPublicFyersLoginRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -56,6 +70,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/fyers-login': {
+      id: '/api/public/fyers-login'
+      path: '/api/public/fyers-login'
+      fullPath: '/api/public/fyers-login'
+      preLoaderRoute: typeof ApiPublicFyersLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/fyers-callback': {
@@ -71,6 +92,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiPublicFyersCallbackRoute: ApiPublicFyersCallbackRoute,
+  ApiPublicFyersLoginRoute: ApiPublicFyersLoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
