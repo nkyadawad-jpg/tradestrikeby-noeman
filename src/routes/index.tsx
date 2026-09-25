@@ -124,6 +124,7 @@ function useLocal<T>(key: string, initial: T) {
 }
 
 function Screener() {
+  const [activeTab, setActiveTab] = useState("smm");
   const [mode, setMode] = useState<Mode>("positional");
   const [viewTf, setViewTf] = useState<Timeframe>("daily");
   const [macdTf, setMacdTf] = useState<Timeframe>("weekly");
@@ -156,6 +157,11 @@ function Screener() {
   useEffect(() => {
     setScanLog(readScanLog());
     return subscribeScanLog(() => setScanLog(readScanLog()));
+  }, []);
+
+  useEffect(() => {
+    const requestedTab = new URLSearchParams(window.location.search).get("tab");
+    if (requestedTab === "obo") setActiveTab("obo");
   }, []);
 
   async function fetchLive(sym = symbol) {
@@ -317,8 +323,8 @@ function Screener() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Toaster theme="dark" position="top-right" richColors />
-      <header className="sticky top-0 z-20 border-b border-border bg-panel/90 backdrop-blur">
-        <div className="mx-auto max-w-7xl space-y-3 px-3 py-3 sm:px-4 sm:py-4">
+      <header className="sticky top-0 z-20 border-b border-border bg-panel/95 backdrop-blur">
+        <div className="mx-auto max-w-screen-2xl space-y-2.5 px-3 py-3 sm:px-4">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <div className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-gold">
@@ -450,20 +456,22 @@ function Screener() {
       </header>
 
 
-      <main className="mx-auto grid max-w-7xl gap-6 px-3 pb-28 pt-4 sm:px-4 sm:py-6 lg:grid-cols-[1fr_380px] lg:pb-6">
+      <main className={`mx-auto grid max-w-screen-2xl gap-4 px-3 pb-28 pt-3 sm:px-4 sm:py-4 lg:pb-6 ${activeTab === "smm" ? "lg:grid-cols-[minmax(0,1fr)_340px]" : "grid-cols-1"}`}>
         <div className="min-w-0">
-          <Tabs defaultValue={typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "obo" ? "obo" : "smm"}>
-            <TabsList className="grid h-auto w-full grid-cols-3 gap-1 bg-panel p-1 sm:flex sm:w-auto">
-              <TabsTrigger value="smm" className="text-xs sm:text-sm"><ClipboardList className="mr-1.5 h-4 w-4" />Double Screen Check</TabsTrigger>
-              <TabsTrigger value="papa" className="text-xs sm:text-sm"><Activity className="mr-1.5 h-4 w-4" />Price Sheet</TabsTrigger>
-              <TabsTrigger value="scanner" className="text-xs sm:text-sm"><Layers className="mr-1.5 h-4 w-4" />Scanner</TabsTrigger>
-              <TabsTrigger value="options" className="text-xs sm:text-sm"><CandlestickChart className="mr-1.5 h-4 w-4" />Options</TabsTrigger>
-              <TabsTrigger value="setups" className="text-xs sm:text-sm"><Radar className="mr-1.5 h-4 w-4" />PA Scan</TabsTrigger>
-              <TabsTrigger value="rsi" className="text-xs sm:text-sm"><Activity className="mr-1.5 h-4 w-4" />RSI Setups</TabsTrigger>
-              <TabsTrigger value="obo" className="text-xs sm:text-sm"><CandlestickChart className="mr-1.5 h-4 w-4" />Option Breakouts</TabsTrigger>
-              <TabsTrigger value="log" className="text-xs sm:text-sm"><Layers className="mr-1.5 h-4 w-4" />Trade Log ({scanLog.length})</TabsTrigger>
-              <TabsTrigger value="journal" className="text-xs sm:text-sm"><BookOpen className="mr-1.5 h-4 w-4" />Journal ({trades.length})</TabsTrigger>
-            </TabsList>
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <div className="module-rail w-[calc(100vw-1.5rem)] overflow-x-auto rounded-md border border-border bg-panel sm:w-[calc(100vw-2rem)] lg:w-[calc(min(100vw-2rem,96rem))]">
+              <TabsList className="flex h-11 min-w-max justify-start gap-0.5 rounded-none bg-transparent p-1">
+                <TabsTrigger value="smm" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><ClipboardList className="mr-1.5 h-3.5 w-3.5" />Double Screen</TabsTrigger>
+                <TabsTrigger value="papa" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />Price Sheet</TabsTrigger>
+                <TabsTrigger value="setups" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Radar className="mr-1.5 h-3.5 w-3.5" />PA Scan</TabsTrigger>
+                <TabsTrigger value="scanner" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Layers className="mr-1.5 h-3.5 w-3.5" />Chain Scanner</TabsTrigger>
+                <TabsTrigger value="options" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><CandlestickChart className="mr-1.5 h-3.5 w-3.5" />Options</TabsTrigger>
+                <TabsTrigger value="obo" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><CandlestickChart className="mr-1.5 h-3.5 w-3.5" />Option Breakouts</TabsTrigger>
+                <TabsTrigger value="rsi" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />RSI Setups</TabsTrigger>
+                <TabsTrigger value="log" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Layers className="mr-1.5 h-3.5 w-3.5" />Trade Log <span className="ml-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[9px]">{scanLog.length}</span></TabsTrigger>
+                <TabsTrigger value="journal" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><BookOpen className="mr-1.5 h-3.5 w-3.5" />Journal <span className="ml-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[9px]">{trades.length}</span></TabsTrigger>
+              </TabsList>
+            </div>
 
 
 
@@ -666,7 +674,7 @@ function Screener() {
         </div>
 
         {/* Sidebar */}
-        <aside className="space-y-4 lg:sticky lg:top-24 self-start">
+        {activeTab === "smm" && <aside className="space-y-4 self-start lg:sticky lg:top-24">
           {live && (
             <LiveAnalysis
               data={live}
@@ -784,7 +792,7 @@ function Screener() {
               </Button>
             </CardContent>
           </Card>
-        </aside>
+        </aside>}
       </main>
 
       {/* Mobile sticky action bar */}
