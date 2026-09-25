@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ExportButtons } from "@/components/ExportButtons";
 import { appendScanLog } from "@/lib/trade-log";
 import { fyersStatus, scanOptionBreakouts, OBO_DEFAULT_UNIVERSE, type OboHit, type OboMissing } from "@/lib/obo.functions";
+import { FNO_INDICES, FNO_STOCKS, FNO_UNIVERSE } from "@/lib/fno-universe";
 import { DEFAULT_OBO, to1h } from "@/lib/obo-scan";
 import type { Candle } from "@/lib/indicators";
 import { toast } from "sonner";
@@ -40,7 +41,7 @@ export function OptionBreakoutScanner() {
   async function run() {
     setBusy(true);
     try {
-      const list = symbols.split(/[\s,]+/).map(s => s.trim()).filter(Boolean).slice(0, 60);
+      const list = symbols.split(/[\s,]+/).map(s => s.trim()).filter(Boolean).slice(0, 300);
       const r = await scan({ data: { symbols: list, nearby, expiryIndex, config: { mode, minVolume } } });
       setRes(r);
       appendScanLog(r.hits.map(h => ({ kind: "options" as const, symbol: h.symbol, label: h.label, setup: h.stage, bias: h.side === "CE" ? "Bullish" : "Bearish", price: h.price, rsi: h.rsi15, score: h.score, notes: h.reason })));
@@ -68,7 +69,16 @@ export function OptionBreakoutScanner() {
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          <Textarea value={symbols} onChange={e => setSymbols(e.target.value)} rows={2} className="font-mono text-xs" placeholder="Underlyings, comma separated" />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => setSymbols(FNO_UNIVERSE.join(", "))}>All F&amp;O ({FNO_UNIVERSE.length})</Button>
+            <Button size="sm" variant="outline" onClick={() => setSymbols(FNO_INDICES.join(", "))}>Indices only</Button>
+            <Button size="sm" variant="outline" onClick={() => setSymbols([...FNO_INDICES, ...FNO_STOCKS.slice(0, 25)].join(", "))}>Quick 30</Button>
+            <span className="font-mono text-[11px] text-muted-foreground">
+              {symbols.split(/[\s,]+/).filter(Boolean).length} selected · max 300
+            </span>
+          </div>
+          <Textarea value={symbols} onChange={e => setSymbols(e.target.value)} rows={4} className="font-mono text-xs" placeholder="Underlyings, comma separated" />
+          <p className="text-[11px] text-muted-foreground">A full F&amp;O scan checks every ATM ±1 call and put and can take several minutes.</p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
             <Select value={mode} onValueChange={v => setMode(v as "early" | "confirmed")}>
               <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>

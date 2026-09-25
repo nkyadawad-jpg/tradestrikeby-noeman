@@ -2,12 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { DEFAULT_OBO, analyzeContract, type OboConfig, type OboContract, type OboHit, type OboMissing } from "./obo-scan";
+import { FNO_UNIVERSE, FNO_INDICES, FNO_STOCKS } from "./fno-universe";
 
 export type { OboHit, OboMissing };
-export const OBO_DEFAULT_UNIVERSE = [
-  "NIFTY", "BANKNIFTY", "FINNIFTY", "RELIANCE", "HDFCBANK", "ICICIBANK", "INFY", "TCS", "SBIN", "AXISBANK",
-  "KOTAKBANK", "LT", "BAJFINANCE", "TATAMOTORS", "MARUTI", "ITC", "BHARTIARTL", "HINDUNILVR", "SUNPHARMA", "M&M",
-];
+export { FNO_UNIVERSE, FNO_INDICES, FNO_STOCKS };
+/** Full NSE F&O universe (indices + ~250 option-eligible stocks). */
+export const OBO_DEFAULT_UNIVERSE = FNO_UNIVERSE;
 
 export const fyersStatus = createServerFn({ method: "GET" }).handler(async () => {
   const { TOKEN_COOKIE } = await import("./fyers.server");
@@ -17,7 +17,7 @@ export const fyersStatus = createServerFn({ method: "GET" }).handler(async () =>
 export const scanOptionBreakouts = createServerFn({ method: "POST" })
   .inputValidator((i) =>
     z.object({
-      symbols: z.array(z.string().min(1).max(20)).min(1).max(60),
+      symbols: z.array(z.string().min(1).max(20)).min(1).max(300),
       nearby: z.boolean().default(true),
       expiryIndex: z.number().int().min(0).max(3).default(0),
       config: z.object({
@@ -74,7 +74,7 @@ export const scanOptionBreakouts = createServerFn({ method: "POST" })
         }
       }
     };
-    await Promise.all(Array.from({ length: Math.min(3, data.symbols.length) }, work));
+    await Promise.all(Array.from({ length: Math.min(8, data.symbols.length) }, work));
     hits.sort((a, b) => b.score - a.score);
     return { hits, missing, ranAt: Date.now() };
   });
