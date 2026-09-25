@@ -17,7 +17,7 @@ export const fyersStatus = createServerFn({ method: "GET" }).handler(async () =>
 export const scanOptionBreakouts = createServerFn({ method: "POST" })
   .inputValidator((i) =>
     z.object({
-      symbols: z.array(z.string().min(1).max(20)).min(1).max(60),
+      symbols: z.array(z.string().min(1).max(20)).min(1).max(300),
       nearby: z.boolean().default(true),
       expiryIndex: z.number().int().min(0).max(3).default(0),
       config: z.object({
