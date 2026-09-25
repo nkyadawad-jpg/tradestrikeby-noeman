@@ -40,7 +40,7 @@ export function OptionBreakoutScanner() {
   async function run() {
     setBusy(true);
     try {
-      const list = symbols.split(/[\s,]+/).map(s => s.trim()).filter(Boolean).slice(0, 60);
+      const list = symbols.split(/[\s,]+/).map(s => s.trim()).filter(Boolean).slice(0, 300);
       const r = await scan({ data: { symbols: list, nearby, expiryIndex, config: { mode, minVolume } } });
       setRes(r);
       appendScanLog(r.hits.map(h => ({ kind: "options" as const, symbol: h.symbol, label: h.label, setup: h.stage, bias: h.side === "CE" ? "Bullish" : "Bearish", price: h.price, rsi: h.rsi15, score: h.score, notes: h.reason })));
