@@ -69,7 +69,16 @@ export function OptionBreakoutScanner() {
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          <Textarea value={symbols} onChange={e => setSymbols(e.target.value)} rows={2} className="font-mono text-xs" placeholder="Underlyings, comma separated" />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => setSymbols(FNO_UNIVERSE.join(", "))}>All F&amp;O ({FNO_UNIVERSE.length})</Button>
+            <Button size="sm" variant="outline" onClick={() => setSymbols(FNO_INDICES.join(", "))}>Indices only</Button>
+            <Button size="sm" variant="outline" onClick={() => setSymbols([...FNO_INDICES, ...FNO_STOCKS.slice(0, 25)].join(", "))}>Quick 30</Button>
+            <span className="font-mono text-[11px] text-muted-foreground">
+              {symbols.split(/[\s,]+/).filter(Boolean).length} selected · max 300
+            </span>
+          </div>
+          <Textarea value={symbols} onChange={e => setSymbols(e.target.value)} rows={4} className="font-mono text-xs" placeholder="Underlyings, comma separated" />
+          <p className="text-[11px] text-muted-foreground">A full F&amp;O scan checks every ATM ±1 call and put and can take several minutes.</p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
             <Select value={mode} onValueChange={v => setMode(v as "early" | "confirmed")}>
               <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
