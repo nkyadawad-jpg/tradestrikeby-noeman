@@ -31,6 +31,7 @@ export function OptionBreakoutScanner() {
   const [res, setRes] = useState<{ hits: OboHit[]; missing: OboMissing[]; ranAt: number } | null>(null);
   const [open, setOpen] = useState<OboHit | null>(null);
   const [sortBy, setSortBy] = useState<"prob" | "volume" | "rr">("prob");
+  const [f, setF] = useState({ ema20: false, ema50: false, ema200: false, rsiMin: "", rsiMax: "", bb5: false, bb15: false, bb60: false });
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -67,8 +68,21 @@ export function OptionBreakoutScanner() {
     if (sortBy === "rr") return plan(b).rr - plan(a).rr || b.score - a.score;
     return lb - la || b.score - a.score || b.volume - a.volume;
   };
-  const calls = (res?.hits.filter(h => h.side === "CE") ?? []).sort(cmp);
-  const puts = (res?.hits.filter(h => h.side === "PE") ?? []).sort(cmp);
+  const pass = (h: OboHit) => {
+    if (f.ema20 && !(h.ema20 != null && h.price > h.ema20)) return false;
+    if (f.ema50 && !(h.ema50 != null && h.price > h.ema50)) return false;
+    if (f.ema200 && !(h.ema200 != null && h.price > h.ema200)) return false;
+    if (f.rsiMin !== "" && h.rsi15 < Number(f.rsiMin)) return false;
+    if (f.rsiMax !== "" && h.rsi15 > Number(f.rsiMax)) return false;
+    if (f.bb5 && !h.bb?.["5m"]?.ok) return false;
+    if (f.bb15 && !h.bb?.["15m"]?.ok) return false;
+    if (f.bb60 && !h.bb?.["1h"]?.ok) return false;
+    return true;
+  };
+  const shown = res?.hits.filter(pass) ?? [];
+  const calls = shown.filter(h => h.side === "CE").sort(cmp);
+  const puts = shown.filter(h => h.side === "PE").sort(cmp);
+  const toggle = (k: "ema20" | "ema50" | "ema200" | "bb5" | "bb15" | "bb60") => setF(p => ({ ...p, [k]: !p[k] }));
 
   return (
     <div className="space-y-4">
@@ -121,7 +135,24 @@ export function OptionBreakoutScanner() {
               </SelectContent>
             </Select>
           </div>
-          {res && <p className="font-mono text-[11px] text-muted-foreground">Last run {new Date(res.ranAt).toLocaleTimeString("en-IN")} · {res.hits.length} setups · {res.missing.length} OPTION DATA UNAVAILABLE</p>}
+          <div className="rounded-md border border-border p-2">
+            <div className="mb-1.5 text-[10px] uppercase tracking-wide text-muted-foreground">Filter results (option chart) — applies instantly, no rescan needed</div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+              {([["ema20", "Price > 20 EMA"], ["ema50", "Price > 50 EMA"], ["ema200", "Price > 200 EMA"]] as const).map(([k, l]) => (
+                <label key={k} className="flex items-center gap-1.5"><Switch checked={f[k]} onCheckedChange={() => toggle(k)} />{l}</label>
+              ))}
+              <label className="flex items-center gap-1.5">15M RSI from
+                <Input type="number" value={f.rsiMin} onChange={e => setF(p => ({ ...p, rsiMin: e.target.value }))} placeholder="55" className="h-7 w-16 font-mono" />
+                to<Input type="number" value={f.rsiMax} onChange={e => setF(p => ({ ...p, rsiMax: e.target.value }))} placeholder="65" className="h-7 w-16 font-mono" />
+              </label>
+              <span className="text-muted-foreground">Bollinger upper band challenged:</span>
+              {([["bb5", "5M"], ["bb15", "15M"], ["bb60", "1H"]] as const).map(([k, l]) => (
+                <label key={k} className="flex items-center gap-1.5"><Switch checked={f[k]} onCheckedChange={() => toggle(k)} />{l}</label>
+              ))}
+              <Button size="sm" variant="ghost" className="h-7" onClick={() => setF({ ema20: false, ema50: false, ema200: false, rsiMin: "", rsiMax: "", bb5: false, bb15: false, bb60: false })}>Clear</Button>
+            </div>
+          </div>
+          {res && <p className="font-mono text-[11px] text-muted-foreground">Last run {new Date(res.ranAt).toLocaleTimeString("en-IN")} · {res.hits.length} setups · {shown.length} after filters · {res.missing.length} OPTION DATA UNAVAILABLE</p>}
         </CardContent>
       </Card>
 
@@ -135,11 +166,13 @@ export function OptionBreakoutScanner() {
         )}
       </div>
       {res && res.hits.length > 0 && (
-        <ExportButtons targetRef={ref} filename="option-breakouts" sheet="Option Breakouts" rows={() => res.hits.map(h => ({
+        <ExportButtons targetRef={ref} filename="option-breakouts" sheet="Option Breakouts" rows={() => shown.map(h => ({
           Signal: h.label, Underlying: h.underlying, Spot: h.spot, Contract: h.symbol, Strike: h.strike, Type: h.side, Expiry: h.expiry,
           "Option price": h.price, Entry: plan(h).entry, Stop: plan(h).stop, Target: plan(h).target, "R:R": plan(h).rr, Volume: h.volume,
           "15M chg %": h.chgPct, "1H trend": h.trend1h, "15M structure": h.structure15, Level: h.level,
           "RSI 15M": h.rsi15, "RSI 1H": h.rsi1h, "Vol ratio": h.volRatio, "Distance %": h.distPct, Liquidity: h.liquidity,
+          "EMA 20": h.ema20 ?? "—", "EMA 50": h.ema50 ?? "—", "EMA 200": h.ema200 ?? "—",
+          "BB 5M": h.bb?.["5m"]?.state ?? "—", "BB 15M": h.bb?.["15m"]?.state ?? "—", "BB 1H": h.bb?.["1h"]?.state ?? "—",
           Stage: h.stage, Score: h.score, Reason: h.reason,
         }))} />
       )}
@@ -172,7 +205,7 @@ function Section({ title, rows, onOpen }: { title: string; rows: OboHit[]; onOpe
         {rows.length === 0 ? <p className="text-xs text-muted-foreground">No active structure on these option charts right now.</p> : (
           <Table>
             <TableHeader><TableRow>
-              {["#", "Signal", "Contract", "Entry", "Stop", "Target", "R:R", "Volume", "Vol×", "Liquidity", "RSI 15M/1H", "Dist %", "Score"].map(h => <TableHead key={h}>{h}</TableHead>)}
+              {["#", "Signal", "Contract", "Entry", "Stop", "Target", "R:R", "Volume", "Vol×", "Liquidity", "RSI 15M/1H", "EMA 20/50/200", "BB 5M·15M·1H", "Dist %", "Score"].map(h => <TableHead key={h}>{h}</TableHead>)}
             </TableRow></TableHeader>
             <TableBody>
               {rows.map((h, idx) => { const p = plan(h); return (
@@ -188,6 +221,12 @@ function Section({ title, rows, onOpen }: { title: string; rows: OboHit[]; onOpe
                   <TableCell className="font-mono text-xs">{h.volRatio}</TableCell>
                   <TableCell className="text-xs">{h.liquidity}<div className="text-[10px] text-muted-foreground">spread {h.spreadPct}%</div></TableCell>
                   <TableCell className="font-mono text-xs">{h.rsi15}/{h.rsi1h}</TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {[h.ema20, h.ema50, h.ema200].map((e, i) => <span key={i} className={e == null ? "text-muted-foreground" : h.price > e ? "text-bull" : "text-bear"}>{i ? " / " : ""}{e == null ? "—" : h.price > e ? "▲" : "▼"}</span>)}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {(["5m", "15m", "1h"] as const).map((t, i) => { const b = h.bb?.[t]; return <span key={t} title={b ? `${t.toUpperCase()} ${b.state} · U ${b.upper} M ${b.mid} L ${b.lower}` : `${t} unavailable`} className={!b ? "text-muted-foreground" : b.ok ? "text-bull" : "text-muted-foreground"}>{i ? " · " : ""}{!b ? "—" : b.ok ? "✓" : "✗"}</span>; })}
+                  </TableCell>
                   <TableCell className="font-mono text-xs">{h.distPct}<div className="text-[10px]">{h.freshness}</div></TableCell>
                   <TableCell className="font-mono text-sm font-bold text-gold">{h.score}</TableCell>
                 </TableRow>
@@ -214,6 +253,12 @@ function Detail({ h }: { h: OboHit }) {
           {h.signalTime && <span className="col-span-2">Signal {new Date(h.signalTime).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })} · {h.minsSinceOpen} min after open</span>}
         </div>
         {h.intrabarWarning && <Badge variant="outline" className="text-warn">{h.intrabarWarning}</Badge>}
+        <div className="grid grid-cols-1 gap-1 rounded-md border border-border p-2 font-mono sm:grid-cols-2">
+          <span>EMA 20 {h.ema20 ?? "—"} · 50 {h.ema50 ?? "—"} · 200 {h.ema200 ?? "—"} (15M option chart)</span>
+          {(["5m", "15m", "1h"] as const).map(t => { const b = h.bb?.[t]; return (
+            <span key={t} className={b?.ok ? "text-bull" : ""}>{b?.ok ? "✓" : "✗"} BB {t.toUpperCase()}: {b ? `${b.state} (close ${b.close}, upper ${b.upper}, mid ${b.mid})` : "unavailable"}</span>
+          ); })}
+        </div>
         <div className="flex gap-2">
           {(["15", "60"] as const).map(t => <Button key={t} size="sm" variant={tf === t ? "default" : "outline"} onClick={() => setTf(t)}>{t === "15" ? "15M" : "1H"}</Button>)}
         </div>

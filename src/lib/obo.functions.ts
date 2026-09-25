@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { DEFAULT_OBO, analyzeContract, type OboConfig, type OboContract, type OboHit, type OboMissing } from "./obo-scan";
+import { DEFAULT_OBO, analyzeContract, bbCheck, type OboConfig, type OboContract, type OboHit, type OboMissing } from "./obo-scan";
 import { FNO_UNIVERSE, FNO_INDICES, FNO_STOCKS } from "./fno-universe";
 
 export type { OboHit, OboMissing };
@@ -63,7 +63,14 @@ export const scanOptionBreakouts = createServerFn({ method: "POST" })
               try {
                 const candles = await f.fetchCandles15(token, row.symbol, 12);
                 const r = analyzeContract(k, candles, cfg);
-                if (r.status === "ok") hits.push(r); else if (r.reason.startsWith("OPTION DATA")) missing.push(r);
+                if (r.status === "ok") {
+                  try {
+                    const c5 = await f.fetchCandles15(token, row.symbol, 3, "5");
+                    const done = c5.length && c5[c5.length - 1]!.t + 5 * 60_000 > Date.now() ? c5.slice(0, -1) : c5;
+                    r.bb["5m"] = bbCheck(done);
+                  } catch { /* 5M BB stays unavailable */ }
+                  hits.push(r);
+                } else if (r.reason.startsWith("OPTION DATA")) missing.push(r);
               } catch (e) {
                 missing.push({ ...k, status: "unavailable", reason: `OPTION DATA UNAVAILABLE — ${e instanceof Error ? e.message : "fetch failed"}` });
               }
