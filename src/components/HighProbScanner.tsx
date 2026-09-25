@@ -33,6 +33,10 @@ export function HighProbScanner() {
   const [dir, setDir] = useState<"both" | "bull" | "bear">("both");
   const [minRR, setMinRR] = useState(2);
   const [showRejected, setShowRejected] = useState(false);
+  const [hpF, setHpF] = useState({
+    ema20: false, ema50: false, ema200: false, rsiMin: "", rsiMax: "", bb15: false, bb60: false, bbD: false,
+    minScore: "", minQ: "ANY" as "ANY" | "HIGH-CONFLUENCE" | "CONFIRMED" | "DEVELOPING" | "WATCHLIST",
+  });
   const [busy, setBusy] = useState(false);
   const [prog, setProg] = useState({ done: 0, total: 0 });
   const [setups, setSetups] = useState<HpSetup[]>([]);
@@ -62,9 +66,27 @@ export function HighProbScanner() {
     finally { setBusy(false); }
   }
 
+  const QRANK: Record<string, number> = { "HIGH-CONFLUENCE": 4, CONFIRMED: 3, DEVELOPING: 2, WATCHLIST: 1, REJECTED: 0 };
+  const passHp = (s: HpSetup) => {
+    const bull = s.direction === "bull";
+    if (hpF.ema20 && !(s.ema.e20 != null && (bull ? s.price > s.ema.e20 : s.price < s.ema.e20))) return false;
+    if (hpF.ema50 && !(s.ema.e50 != null && (bull ? s.price > s.ema.e50 : s.price < s.ema.e50))) return false;
+    if (hpF.ema200 && !(s.ema.e200 != null && (bull ? s.price > s.ema.e200 : s.price < s.ema.e200))) return false;
+    if (hpF.rsiMin !== "" && (s.rsiBase == null || s.rsiBase < Number(hpF.rsiMin))) return false;
+    if (hpF.rsiMax !== "" && (s.rsiBase == null || s.rsiBase > Number(hpF.rsiMax))) return false;
+    const bbOk = (b: HpSetup["bb"]["15m"]) => b == null ? false : bull ? b.ok : b.state === "Lower challenged";
+    if (hpF.bb15 && !bbOk(s.bb["15m"])) return false;
+    if (hpF.bb60 && !bbOk(s.bb["1h"])) return false;
+    if (hpF.bbD && !bbOk(s.bb.d)) return false;
+    if (hpF.minScore !== "" && s.score < Number(hpF.minScore)) return false;
+    if (hpF.minQ !== "ANY" && QRANK[s.quality] < QRANK[hpF.minQ]) return false;
+    return true;
+  };
   const filtered = useMemo(() => setups.filter(s => (cat === "all" || s.category === cat) && (dir === "both" || s.direction === dir)), [setups, cat, dir]);
-  const actionable = filtered.filter(s => s.quality !== "REJECTED").sort((a, b) => qr(b) - qr(a) || b.score - a.score || b.rr - a.rr);
+  const preF = filtered.filter(s => s.quality !== "REJECTED");
+  const actionable = preF.filter(passHp).sort((a, b) => qr(b) - qr(a) || b.score - a.score || b.rr - a.rr);
   const rejected = filtered.filter(s => s.quality === "REJECTED");
+  const filteredOut = preF.length - actionable.length;
   const bulls = actionable.filter(s => s.direction === "bull").length, bears = actionable.filter(s => s.direction === "bear").length;
   const count = (fn: (s: HpSetup) => boolean) => actionable.filter(fn).length;
 
@@ -243,6 +265,12 @@ function Detail({ s }: { s: HpSetup }) {
       </div>
       <div className="font-mono text-[11px] text-muted-foreground">
         RSI — W {fmt(s.rsi.w)} · D {fmt(s.rsi.d)} · 4H {fmt(s.rsi.h4)} · 1H {fmt(s.rsi.h1)} · 15M {fmt(s.rsi.m15)} · 5M {fmt(s.rsi.m5)} · Vol {s.relVol == null ? "N/A" : `${s.relVol}×`}
+      </div>
+      <div className="font-mono text-[11px] text-muted-foreground">
+        Pattern-TF RSI {fmt(s.rsiBase)} · EMA 20 {fmt(s.ema.e20)} · 50 {fmt(s.ema.e50)} · 200 {fmt(s.ema.e200)} ({s.direction === "bull" ? "price above = bull" : "price below = bear"})
+      </div>
+      <div className="font-mono text-[11px] text-muted-foreground">
+        Bollinger — 15M {s.bb["15m"]?.state ?? "—"} · 1H {s.bb["1h"]?.state ?? "—"} · Daily {s.bb.d?.state ?? "—"}
       </div>
       {s.rejectReason && <p className="text-xs font-semibold text-bear">{s.rejectReason}</p>}
       <div>
