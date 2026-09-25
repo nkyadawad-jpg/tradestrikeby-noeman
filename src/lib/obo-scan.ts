@@ -231,6 +231,6 @@ export function analyzeContract(k: OboContract, all: Candle[], cfg: OboConfig, n
     swingHighs: hi.map(i => i - (n - Math.min(80, n))).filter(i => i >= 0), swingLows: lo.map(i => i - (n - Math.min(80, n))).filter(i => i >= 0),
     breakIdx: breakIdx !== null ? breakIdx - (n - Math.min(80, n)) : null, rsi: rsi.slice(-80), intrabarWarning,
     ema20: lastNum(ema(closes, 20)), ema50: lastNum(ema(closes, 50)), ema200: lastNum(ema(closes, 200)),
-    bb: { "5m": null, "15m": bbCheck(c), "1h": bbCheck(h1.slice(0, -1).length >= 20 && lastLive ? h1 : h1) },
+    bb: { "5m": null, "15m": bbCheck(c), "1h": bbCheck(h1) },
   };
 }
