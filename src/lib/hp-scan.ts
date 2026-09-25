@@ -16,6 +16,9 @@ export type HpSetup = {
   setup: string; timeframe: string; price: number; level: number;
   entry: number; stop: number; t1: number; t2: number; t3: number; rr: number;
   rsi: { w: number | null; d: number | null; h4: number | null; h1: number | null; m15: number | null; m5: number | null };
+  rsiBase: number | null;
+  ema: { e20: number | null; e50: number | null; e200: number | null };
+  bb: { "15m": BbCheck | null; "1h": BbCheck | null; d: BbCheck | null };
   relVol: number | null; wave: string | null; quality: Quality; timing: Timing; score: number;
   breakdown: { k: string; pts: number; max: number; why: string }[];
   confirmations: string[]; invalidation: string; rejectReason: string | null;
@@ -25,6 +28,19 @@ export type HpSetup = {
 const H = 3_600_000;
 const last = <T,>(a: T[]) => a[a.length - 1]!;
 const r2 = (v: number) => +v.toFixed(2);
+const lastNum = (a: number[]) => { const v = a[a.length - 1]; return v === undefined || Number.isNaN(v) ? null : r2(v); };
+
+export type BbCheck = { upper: number; mid: number; lower: number; close: number; state: "Above upper" | "Upper challenged" | "Inside" | "Lower challenged"; ok: boolean };
+/** Bollinger Band (20, 2) on the latest COMPLETED candle. "ok" = price challenged the upper band (bull) — caller flips for bear. */
+function bb(c: Candle[], period = 20, mult = 2): BbCheck | null {
+  if (c.length < period) return null;
+  const w = c.slice(-period).map(x => x.c);
+  const mid = w.reduce((s, x) => s + x, 0) / period;
+  const sd = Math.sqrt(w.reduce((s, x) => s + (x - mid) ** 2, 0) / period);
+  const upper = mid + mult * sd, lower = mid - mult * sd, lc = c[c.length - 1]!;
+  const state = lc.c > upper ? "Above upper" : lc.h >= upper ? "Upper challenged" : lc.l <= lower ? "Lower challenged" : "Inside";
+  return { upper: r2(upper), mid: r2(mid), lower: r2(lower), close: r2(lc.c), state, ok: state === "Above upper" || state === "Upper challenged" };
+}
 
 function bucket(c: Candle[], key: (t: number) => number): Candle[] {
   const out: Candle[] = []; let k = NaN;
@@ -206,6 +222,10 @@ export function analyzeSymbol(symbol: string, universe: Universe, style: Style, 
   const rsi = { w: rsiLast(w), d: rsiLast(d), h4: rsiLast(h4), h1: rsiLast(data.tf60), m15: rsiLast(data.tf15), m5: rsiLast(data.tf5) };
   const trig = tfMap[cfg.trigger];
   const a = atr(base); const n = base.length; const px = last(base).c;
+  const closesBase = base.map(x => x.c);
+  const emaVals = { e20: lastNum(ema(closesBase, 20)), e50: lastNum(ema(closesBase, 50)), e200: lastNum(ema(closesBase, 200)) };
+  const rsiBase = rsiLast(base);
+  const bbAll = { "15m": bb(data.tf15 ?? []), "1h": bb(data.tf60 ?? []), d: bb(d) };
   const vols = base.map(x => x.v); const avg20 = vols.slice(-21, -1).reduce((s, v) => s + v, 0) / 20;
   const hasVol = avg20 > 0;
 
@@ -290,7 +310,7 @@ export function analyzeSymbol(symbol: string, universe: Universe, style: Style, 
     out.push({
       symbol, universe, category, style, direction: r.dir, setup: r.setup, timeframe: `${cfg.patternLabel} pattern · ${cfg.triggerLabel} trigger`,
       price: r2(px), level: r.level, entry: r2(entry), stop: r2(stop), t1: r2(t[0]), t2: r2(t[1]), t3: r2(t[2]), rr,
-      rsi, relVol, wave: r.wave ?? null, quality, timing, score, breakdown: bd, confirmations: conf,
+      rsi, rsiBase, ema: emaVals, bb: bbAll, relVol, wave: r.wave ?? null, quality, timing, score, breakdown: bd, confirmations: conf,
       invalidation: `${cfg.patternLabel} close ${s > 0 ? "below" : "above"} ₹${r2(stop)}`, rejectReason,
       chart, chartTf: cfg.patternLabel,
       lines: [
