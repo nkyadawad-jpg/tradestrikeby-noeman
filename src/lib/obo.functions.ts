@@ -74,7 +74,7 @@ export const scanOptionBreakouts = createServerFn({ method: "POST" })
         }
       }
     };
-    await Promise.all(Array.from({ length: Math.min(8, data.symbols.length) }, work));
+    await Promise.all(Array.from({ length: Math.min(3, data.symbols.length) }, work));
     hits.sort((a, b) => b.score - a.score);
     return { hits, missing, ranAt: Date.now() };
   });

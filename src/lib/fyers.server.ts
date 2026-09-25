@@ -31,18 +31,41 @@ export class FyersError extends Error {
   constructor(message: string, public status?: number) { super(message); }
 }
 
+/** Global throttle: Fyers allows ~10 req/s and ~200 req/min. Stay well under (≈3/s). */
+const MIN_GAP_MS = 340;
+let nextSlot = 0;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function throttle() {
+  const now = Date.now();
+  const wait = Math.max(0, nextSlot - now);
+  nextSlot = Math.max(now, nextSlot) + MIN_GAP_MS;
+  if (wait) await sleep(wait);
+}
+
 async function fyersGet(token: string, path: string, query: Record<string, string>) {
   const { appId } = fyersCreds();
   const url = `${FYERS_API}${path}?${new URLSearchParams(query)}`;
-  const res = await fetch(url, { headers: { Authorization: `${appId}:${token}` } });
-  const text = await res.text();
-  let json: any;
-  try { json = JSON.parse(text); } catch { throw new FyersError(`Fyers ${res.status}: ${text.slice(0, 200)}`, res.status); }
-  if (!res.ok || json.s !== "ok") {
-    const msg = json?.message ?? `HTTP ${res.status}`;
-    throw new FyersError(`Fyers: ${msg}`, res.status === 200 ? json?.code : res.status);
+  for (let attempt = 0; ; attempt++) {
+    await throttle();
+    const res = await fetch(url, { headers: { Authorization: `${appId}:${token}` } });
+    const text = await res.text();
+    if ((res.status === 429 || /error code: 1015/i.test(text)) && attempt < 4) {
+      const backoff = 1500 * 2 ** attempt;
+      nextSlot = Math.max(nextSlot, Date.now() + backoff);
+      await sleep(backoff);
+      continue;
+    }
+    let json: any;
+    try { json = JSON.parse(text); } catch {
+      if (res.status === 429) throw new FyersError("Fyers rate limit hit — wait a minute and scan again", 429);
+      throw new FyersError(`Fyers ${res.status}: ${text.slice(0, 200)}`, res.status);
+    }
+    if (!res.ok || json.s !== "ok") {
+      const msg = json?.message ?? `HTTP ${res.status}`;
+      throw new FyersError(`Fyers: ${msg}`, res.status === 200 ? json?.code : res.status);
+    }
+    return json;
   }
-  return json;
 }
 
 export type ChainRow = {
