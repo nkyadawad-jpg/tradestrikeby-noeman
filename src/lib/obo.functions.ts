@@ -4,9 +4,9 @@ import { z } from "zod";
 import { DEFAULT_OBO, analyzeContract, type OboConfig, type OboContract, type OboHit, type OboMissing } from "./obo-scan";
 
 export type { OboHit, OboMissing };
-export { FNO_UNIVERSE, FNO_INDICES, FNO_STOCKS } from "./fno-universe";
+export { FNO_UNIVERSE, FNO_INDICES, FNO_STOCKS };
 /** Full NSE F&O universe (indices + ~250 option-eligible stocks). */
-export const OBO_DEFAULT_UNIVERSE = FNO_UNIVERSE_LIST;
+export const OBO_DEFAULT_UNIVERSE = FNO_UNIVERSE;
 
 export const fyersStatus = createServerFn({ method: "GET" }).handler(async () => {
   const { TOKEN_COOKIE } = await import("./fyers.server");
