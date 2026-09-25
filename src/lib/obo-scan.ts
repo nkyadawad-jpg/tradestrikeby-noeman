@@ -36,8 +36,25 @@ export type OboHit = OboContract & {
   signalTime: number | null; minsSinceOpen: number | null; why: string[]; reason: string;
   candles: Candle[]; trend: { i1: number; v1: number; i2: number; v2: number } | null;
   swingHighs: number[]; swingLows: number[]; breakIdx: number | null; rsi: number[]; intrabarWarning: string | null;
+  ema20: number | null; ema50: number | null; ema200: number | null;
+  bb: { "5m": BbCheck | null; "15m": BbCheck | null; "1h": BbCheck | null };
 };
 export type OboMissing = OboContract & { status: "unavailable"; reason: string };
+
+export type BbCheck = { upper: number; mid: number; lower: number; close: number; state: "Above upper" | "Upper challenged" | "Inside" | "Lower challenged"; ok: boolean };
+
+/** Bollinger Band (20, 2) on the latest COMPLETED candle. "ok" = the option premium challenged the upper band (high ≥ upper). */
+export function bbCheck(c: Candle[], period = 20, mult = 2): BbCheck | null {
+  if (c.length < period) return null;
+  const w = c.slice(-period).map(x => x.c);
+  const mid = w.reduce((a, b) => a + b, 0) / period;
+  const sd = Math.sqrt(w.reduce((a, b) => a + (b - mid) ** 2, 0) / period);
+  const upper = mid + mult * sd, lower = mid - mult * sd, last = c[c.length - 1]!;
+  const state = last.c > upper ? "Above upper" : last.h >= upper ? "Upper challenged" : last.l <= lower ? "Lower challenged" : "Inside";
+  return { upper: r2(upper), mid: r2(mid), lower: r2(lower), close: r2(last.c), state, ok: state === "Above upper" || state === "Upper challenged" };
+}
+
+const lastNum = (a: number[]) => { const v = a[a.length - 1]; return v === undefined || Number.isNaN(v) ? null : r2(v); };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const IST = 5.5 * 3600_000;
@@ -213,5 +230,7 @@ export function analyzeContract(k: OboContract, all: Candle[], cfg: OboConfig, n
     candles: c.slice(-80), trend: cur.trend ? { ...cur.trend, i1: cur.trend.i1 - (n - Math.min(80, n)), i2: cur.trend.i2 - (n - Math.min(80, n)) } : null,
     swingHighs: hi.map(i => i - (n - Math.min(80, n))).filter(i => i >= 0), swingLows: lo.map(i => i - (n - Math.min(80, n))).filter(i => i >= 0),
     breakIdx: breakIdx !== null ? breakIdx - (n - Math.min(80, n)) : null, rsi: rsi.slice(-80), intrabarWarning,
+    ema20: lastNum(ema(closes, 20)), ema50: lastNum(ema(closes, 50)), ema200: lastNum(ema(closes, 200)),
+    bb: { "5m": null, "15m": bbCheck(c), "1h": bbCheck(h1.slice(0, -1).length >= 20 && lastLive ? h1 : h1) },
   };
 }
