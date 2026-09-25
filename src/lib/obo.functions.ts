@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { DEFAULT_OBO, analyzeContract, type OboConfig, type OboContract, type OboHit, type OboMissing } from "./obo-scan";
+import { FNO_UNIVERSE, FNO_INDICES, FNO_STOCKS } from "./fno-universe";
 
 export type { OboHit, OboMissing };
 export { FNO_UNIVERSE, FNO_INDICES, FNO_STOCKS };
