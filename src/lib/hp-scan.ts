@@ -307,7 +307,7 @@ export function analyzeSymbol(symbol: string, universe: Universe, style: Style, 
     let quality: Quality;
     if (rejectReason) quality = "REJECTED";
     else if (bi == null) quality = score >= 50 && htfHalf ? "DEVELOPING" : "WATCHLIST";
-    else if (score >= 75 && htfOk && (relVol == null || relVol >= 1.5) && timing !== "EXTENDED") quality = "HIGH-CONFLUENCE";
+    else if (score >= 75 && htfOk && timing !== "EXTENDED") quality = "HIGH-CONFLUENCE";
     else if (score >= 58 && htfHalf) quality = "CONFIRMED";
     else quality = "WATCHLIST";
 
