@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ExportButtons } from "@/components/ExportButtons";
 import { appendScanLog } from "@/lib/trade-log";
 import { fyersStatus, scanOptionBreakouts, OBO_DEFAULT_UNIVERSE, type OboHit, type OboMissing } from "@/lib/obo.functions";
+import { FNO_INDICES, FNO_STOCKS, FNO_UNIVERSE } from "@/lib/fno-universe";
 import { DEFAULT_OBO, to1h } from "@/lib/obo-scan";
 import type { Candle } from "@/lib/indicators";
 import { toast } from "sonner";
