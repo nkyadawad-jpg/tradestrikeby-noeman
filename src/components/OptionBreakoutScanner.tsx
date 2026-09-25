@@ -42,8 +42,17 @@ export function OptionBreakoutScanner() {
     setBusy(true);
     try {
       const list = symbols.split(/[\s,]+/).map(s => s.trim()).filter(Boolean).slice(0, 300);
-      const r = await scan({ data: { symbols: list, nearby, expiryIndex, config: { mode, minVolume } } });
-      setRes(r);
+      const BATCH = 8;
+      const r = { hits: [] as OboHit[], missing: [] as OboMissing[], ranAt: Date.now() };
+      const tid = toast.loading(`Scanning 0/${list.length}…`);
+      for (let i = 0; i < list.length; i += BATCH) {
+        const part = await scan({ data: { symbols: list.slice(i, i + BATCH), nearby, expiryIndex, config: { mode, minVolume } } });
+        r.hits.push(...part.hits); r.missing.push(...part.missing);
+        r.hits.sort((a, b) => b.score - a.score);
+        setRes({ ...r, ranAt: part.ranAt });
+        toast.loading(`Scanning ${Math.min(i + BATCH, list.length)}/${list.length}…`, { id: tid });
+      }
+      toast.dismiss(tid);
       appendScanLog(r.hits.map(h => ({ kind: "options" as const, symbol: h.symbol, label: h.label, setup: h.stage, bias: h.side === "CE" ? "Bullish" : "Bearish", price: h.price, rsi: h.rsi15, score: h.score, notes: h.reason })));
       toast.success(`${r.hits.length} option setups found`);
     } catch (e) {
