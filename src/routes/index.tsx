@@ -20,6 +20,7 @@ import { ChainScanner } from "@/components/ChainScanner";
 import { PapaScanner } from "@/components/PapaScanner";
 import { RsiScanner } from "@/components/RsiScanner";
 import { OptionBreakoutScanner } from "@/components/OptionBreakoutScanner";
+import { HighProbScanner } from "@/components/HighProbScanner";
 import { ExportButtons } from "@/components/ExportButtons";
 import { INDEX_REFS } from "@/lib/index-data";
 import { appendScanLog, clearScanLog, deleteScanLog, readScanLog, subscribeScanLog, type ScanLogEntry } from "@/lib/trade-log";
@@ -162,6 +163,7 @@ function Screener() {
   useEffect(() => {
     const requestedTab = new URLSearchParams(window.location.search).get("tab");
     if (requestedTab === "obo") setActiveTab("obo");
+    if (requestedTab === "hp") setActiveTab("hp");
   }, []);
 
   async function fetchLive(sym = symbol) {
@@ -467,6 +469,7 @@ function Screener() {
                 <TabsTrigger value="scanner" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Layers className="mr-1.5 h-3.5 w-3.5" />Chain Scanner</TabsTrigger>
                 <TabsTrigger value="options" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><CandlestickChart className="mr-1.5 h-3.5 w-3.5" />Options</TabsTrigger>
                 <TabsTrigger value="obo" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><CandlestickChart className="mr-1.5 h-3.5 w-3.5" />Option Breakouts</TabsTrigger>
+                <TabsTrigger value="hp" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Radar className="mr-1.5 h-3.5 w-3.5" />High-Prob Setups</TabsTrigger>
                 <TabsTrigger value="rsi" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />RSI Setups</TabsTrigger>
                 <TabsTrigger value="log" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Layers className="mr-1.5 h-3.5 w-3.5" />Trade Log <span className="ml-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[9px]">{scanLog.length}</span></TabsTrigger>
                 <TabsTrigger value="journal" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><BookOpen className="mr-1.5 h-3.5 w-3.5" />Journal <span className="ml-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[9px]">{trades.length}</span></TabsTrigger>
@@ -561,6 +564,10 @@ function Screener() {
 
             <TabsContent value="obo" className="mt-4">
               <OptionBreakoutScanner />
+            </TabsContent>
+
+            <TabsContent value="hp" className="mt-4">
+              <HighProbScanner />
             </TabsContent>
 
             <TabsContent value="log" className="mt-4 space-y-3">
