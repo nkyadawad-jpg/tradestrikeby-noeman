@@ -304,7 +304,6 @@ export function analyzeSymbol(symbol: string, universe: Universe, style: Style, 
     else if (timing === "EXTENDED" || progress >= 0.4) rejectReason = `LATE — price already ${Math.round(progress * 100)}% of the way to T1`;
     else if (since > 3 && timing !== "RETEST") rejectReason = `STALE — confirmed ${since} bars ago`;
     else if (rr < minRR) rejectReason = `REJECTED — INSUFFICIENT RISK/REWARD (1:${rr})`;
-    else if (relVol != null && relVol < 0.8) rejectReason = "REJECTED — LOW-VOLUME PENETRATION";
     let quality: Quality;
     if (rejectReason) quality = "REJECTED";
     else if (bi == null) quality = score >= 50 && htfHalf ? "DEVELOPING" : "WATCHLIST";
