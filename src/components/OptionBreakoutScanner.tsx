@@ -137,9 +137,10 @@ export function OptionBreakoutScanner() {
       {res && res.hits.length > 0 && (
         <ExportButtons targetRef={ref} filename="option-breakouts" sheet="Option Breakouts" rows={() => res.hits.map(h => ({
           Signal: h.label, Underlying: h.underlying, Spot: h.spot, Contract: h.symbol, Strike: h.strike, Type: h.side, Expiry: h.expiry,
-          "Option price": h.price, "15M chg %": h.chgPct, "1H trend": h.trend1h, "15M structure": h.structure15, Level: h.level,
+          "Option price": h.price, Entry: plan(h).entry, Stop: plan(h).stop, Target: plan(h).target, "R:R": plan(h).rr, Volume: h.volume,
+          "15M chg %": h.chgPct, "1H trend": h.trend1h, "15M structure": h.structure15, Level: h.level,
           "RSI 15M": h.rsi15, "RSI 1H": h.rsi1h, "Vol ratio": h.volRatio, "Distance %": h.distPct, Liquidity: h.liquidity,
-          Stage: h.stage, Score: h.score, Invalidation: h.invalidation, Target: h.target ?? "", Reason: h.reason,
+          Stage: h.stage, Score: h.score, Reason: h.reason,
         }))} />
       )}
 
@@ -152,6 +153,17 @@ export function OptionBreakoutScanner() {
   );
 }
 
+/** Trade plan from real calculated levels: entry = current option price, stop = invalidation, target = next swing high (or 2R projection). */
+function plan(h: OboHit) {
+  const entry = h.price;
+  const stop = Math.min(h.invalidation, entry * 0.999);
+  const risk = Math.max(entry - stop, 0.01);
+  const projected = !h.target || h.target <= entry;
+  const target = projected ? Math.round((entry + 2 * risk) * 100) / 100 : h.target!;
+  const rr = Math.round(((target - entry) / risk) * 100) / 100;
+  return { entry, stop: Math.round(stop * 100) / 100, target, rr, projected };
+}
+
 function Section({ title, rows, onOpen }: { title: string; rows: OboHit[]; onOpen: (h: OboHit) => void }) {
   return (
     <Card className="bg-panel border-border">
@@ -160,23 +172,26 @@ function Section({ title, rows, onOpen }: { title: string; rows: OboHit[]; onOpe
         {rows.length === 0 ? <p className="text-xs text-muted-foreground">No active structure on these option charts right now.</p> : (
           <Table>
             <TableHeader><TableRow>
-              {["Signal", "Contract", "Spot", "Price", "Level", "RSI 15M/1H", "Vol×", "Dist %", "Liquidity", "Score"].map(h => <TableHead key={h}>{h}</TableHead>)}
+              {["#", "Signal", "Contract", "Entry", "Stop", "Target", "R:R", "Volume", "Vol×", "Liquidity", "RSI 15M/1H", "Dist %", "Score"].map(h => <TableHead key={h}>{h}</TableHead>)}
             </TableRow></TableHeader>
             <TableBody>
-              {rows.map(h => (
+              {rows.map((h, idx) => { const p = plan(h); return (
                 <TableRow key={h.symbol} className="cursor-pointer" onClick={() => onOpen(h)}>
+                  <TableCell className="font-mono text-xs">{idx + 1}</TableCell>
                   <TableCell className="text-xs">{h.label}<div className="text-[10px] text-muted-foreground">{h.mode.toUpperCase()} · {h.candleState}</div></TableCell>
-                  <TableCell className="font-mono text-xs">{h.underlying} {h.strike} {h.side}<div className="text-[10px] text-muted-foreground">{h.expiry} · {h.moneyness}</div></TableCell>
-                  <TableCell className="font-mono text-xs">{h.spot}</TableCell>
-                  <TableCell className="font-mono text-xs">₹{h.price}</TableCell>
-                  <TableCell className="font-mono text-xs">₹{h.level}</TableCell>
-                  <TableCell className="font-mono text-xs">{h.rsi15}/{h.rsi1h}</TableCell>
+                  <TableCell className="font-mono text-xs">{h.underlying} {h.strike} {h.side}<div className="text-[10px] text-muted-foreground">{h.expiry} · {h.moneyness} · spot {h.spot}</div></TableCell>
+                  <TableCell className="font-mono text-xs">₹{p.entry}</TableCell>
+                  <TableCell className="font-mono text-xs text-bear">₹{p.stop}</TableCell>
+                  <TableCell className="font-mono text-xs text-bull">₹{p.target}{p.projected && <div className="text-[10px] text-muted-foreground">2R proj.</div>}</TableCell>
+                  <TableCell className={`font-mono text-xs font-bold ${p.rr >= 2 ? "text-bull" : p.rr >= 1 ? "text-gold" : "text-bear"}`}>1:{p.rr}</TableCell>
+                  <TableCell className="font-mono text-xs">{h.volume.toLocaleString("en-IN")}</TableCell>
                   <TableCell className="font-mono text-xs">{h.volRatio}</TableCell>
+                  <TableCell className="text-xs">{h.liquidity}<div className="text-[10px] text-muted-foreground">spread {h.spreadPct}%</div></TableCell>
+                  <TableCell className="font-mono text-xs">{h.rsi15}/{h.rsi1h}</TableCell>
                   <TableCell className="font-mono text-xs">{h.distPct}<div className="text-[10px]">{h.freshness}</div></TableCell>
-                  <TableCell className="text-xs">{h.liquidity}</TableCell>
                   <TableCell className="font-mono text-sm font-bold text-gold">{h.score}</TableCell>
                 </TableRow>
-              ))}
+              ); })}
             </TableBody>
           </Table>
         )}
