@@ -30,6 +30,7 @@ export function OptionBreakoutScanner() {
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<{ hits: OboHit[]; missing: OboMissing[]; ranAt: number } | null>(null);
   const [open, setOpen] = useState<OboHit | null>(null);
+  const [sortBy, setSortBy] = useState<"prob" | "volume" | "rr">("prob");
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -60,8 +61,14 @@ export function OptionBreakoutScanner() {
     } finally { setBusy(false); }
   }
 
-  const calls = res?.hits.filter(h => h.side === "CE") ?? [];
-  const puts = res?.hits.filter(h => h.side === "PE") ?? [];
+  const cmp = (a: OboHit, b: OboHit) => {
+    const la = a.liquidity === "Liquid" ? 1 : 0, lb = b.liquidity === "Liquid" ? 1 : 0;
+    if (sortBy === "volume") return b.volume - a.volume || b.score - a.score;
+    if (sortBy === "rr") return plan(b).rr - plan(a).rr || b.score - a.score;
+    return lb - la || b.score - a.score || b.volume - a.volume;
+  };
+  const calls = (res?.hits.filter(h => h.side === "CE") ?? []).sort(cmp);
+  const puts = (res?.hits.filter(h => h.side === "PE") ?? []).sort(cmp);
 
   return (
     <div className="space-y-4">
@@ -102,6 +109,17 @@ export function OptionBreakoutScanner() {
             <Button onClick={run} disabled={busy || !connected} className="h-10 bg-gold text-primary-foreground hover:bg-gold/90">
               {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1.5 h-4 w-4" />}{busy ? "Scanning…" : "Scan / Refresh"}
             </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">Rank results by</span>
+            <Select value={sortBy} onValueChange={v => setSortBy(v as "prob" | "volume" | "rr")}>
+              <SelectTrigger className="h-8 w-56"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="prob">High probability (liquid → score → volume)</SelectItem>
+                <SelectItem value="volume">Highest volume</SelectItem>
+                <SelectItem value="rr">Best risk : reward</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           {res && <p className="font-mono text-[11px] text-muted-foreground">Last run {new Date(res.ranAt).toLocaleTimeString("en-IN")} · {res.hits.length} setups · {res.missing.length} OPTION DATA UNAVAILABLE</p>}
         </CardContent>
