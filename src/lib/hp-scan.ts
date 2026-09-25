@@ -296,9 +296,15 @@ export function analyzeSymbol(symbol: string, universe: Universe, style: Style, 
     if (ltfPts >= 6) conf.push(ltfNote);
     // False breakout filter + quality
     let rejectReason: string | null = null;
+    const since = bi != null ? n - 1 - bi : Infinity;
+    const toT1 = (t[0] - r.level) * s;
+    const progress = toT1 > 0 ? dist / toT1 : 1;
     if (timing === "INVALIDATED") rejectReason = "INVALIDATED — price back through level / stop";
+    else if (bi == null) rejectReason = "NOT CONFIRMED — breakout candle has not closed yet";
+    else if (timing === "EXTENDED" || progress >= 0.4) rejectReason = `LATE — price already ${Math.round(progress * 100)}% of the way to T1`;
+    else if (since > 3 && timing !== "RETEST") rejectReason = `STALE — confirmed ${since} bars ago`;
     else if (rr < minRR) rejectReason = `REJECTED — INSUFFICIENT RISK/REWARD (1:${rr})`;
-    else if (bi != null && relVol != null && relVol < 0.8) rejectReason = "REJECTED — LOW-VOLUME PENETRATION";
+    else if (relVol != null && relVol < 0.8) rejectReason = "REJECTED — LOW-VOLUME PENETRATION";
     let quality: Quality;
     if (rejectReason) quality = "REJECTED";
     else if (bi == null) quality = score >= 50 && htfHalf ? "DEVELOPING" : "WATCHLIST";
