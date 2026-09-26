@@ -463,8 +463,8 @@ function Screener() {
       <main className={`mx-auto grid max-w-screen-2xl gap-4 px-3 pb-28 pt-3 sm:px-4 sm:py-4 lg:pb-6 ${activeTab === "smm" ? "lg:grid-cols-[minmax(0,1fr)_340px]" : "grid-cols-1"}`}>
         <div className="min-w-0">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <div className="module-rail w-[calc(100vw-1.5rem)] overflow-x-auto rounded-md border border-border bg-panel sm:w-[calc(100vw-2rem)] lg:w-[calc(min(100vw-2rem,96rem))]">
-              <TabsList className="flex h-11 min-w-max justify-start gap-0.5 rounded-none bg-transparent p-1">
+            <div className="module-rail w-full rounded-md border border-border bg-panel">
+              <TabsList className="flex h-auto flex-wrap justify-start gap-0.5 rounded-none bg-transparent p-1">
                 <TabsTrigger value="smm" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><ClipboardList className="mr-1.5 h-3.5 w-3.5" />Double Screen</TabsTrigger>
                 <TabsTrigger value="papa" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />Price Sheet</TabsTrigger>
                 <TabsTrigger value="setups" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Radar className="mr-1.5 h-3.5 w-3.5" />PA Scan</TabsTrigger>
