@@ -170,7 +170,7 @@ export function analyzeInvest(symbol: string, group: "fno" | "other", horizon: H
   if (pullback || rsiCategory === "RSI PULLBACK SUPPORT") classes.push("BULLISH PULLBACK");
   if (M.trend === "Bullish" && W.trend === "Bullish" && maAlign && (rs.y1 ?? 0) > 0) classes.push("LONG-TERM TREND LEADER");
   if (M.trend === "Bullish" && W.trend === "Bullish" && D.trend === "Bullish") classes.push("MULTI-TIMEFRAME BULLISH");
-  if (classes.every(c => c === "OVEREXTENDED — WAIT FOR PULLBACK")) classes.push("WATCHLIST — EARLY MOMENTUM");
+  if ((classes as string[]).every(c => c === "OVEREXTENDED — WAIT FOR PULLBACK")) classes.push("WATCHLIST — EARLY MOMENTUM");
   const primary = classes.find(c => c !== "OVEREXTENDED — WAIT FOR PULLBACK") ?? classes[0]!;
 
   // Invalidation by horizon
