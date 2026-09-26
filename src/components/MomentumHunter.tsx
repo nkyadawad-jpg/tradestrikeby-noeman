@@ -13,6 +13,83 @@ import { HP_INDICES, HP_FNO, HP_OTHER } from "@/lib/hp.functions";
 import { scanMomentum, type MhSignal } from "@/lib/momentum.functions";
 import { MH_DEFAULTS, type MhSettings } from "@/lib/momentum-scan";
 import { ExportButtons } from "@/components/ExportButtons";
+import { downloadJpeg, stamp } from "@/lib/exporters";
+import { Download } from "lucide-react";
+
+type Plan = { entry: number; type: string; note: string; stop: number; risk: number; rr1: number; rr2: number } | null;
+/** Suggests the next entry from the signal's own trigger, price and ATR — no extra data. */
+function suggestEntry(s: MhSignal): Plan {
+  if (s.stage === "INVALIDATED") return null;
+  const bull = s.direction === "bull", sg = bull ? 1 : -1;
+  const atr = Math.max(s.price * (s.atrPct || 1) / 100, s.price * 0.002);
+  const dist = (s.price - s.trigger) * sg;
+  let entry: number, type: string, note: string;
+  if (s.stage === "WATCH" || s.stage === "APPROACHING") {
+    entry = s.trigger + sg * 0.1 * atr; type = bull ? "Buy-stop above" : "Sell-stop below";
+    note = `Enter only if a ${s.timeframe} candle closes ${bull ? "above" : "below"} ${fmt(s.trigger)}.`;
+  } else if ((s.stage === "CONFIRMED" || s.stage === "RETEST") && dist <= 0.5 * atr) {
+    entry = s.price; type = bull ? "Buy near" : "Sell near";
+    note = `Price is still close to the breakout level; zone ${fmt(s.trigger)} – ${fmt(s.price)}.`;
+  } else {
+    entry = bull ? Math.max(s.trigger + 0.25 * atr, s.price - atr) : Math.min(s.trigger - 0.25 * atr, s.price + atr);
+    type = bull ? "Buy limit on pullback" : "Sell limit on bounce";
+    note = "Price has moved away from the trigger — wait for a pullback instead of chasing.";
+  }
+  const risk = Math.abs(entry - s.invalidation) || atr;
+  const r = (t: number) => +(Math.abs(t - entry) / risk).toFixed(2);
+  return { entry: +entry.toFixed(2), type, note, stop: s.invalidation, risk: +risk.toFixed(2), rr1: r(s.t1), rr2: r(s.t2) };
+}
+
+function TradePoster({ s }: { s: MhSignal }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const p = suggestEntry(s);
+  const bull = s.direction === "bull";
+  const cell = (l: string, v: string, c = "") => (
+    <div className="rounded-md border border-border bg-background/40 p-2"><div className="text-[9px] uppercase tracking-wide text-muted-foreground">{l}</div><div className={`font-mono text-sm font-bold ${c}`}>{v}</div></div>
+  );
+  return (
+    <div className="space-y-2 border-t border-border pt-3">
+      <div className="flex items-center justify-between">
+        <div className="text-[11px] uppercase text-gold">Trade plan poster</div>
+        <Button size="sm" variant="outline" onClick={() => downloadJpeg(ref.current, `${s.symbol}-plan-${stamp()}`).then(() => toast.success("Poster downloaded")).catch(e => toast.error(String(e)))}>
+          <Download className="mr-1.5 h-4 w-4" />Download poster
+        </Button>
+      </div>
+      <div ref={ref} className="space-y-3 rounded-xl border-2 border-gold bg-panel p-5">
+        <div className="flex items-start justify-between">
+          <div>
+            <div className="text-[10px] uppercase tracking-[0.2em] text-gold">TradeStrike AI · Momentum Hunter</div>
+            <div className="text-3xl font-black">{s.symbol}</div>
+            <div className="text-xs text-muted-foreground">{s.setup} · {s.timeframe}</div>
+          </div>
+          <div className="text-right">
+            <div className={`text-lg font-black ${bull ? "text-bull" : "text-bear"}`}>{bull ? "BULLISH" : "BEARISH"}</div>
+            <div className="text-xs">{s.stage} · {s.score}/100 · {s.grade}</div>
+          </div>
+        </div>
+        {p ? (
+          <div className={`rounded-lg border p-3 ${bull ? "border-bull" : "border-bear"}`}>
+            <div className="text-[10px] uppercase text-muted-foreground">Suggested next entry — {p.type}</div>
+            <div className={`font-mono text-3xl font-black ${bull ? "text-bull" : "text-bear"}`}>₹{fmt(p.entry)}</div>
+            <div className="text-xs text-muted-foreground">{p.note}</div>
+          </div>
+        ) : <div className="rounded-lg border border-bear p-3 text-sm text-bear">Setup invalidated — no entry.</div>}
+        <div className="grid grid-cols-3 gap-2">
+          {cell("Current", fmt(s.price))}{cell("Trigger", fmt(s.trigger))}{cell("Stop loss", fmt(p?.stop ?? s.invalidation), "text-bear")}
+          {cell("Target 1", fmt(s.t1), "text-bull")}{cell("Target 2", fmt(s.t2), "text-bull")}{cell("Target 3", fmt(s.t3), "text-bull")}
+          {cell("Risk / share", fmt(p?.risk))}{cell("R:R to T1", p ? `1:${p.rr1}` : "—")}{cell("R:R to T2", p ? `1:${p.rr2}` : "—")}
+        </div>
+        <div className="grid grid-cols-4 gap-2 text-center text-[10px]">
+          <div>RSI <b className="font-mono">{s.rsi}</b></div><div>Vol × <b className="font-mono">{s.volRatio}</b></div><div>ATR % <b className="font-mono">{s.atrPct}</b></div><div>RS <b className="font-mono">{s.rs ?? "—"}</b></div>
+        </div>
+        <div className="text-[11px]"><span className="text-bear">Invalidates: </span>{s.invalidates}</div>
+        <div className="flex justify-between border-t border-border pt-2 text-[9px] text-muted-foreground">
+          <span>Candle {new Date(s.candleAt).toLocaleString("en-IN")}</span><span>Research only — not investment advice</span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 type Uni = "index" | "fno" | "other";
 type Cat = "top" | "radar" | "breakouts" | "breakdowns" | "retests" | "continuation" | "wait" | "invalid";
@@ -257,6 +334,7 @@ export function MomentumHunter() {
               ))}</tbody></table>
             </div>
             <p className="text-[11px] text-muted-foreground">Scores describe technical setup quality, not probability of profit.</p>
+            <TradePoster s={open} />
           </>}
         </DialogContent>
       </Dialog>
