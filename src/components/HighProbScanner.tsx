@@ -284,7 +284,40 @@ function Detail({ s }: { s: HpSetup }) {
       </div>
       <ul className="space-y-0.5 text-xs">{s.confirmations.map((c, i) => <li key={i}>✓ {c}</li>)}</ul>
       <p className="text-xs"><span className="font-semibold text-bear">Invalidation:</span> {s.invalidation}</p>
+      <HpPoster s={s} />
     </>
+  );
+}
+
+/** Suggested next entry: stop-entry while forming, near-entry when fresh, pullback limit when extended. */
+function HpPoster({ s }: { s: HpSetup }) {
+  const bull = s.direction === "bull", sg = bull ? 1 : -1;
+  const off = (s.price - s.entry) * sg; // >0 = price already past entry
+  let type: string, note: string, entry = s.entry;
+  if (s.timing === "FORMING") {
+    type = bull ? "Buy-stop above" : "Sell-stop below";
+    note = `Enter only if a ${s.timeframe} candle closes ${bull ? "above" : "below"} ${fmt(s.entry)}.`;
+  } else if (Math.abs(off) <= s.price * 0.005) {
+    type = bull ? "Buy near" : "Sell near";
+    note = `Price is still close to the entry level; zone ${fmt(Math.min(s.entry, s.price))} – ${fmt(Math.max(s.entry, s.price))}.`;
+  } else if (off > 0) {
+    type = bull ? "Buy limit on pullback" : "Sell limit on bounce";
+    note = "Price has moved past the entry — place a limit at the breakout level instead of chasing.";
+  } else {
+    type = bull ? "Buy-stop above" : "Sell-stop below";
+    note = `Price has not reached the entry yet; trigger only on a close ${bull ? "above" : "below"} ${fmt(s.entry)}.`;
+  }
+  const risk = Math.abs(entry - s.stop) || null;
+  const rr = (t: number) => risk ? +((Math.abs(t - entry) / risk).toFixed(2)) : null;
+  return (
+    <TradePoster d={{
+      module: "High-Prob Setups", symbol: s.symbol, subtitle: `${s.setup}${s.wave ? ` · ${s.wave}` : ""} · ${s.timeframe}`,
+      direction: s.direction, badge: s.timing, score: s.score, grade: s.quality,
+      entry, entryType: type, entryNote: note, stop: s.stop, t1: s.t1, t2: s.t2, t3: s.t3,
+      risk, rr1: rr(s.t1), rr2: rr(s.t2), current: s.price, trigger: s.entry,
+      stats: [["RSI D", fmt(s.rsi.d)], ["RSI W", fmt(s.rsi.w)], ["Vol ×", s.relVol == null ? "N/A" : String(s.relVol)], ["R:R", `1:${s.rr}`]],
+      invalidates: s.invalidation, candleAt: Date.now(), filename: `${s.symbol}-hp-plan`,
+    }} />
   );
 }
 

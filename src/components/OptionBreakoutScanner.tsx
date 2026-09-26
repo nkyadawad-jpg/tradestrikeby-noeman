@@ -270,8 +270,30 @@ function Detail({ h }: { h: OboHit }) {
           <div className="mt-2 grid grid-cols-2 gap-1 font-mono sm:grid-cols-4">{h.breakdown.map(b => <span key={b.k}>{b.k}: {b.pts}/{b.max}</span>)}</div>
         </div>
         <p className="text-[11px] text-muted-foreground">Buy-only. Educational use, not investment advice.</p>
+        <OboPoster h={h} />
       </div>
     </>
+  );
+}
+
+/** Option trade plan poster: entry near current premium, stop at invalidation, target = next swing or 2R projection. */
+function OboPoster({ h }: { h: OboHit }) {
+  const p = plan(h);
+  const near = Math.abs(h.price - h.level) / (h.price || 1) <= 0.05;
+  const type = near ? "Buy near" : "Buy limit on pullback";
+  const note = near
+    ? `Premium is close to the breakout level ₹${h.level}; zone ₹${Math.min(p.entry, h.level)} – ₹${Math.max(p.entry, h.level)}.`
+    : `Premium has moved away from ₹${h.level} — place a limit near the level instead of chasing.`;
+  return (
+    <TradePoster d={{
+      module: "Option Breakouts", symbol: `${h.underlying} ${h.strike} ${h.side}`, subtitle: `${h.symbol} · Expiry ${h.expiry} · ${h.moneyness}`,
+      direction: "bull", badge: h.stage, score: h.score, grade: h.liquidity,
+      entry: p.entry, entryType: type, entryNote: note, stop: p.stop, t1: p.target,
+      risk: Math.max(p.entry - p.stop, 0.01), rr1: p.rr, current: h.price, trigger: h.level,
+      stats: [["RSI 15M", String(h.rsi15)], ["Vol ×", String(h.volRatio)], ["Volume", h.volume.toLocaleString("en-IN")], ["Spread %", String(h.spreadPct)]],
+      invalidates: `Option premium closing below ₹${h.invalidation} on the 15M chart.`, candleAt: h.signalTime ?? Date.now(),
+      filename: `${h.underlying}-${h.strike}${h.side}-plan`,
+    }} />
   );
 }
 
