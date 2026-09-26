@@ -271,7 +271,6 @@ function Detail({ h }: { h: OboHit }) {
           <div className="mt-2 grid grid-cols-2 gap-1 font-mono sm:grid-cols-4">{h.breakdown.map(b => <span key={b.k}>{b.k}: {b.pts}/{b.max}</span>)}</div>
         </div>
         <p className="text-[11px] text-muted-foreground">Buy-only. Educational use, not investment advice.</p>
-        <OboPoster h={h} />
       </div>
     </>
   );
