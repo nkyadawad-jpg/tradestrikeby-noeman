@@ -31,7 +31,8 @@ export const scanMomentum = createServerFn({ method: "POST" })
     if (!token) throw new Error("Fyers not connected — click Connect Fyers and log in (daily).");
     const now = Date.now();
     const trig = data.style === "intraday" ? "15" : "D";
-    const days = data.style === "intraday" ? 20 : 400;
+    // Fyers rejects daily history ranges > 366 days with "Invalid input".
+    const days = data.style === "intraday" ? 20 : 360;
     const get = async (fy: string) => {
       const base = dropForming(await f.fetchCandles15(token, fy, days, trig), trig, now);
       const htf = data.style === "intraday" ? resample(base, "hourly") : resample(base, "weekly");
