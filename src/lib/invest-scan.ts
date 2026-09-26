@@ -56,7 +56,7 @@ function htf(daily: Candle[], tf: "weekly" | "monthly", now: number): Candle[] {
     const d = new Date(lastC.t + IST);
     const forming = tf === "monthly"
       ? d.getUTCFullYear() === nowI.getUTCFullYear() && d.getUTCMonth() === nowI.getUTCMonth()
-      : now - lastC.t < 7 * 86400_000 && ((nowI.getUTCDay() + 6) % 7) <= ((d.getUTCDay() + 6) % 7) + 6 && sameWeek(d, nowI);
+      : sameWeek(d, nowI);
     if (forming) out.pop();
   }
   return out;
@@ -170,7 +170,7 @@ export function analyzeInvest(symbol: string, group: "fno" | "other", horizon: H
   if (pullback || rsiCategory === "RSI PULLBACK SUPPORT") classes.push("BULLISH PULLBACK");
   if (M.trend === "Bullish" && W.trend === "Bullish" && maAlign && (rs.y1 ?? 0) > 0) classes.push("LONG-TERM TREND LEADER");
   if (M.trend === "Bullish" && W.trend === "Bullish" && D.trend === "Bullish") classes.push("MULTI-TIMEFRAME BULLISH");
-  if (!classes.length || (classes.length === 1 && classes[0] === "OVEREXTENDED — WAIT FOR PULLBACK" && false)) classes.push("WATCHLIST — EARLY MOMENTUM");
+  if (classes.every(c => c === "OVEREXTENDED — WAIT FOR PULLBACK")) classes.push("WATCHLIST — EARLY MOMENTUM");
   const primary = classes.find(c => c !== "OVEREXTENDED — WAIT FOR PULLBACK") ?? classes[0]!;
 
   // Invalidation by horizon
