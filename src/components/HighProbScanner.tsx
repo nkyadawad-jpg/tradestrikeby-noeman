@@ -255,6 +255,7 @@ function Detail({ s }: { s: HpSetup }) {
           <Badge variant="outline">{s.timing}</Badge>
         </DialogTitle>
       </DialogHeader>
+      <HpPoster s={s} />
       <Chart s={s} />
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {[["Entry", s.entry], ["Stop", s.stop], ["T1", s.t1], ["T2", s.t2], ["T3", s.t3], ["R:R", null]].map(([l, v]) => (
@@ -284,7 +285,6 @@ function Detail({ s }: { s: HpSetup }) {
       </div>
       <ul className="space-y-0.5 text-xs">{s.confirmations.map((c, i) => <li key={i}>✓ {c}</li>)}</ul>
       <p className="text-xs"><span className="font-semibold text-bear">Invalidation:</span> {s.invalidation}</p>
-      <HpPoster s={s} />
     </>
   );
 }

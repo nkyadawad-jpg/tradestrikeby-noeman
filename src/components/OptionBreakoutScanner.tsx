@@ -246,6 +246,7 @@ function Detail({ h }: { h: OboHit }) {
   return (
     <>
       <DialogHeader><DialogTitle className="text-base">{h.label}</DialogTitle></DialogHeader>
+      <OboPoster h={h} />
       <div className="space-y-3 text-xs">
         <div className="grid grid-cols-2 gap-1 font-mono sm:grid-cols-4">
           <span>{h.underlying} · Spot {h.spot}</span><span>ATM {h.atm}</span><span>{h.symbol}</span><span>Expiry {h.expiry}</span>
