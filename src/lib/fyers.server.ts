@@ -110,3 +110,18 @@ export function toFyersUnderlying(sym: string) {
   };
   return idx[s] ?? `NSE:${s}-EQ`;
 }
+
+/** Daily candles over a long window, fetched in ≤360-day chunks (Fyers caps daily ranges at 366 days). */
+export async function fetchDailyLong(token: string, symbol: string, totalDays = 1080): Promise<Candle[]> {
+  const now = Date.now();
+  const out: Candle[] = [];
+  for (let end = 0; end < totalDays; end += 360) {
+    const to = now - end * 86400_000, from = now - Math.min(end + 360, totalDays) * 86400_000;
+    const j = await fyersGet(token, "/data/history", { symbol, resolution: "D", date_format: "1", range_from: ymd(from), range_to: ymd(to), cont_flag: "1" });
+    const cs = (j.candles ?? []).map((c: number[]) => ({ t: c[0] * 1000, o: c[1], h: c[2], l: c[3], c: c[4], v: c[5] ?? 0 }));
+    out.unshift(...cs);
+    if (!cs.length) break;
+  }
+  const seen = new Set<number>();
+  return out.filter(c => (seen.has(c.t) ? false : (seen.add(c.t), true))).sort((a, b) => a.t - b.t);
+}
