@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { fyersStatus } from "@/lib/obo.functions";
 import { scanHighProb, HP_INDICES, HP_FNO, HP_OTHER, type HpSetup } from "@/lib/hp.functions";
 import { ExportButtons } from "@/components/ExportButtons";
+import { TradePoster } from "@/components/TradePoster";
 
 type StyleSel = "intraday" | "swing" | "positional" | "all";
 type Uni = "index" | "fno" | "other";

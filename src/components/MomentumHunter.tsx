@@ -298,7 +298,7 @@ export function MomentumHunter() {
               ))}</tbody></table>
             </div>
             <p className="text-[11px] text-muted-foreground">Scores describe technical setup quality, not probability of profit.</p>
-            <TradePoster s={open} />
+            <MhPoster s={open} />
           </>}
         </DialogContent>
       </Dialog>

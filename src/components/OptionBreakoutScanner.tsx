@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExportButtons } from "@/components/ExportButtons";
+import { TradePoster } from "@/components/TradePoster";
 import { appendScanLog } from "@/lib/trade-log";
 import { fyersStatus, scanOptionBreakouts, OBO_DEFAULT_UNIVERSE, type OboHit, type OboMissing } from "@/lib/obo.functions";
 import { FNO_INDICES, FNO_STOCKS, FNO_UNIVERSE } from "@/lib/fno-universe";
