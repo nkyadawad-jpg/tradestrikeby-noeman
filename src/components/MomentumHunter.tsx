@@ -281,6 +281,7 @@ export function MomentumHunter() {
             </DialogTitle></DialogHeader>
             <p className="text-sm font-semibold">{open.setup}</p>
             <p className="text-xs text-muted-foreground">{open.timeframe} · candle {new Date(open.candleAt).toLocaleString("en-IN")}</p>
+            <MhPoster s={open} />
             <div className="grid grid-cols-3 gap-2 text-xs sm:grid-cols-6">
               {([["Trigger", open.trigger], ["Invalidation", open.invalidation], ["T1", open.t1], ["T2", open.t2], ["T3", open.t3], ["R:R", `1:${open.rr}`]] as [string, number | string][]).map(([l, v]) => (
                 <div key={l} className="rounded-md border border-border p-2"><div className="text-[10px] uppercase text-muted-foreground">{l}</div><div className="font-mono font-semibold">{typeof v === "number" ? fmt(v) : v}</div></div>
@@ -298,7 +299,6 @@ export function MomentumHunter() {
               ))}</tbody></table>
             </div>
             <p className="text-[11px] text-muted-foreground">Scores describe technical setup quality, not probability of profit.</p>
-            <MhPoster s={open} />
           </>}
         </DialogContent>
       </Dialog>
