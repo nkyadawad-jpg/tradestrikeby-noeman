@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -62,6 +62,7 @@ export function MomentumHunter() {
   const [at, setAt] = useState<number | null>(null);
   const [sort, setSort] = useState<{ k: SortKey; desc: boolean }>({ k: "score", desc: true });
   const [open, setOpen] = useState<MhSignal | null>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { status().then(r => setConnected(r.connected)).catch(() => {}); }, [status]);
 
@@ -186,14 +187,14 @@ export function MomentumHunter() {
                 </Button>
               ))}
             </div>
-            <ExportButtons filename={`momentum-${cat}`} rows={exportRows} />
+            <ExportButtons filename={`momentum-${cat}`} rows={exportRows} targetRef={tableRef} />
           </div>
         </CardHeader>
         <CardContent>
           {rows.length === 0 ? (
             <p className="py-6 text-center text-xs text-muted-foreground">{busy ? "Scanning…" : sigs.length ? "No setups in this category at the current filters." : connected ? "Run a scan to see momentum setups." : "Connect Fyers to scan real market data."}</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div ref={tableRef} className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead className="text-[10px] uppercase text-muted-foreground">
                   <tr>{th("symbol", "Symbol")}{th("price", "Price")}{th("changePct", "Chg %")}<th className="px-2 text-left">Dir</th><th className="px-2 text-left">Stage</th>{th("score", "Score")}{th("rsi", "RSI")}{th("volRatio", "Vol ×")}{th("atrPct", "ATR %")}<th className="px-2 text-left">EMA</th>{th("rs", "RS")}<th className="px-2 text-left">Trigger</th><th className="px-2 text-left">Invalid.</th>{th("rr", "R:R")}<th className="px-2 text-left">Age</th></tr>
