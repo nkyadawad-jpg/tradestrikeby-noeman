@@ -22,6 +22,7 @@ import { RsiScanner } from "@/components/RsiScanner";
 import { OptionBreakoutScanner } from "@/components/OptionBreakoutScanner";
 import { HighProbScanner } from "@/components/HighProbScanner";
 import { MomentumHunter } from "@/components/MomentumHunter";
+import { InvestingIntelligence } from "@/components/InvestingIntelligence";
 import { ExportButtons } from "@/components/ExportButtons";
 import { INDEX_REFS } from "@/lib/index-data";
 import { appendScanLog, clearScanLog, deleteScanLog, readScanLog, subscribeScanLog, type ScanLogEntry } from "@/lib/trade-log";
@@ -471,6 +472,7 @@ function Screener() {
                 <TabsTrigger value="options" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><CandlestickChart className="mr-1.5 h-3.5 w-3.5" />Options</TabsTrigger>
                 <TabsTrigger value="obo" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><CandlestickChart className="mr-1.5 h-3.5 w-3.5" />Option Breakouts</TabsTrigger>
                 <TabsTrigger value="mh" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />Momentum Hunter</TabsTrigger>
+                <TabsTrigger value="ii" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />Investing Intelligence</TabsTrigger>
                 <TabsTrigger value="hp" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Radar className="mr-1.5 h-3.5 w-3.5" />High-Prob Setups</TabsTrigger>
                 <TabsTrigger value="rsi" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />RSI Setups</TabsTrigger>
                 <TabsTrigger value="log" className="h-9 rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Layers className="mr-1.5 h-3.5 w-3.5" />Trade Log <span className="ml-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[9px]">{scanLog.length}</span></TabsTrigger>
@@ -570,6 +572,9 @@ function Screener() {
 
             <TabsContent value="mh" className="mt-4">
               <MomentumHunter />
+            </TabsContent>
+            <TabsContent value="ii" className="mt-4">
+              <InvestingIntelligence />
             </TabsContent>
 
             <TabsContent value="hp" className="mt-4">
