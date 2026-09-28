@@ -3,10 +3,11 @@
 export async function downloadJpeg(node: HTMLElement | null, filename: string) {
   if (!node) throw new Error("Nothing to capture yet");
   const { toJpeg } = await import("html-to-image");
+  const nodeBackground = getComputedStyle(node).backgroundColor;
   const dataUrl = await toJpeg(node, {
     quality: 0.95,
     pixelRatio: 2,
-    backgroundColor: getComputedStyle(document.body).backgroundColor || "#0b0f14",
+    backgroundColor: nodeBackground === "rgba(0, 0, 0, 0)" ? getComputedStyle(document.body).backgroundColor : nodeBackground,
   });
   const a = document.createElement("a");
   a.href = dataUrl;

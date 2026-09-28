@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Plug, RefreshCw, TrendingDown, TrendingUp, Printer } from "lucide-react";
+import { Loader2, Plug, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 import { fyersStatus } from "@/lib/obo.functions";
 import { HP_INDICES, HP_FNO, HP_OTHER } from "@/lib/hp.functions";
@@ -176,7 +176,6 @@ function Detail({ s }: { s: EwSetup }) {
   return (
     <>
       <DialogHeader><DialogTitle className="flex flex-wrap items-center gap-2 font-mono">{s.symbol}<Badge variant="outline" className={stTone[s.status]}>{s.status}</Badge><span className="text-sm font-normal">{s.pattern}</span></DialogTitle></DialogHeader>
-      <div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => window.print()}><Printer className="mr-1.5 h-4 w-4" />Print</Button></div>
       <TradePoster d={{
         module: "Elliott Wave · Daily", symbol: s.symbol, subtitle: `${s.pattern} · ${s.degree} · hold ${s.hold}`, direction: s.direction,
         badge: s.status, score: s.score, grade: s.family, entry: s.entry,

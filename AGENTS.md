@@ -10,4 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Elliott Wave results and posters use completed-candle pivots with auditable retracement, trigger, targets, and invalidation; future paths are labeled planning scenarios because no technical count can guarantee accuracy.
-- Elliott Daily passes its complete analysis into the shared poster; printing uses a single A4 landscape white sheet so the full poster remains together.
+- The shared poster offers selectable light/dark themes for JPEG and print; printing dynamically fits the complete analysis onto one A4 landscape sheet.
