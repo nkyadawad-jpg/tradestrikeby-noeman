@@ -18,6 +18,12 @@ const BATCH = 8;
 const fmt = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("en-IN", { maximumFractionDigits: 2 }));
 const day = (t: number) => new Date(t).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" });
 const stTone: Record<EwSetup["status"], string> = { CONFIRMED: "border-bull text-bull", ACTIVE: "border-bull/60 text-bull", WAITING: "border-warn text-warn", EXTENDED: "border-border text-muted-foreground" };
+// Which chart/timeframe to read for each Elliott wave degree (all counts are built on completed daily candles).
+const DEGREE_TF: Record<string, string> = {
+  "Minor degree": "Daily chart · fine swings — each wave lasts a few days to ~2 weeks",
+  "Intermediate degree": "Daily → Weekly · swings run ~2 weeks to 2 months per wave",
+  "Primary degree": "Weekly → Monthly view · waves run 1 to several months",
+};
 
 type Filters = { symbol: string; pattern: string; family: string; direction: string; status: string; degree: string; minScore: string; minRR: string };
 const EMPTY: Filters = { symbol: "", pattern: "ALL", family: "ALL", direction: "ALL", status: "ALL", degree: "ALL", minScore: "", minRR: "" };
@@ -98,6 +104,7 @@ export function ElliottDailyScanner() {
             <div>
               <CardTitle className="text-sm uppercase tracking-wide text-gold">C — Elliott Wave Daily Time Frame</CardTitle>
               <p className="mt-1 text-xs text-muted-foreground">Positional (15 sessions – 1 month) Elliott counts on completed daily Fyers candles: impulse Wave 3 & 5, completed 5-wave impulses, ending diagonals, ABC zigzags, regular & expanded flats, Wave C setups and contracting triangles — each checked against Elliott rules at three wave degrees.</p>
+              <p className="mt-1 text-[11px] text-muted-foreground"><span className="text-gold">Degree → timeframe to look at:</span> Minor degree = Daily chart (fine swings, days–2 weeks) · Intermediate degree = Daily→Weekly (2 weeks–2 months) · Primary degree = Weekly→Monthly (1 month+).</p>
             </div>
             {connected ? <Badge className="bg-bull text-primary-foreground">Fyers connected</Badge> : (
               <Button asChild variant="outline" size="sm"><a href="/api/public/fyers-login"><Plug className="mr-1.5 h-4 w-4" />Connect Fyers</a></Button>
@@ -133,7 +140,7 @@ export function ElliottDailyScanner() {
                   <H k="symbol" l="Symbol"><Input value={f.symbol} onChange={e => setF(p => ({ ...p, symbol: e.target.value }))} placeholder="Search" className="mt-1 h-6 px-1 text-[10px] font-normal" /></H>
                   <H k="pattern" l="Pattern">{sel("pattern", opts("pattern"))}</H>
                   <H k="family" l="Family">{sel("family", opts("family"))}</H>
-                  <H k="degree" l="Degree">{sel("degree", opts("degree"))}</H>
+                  <H k="degree" l="Degree">{sel("degree", opts("degree"), DEGREE_TF)}</H>
                   <H k="direction" l="Bias">{sel("direction", ["bull", "bear"])}</H>
                   <H k="status" l="Status">{sel("status", ["CONFIRMED", "ACTIVE", "WAITING", "EXTENDED"])}</H>
                   <H k="price" l="Price" /><H k="trigger" l="Trigger" /><H k="stop" l="Stop" /><H k="t1" l="T1" /><H k="t2" l="T2" />
@@ -147,7 +154,7 @@ export function ElliottDailyScanner() {
                     <td className="px-2 py-1.5 font-mono font-semibold">{s.symbol}<div className="text-[10px] font-normal text-muted-foreground">{s.universe === "fno" ? "F&O" : s.universe === "index" ? "Index" : "Cash"}</div></td>
                     <td className="px-2 py-1.5">{s.pattern}<div className="text-[10px] text-muted-foreground">{s.waveNow} → {s.nextWave}</div></td>
                     <td className="px-2 py-1.5">{s.family}</td>
-                    <td className="px-2 py-1.5 text-[10px]">{s.degree}</td>
+                    <td className="px-2 py-1.5 text-[10px]">{s.degree}<div className="text-[10px] text-muted-foreground">{DEGREE_TF[s.degree]}</div></td>
                     <td className="px-2 py-1.5">{s.direction === "bull" ? <span className="flex items-center gap-1 text-bull"><TrendingUp className="h-3 w-3" />Bull</span> : <span className="flex items-center gap-1 text-bear"><TrendingDown className="h-3 w-3" />Bear</span>}</td>
                     <td className="px-2 py-1.5"><Badge variant="outline" className={stTone[s.status]}>{s.status}</Badge></td>
                     <td className="px-2 py-1.5 font-mono">{fmt(s.price)}</td><td className="px-2 py-1.5 font-mono text-gold">{fmt(s.trigger)}</td>
