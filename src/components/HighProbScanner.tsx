@@ -62,12 +62,12 @@ export function HighProbScanner() {
     if (!deduped.length) { toast.error("Pick at least one universe"); return; }
     if (unis.nse && nseSize >= 1000) toast.info("Large NSE scan — this can take well over an hour. Results appear as they arrive; you can stop anytime.");
     const styles = style === "all" ? ["intraday", "swing", "positional"] as const : [style] as const;
-    setBusy(true); setSetups([]); setMissing([]); setProg({ done: 0, total: items.length });
+    setBusy(true); setSetups([]); setMissing([]); setProg({ done: 0, total: deduped.length });
     try {
-      for (let i = 0; i < items.length; i += BATCH) {
-        const r = await scan({ data: { items: items.slice(i, i + BATCH), styles: [...styles], minRR } });
+      for (let i = 0; i < deduped.length; i += BATCH) {
+        const r = await scan({ data: { items: deduped.slice(i, i + BATCH), styles: [...styles], minRR } });
         setSetups(p => [...p, ...r.setups]); setMissing(p => [...p, ...r.missing]);
-        setProg({ done: Math.min(items.length, i + BATCH), total: items.length });
+        setProg({ done: Math.min(deduped.length, i + BATCH), total: deduped.length });
       }
       toast.success("Scan complete");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Scan failed"); }
