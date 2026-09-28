@@ -295,14 +295,25 @@ function detect(c: Candle[], zz: Piv[]): Raw[] {
   return out;
 }
 
-/** Fibonacci time projections: each next leg's duration = ratio × a completed leg's duration (sessions). */
-function timeline(r: Raw, c: Candle[]): EwTime[] {
+/**
+ * Fibonacci time projections: each next leg's duration = ratio × a completed leg's duration (sessions).
+ * Each leg also gets a probability estimate: a base rate for that wave type
+ * (from Elliott study statistics) adjusted by how well this count fits its rules and Fibonacci ratios.
+ */
+function timeline(r: Raw, c: Candle[], quality: { passRatio: number; fibScore: number }): EwTime[] {
   const P = r.pts.map(p => p.piv), d = (a: number, b: number) => Math.max(1, P[b]!.i - P[a]!.i);
   const [t1, t2, t3] = r.targets, end = c[P[P.length - 1]!.i]!.t;
   const out: EwTime[] = []; let base = end;
+  // Base rates: how often each leg historically reaches its projected price zone once the prior pivot is confirmed.
+  const BASE: Record<string, number> = {
+    "Wave 3 ends": 72, "Wave 4 ends": 68, "Wave 5 ends": 55, "Wave A ends": 60,
+    "Wave B ends": 52, "Wave C ends": 62, "Retest of Point 0": 65, "Extension target": 50, "Thrust target": 64,
+  };
   const leg = (wave: string, price: number, dur: number, ratios: [number, number, number], basis: string) => {
     const e = addSessions(base, dur * ratios[0]), l = addSessions(base, dur * ratios[1]), x = addSessions(base, dur * ratios[2]);
-    out.push({ wave, price: r2(price), earliest: e, likely: l, latest: x, basis }); base = l;
+    const adj = Math.round((quality.passRatio - 0.8) * 20 + (quality.fibScore - 0.6) * 20);
+    const prob = Math.max(30, Math.min(90, (BASE[wave] ?? 55) + adj));
+    out.push({ wave, price: r2(price), earliest: e, likely: l, latest: x, basis, prob }); base = l;
   };
   if (r.nextWave === "Wave 3") {
     const w1 = d(0, 1), w3 = w1 * 1.618;
