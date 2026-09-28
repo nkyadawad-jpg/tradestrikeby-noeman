@@ -9,4 +9,4 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Elliott Wave results use confirmed completed-candle pivots and carry structured point, retracement, trigger, and invalidation data end-to-end so every displayed count remains auditable.
+- Elliott Wave results and posters use completed-candle pivots with auditable retracement, trigger, targets, and invalidation; future paths are labeled planning scenarios because no technical count can guarantee accuracy.

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { downloadJpeg, stamp } from "@/lib/exporters";
+import type { Candle } from "@/lib/indicators";
 
 const fmt = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("en-IN", { maximumFractionDigits: 2 }));
 
@@ -30,7 +31,81 @@ export type PosterData = {
   invalidates: string;
   candleAt: number;
   filename: string;
+  chart?: {
+    candles: Candle[];
+    timeframe: string;
+    points: { label: string; price: number; time: number }[];
+    nextWave: string;
+    confidence: number;
+  };
 };
+
+function PosterWaveChart({ d }: { d: PosterData }) {
+  const chart = d.chart;
+  if (!chart || chart.candles.length === 0) return null;
+  const W = 820, H = 310, left = 8, right = 92, top = 26, bottom = 22;
+  const projected = [d.stop, d.trigger, d.t1, d.t2, d.t3].filter((value): value is number => value != null);
+  const prices = [...chart.candles.flatMap(candle => [candle.h, candle.l]), ...chart.points.map(point => point.price), ...projected];
+  const rawHigh = Math.max(...prices), rawLow = Math.min(...prices), pad = Math.max((rawHigh - rawLow) * 0.08, rawHigh * 0.002);
+  const high = rawHigh + pad, low = rawLow - pad;
+  const plotW = W - left - right, plotH = H - top - bottom;
+  const candleW = plotW / Math.max(chart.candles.length + 7, 1);
+  const x = (index: number) => left + candleW * (index + 0.5);
+  const y = (price: number) => top + ((high - price) / Math.max(high - low, 1e-9)) * plotH;
+  const indexForTime = (time: number) => chart.candles.findIndex(candle => candle.t === time);
+  const bull = d.direction === "bull";
+  const futureX = [chart.candles.length + 1, chart.candles.length + 3, chart.candles.length + 5].map(x);
+  const futurePrices = [d.trigger ?? d.entry ?? d.current, d.t1, d.t2 ?? d.t1];
+  const historicalPath = chart.points.map(point => {
+    const index = indexForTime(point.time);
+    return index < 0 ? null : `${x(index)},${y(point.price)}`;
+  }).filter((point): point is string => point != null).join(" ");
+  const levels = [
+    { label: "STOP", price: d.stop, color: "var(--bear)" },
+    { label: "TRIGGER", price: d.trigger, color: "var(--gold)" },
+    { label: "T1", price: d.t1, color: "var(--bull)" },
+    { label: "T2", price: d.t2, color: "var(--bull)" },
+    { label: "T3", price: d.t3, color: "var(--bull)" },
+  ].filter((level): level is { label: string; price: number; color: string } => level.price != null);
+  return (
+    <div className="rounded-md border border-border bg-background/50 p-2">
+      <div className="mb-1 flex items-center justify-between gap-2 text-[9px] uppercase text-muted-foreground">
+        <span>{chart.timeframe} candles · confirmed pivots</span>
+        <span>Projected {chart.nextWave} scenario · confidence {chart.confidence}/100</span>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" aria-label="Elliott Wave candle chart and projected price path">
+        <rect x={x(chart.candles.length)} y={top} width={W - right - x(chart.candles.length)} height={plotH} fill="var(--muted)" opacity="0.22" />
+        <text x={x(chart.candles.length) + 5} y={top + 12} fontSize={9} fill="var(--muted-foreground)">PLANNING ZONE</text>
+        {chart.candles.map((candle, index) => {
+          const up = candle.c >= candle.o, color = up ? "var(--bull)" : "var(--bear)";
+          return <g key={candle.t} stroke={color} fill={color}>
+            <line x1={x(index)} x2={x(index)} y1={y(candle.h)} y2={y(candle.l)} />
+            <rect x={x(index) - candleW * 0.3} width={Math.max(1, candleW * 0.6)} y={y(Math.max(candle.o, candle.c))} height={Math.max(1, Math.abs(y(candle.o) - y(candle.c)))} />
+          </g>;
+        })}
+        {levels.map(level => <g key={level.label}>
+          <line x1={left} x2={W - right + 4} y1={y(level.price)} y2={y(level.price)} stroke={level.color} strokeWidth={1} strokeDasharray="4 4" opacity="0.75" />
+          <text x={W - right + 8} y={y(level.price) + 3} fontSize={9} fill={level.color}>{level.label} ₹{fmt(level.price)}</text>
+        </g>)}
+        {historicalPath && <polyline points={historicalPath} fill="none" stroke="var(--gold)" strokeWidth={2.4} />}
+        {chart.points.map(point => {
+          const index = indexForTime(point.time); if (index < 0) return null;
+          return <g key={`${point.label}-${point.time}`}>
+            <circle cx={x(index)} cy={y(point.price)} r={9} fill="var(--background)" stroke="var(--gold)" strokeWidth={2} />
+            <text x={x(index)} y={y(point.price) + 3} textAnchor="middle" fontSize={9} fontWeight={700} fill="var(--gold)">{point.label}</text>
+          </g>;
+        })}
+        <polyline points={`${x(chart.candles.length - 1)},${y(d.current)} ${futureX[0]},${y(futurePrices[0])} ${futureX[1]},${y(futurePrices[1])} ${futureX[2]},${y(futurePrices[2])}`} fill="none" stroke={bull ? "var(--bull)" : "var(--bear)"} strokeWidth={2.5} strokeDasharray="7 5" />
+        <line x1={x(chart.candles.length - 1)} y1={y(d.current)} x2={futureX[1]} y2={y(d.stop)} stroke="var(--bear)" strokeWidth={1.5} strokeDasharray="3 5" opacity="0.8" />
+        <text x={futureX[0]} y={y(futurePrices[0]) - 7} textAnchor="middle" fontSize={9} fill="var(--gold)">CONFIRM</text>
+        <text x={futureX[1]} y={y(d.stop) + 13} textAnchor="middle" fontSize={9} fill="var(--bear)">COUNT FAILS</text>
+      </svg>
+      <div className="flex justify-between gap-3 text-[9px] text-muted-foreground">
+        <span>Solid gold = detected pivots</span><span>Dashed = possible path after confirmation, not a forecast guarantee</span>
+      </div>
+    </div>
+  );
+}
 
 export function TradePoster({ d }: { d: PosterData }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -81,6 +156,7 @@ export function TradePoster({ d }: { d: PosterData }) {
         <div className="grid grid-cols-4 gap-2 text-center text-[10px]">
           {d.stats.map(([l, v]) => <div key={l}>{l} <b className="font-mono">{v}</b></div>)}
         </div>
+        <PosterWaveChart d={d} />
         <div className="text-[11px]"><span className="text-bear">Invalidates: </span>{d.invalidates}</div>
         <div className="flex justify-between border-t border-border pt-2 text-[9px] text-muted-foreground">
           <span>Candle {new Date(d.candleAt).toLocaleString("en-IN")}</span><span>Research only — not investment advice</span>
