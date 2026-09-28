@@ -11,6 +11,19 @@ export type Universe = "index" | "fno" | "other";
 
 export type TfSet = { tf5?: Candle[]; tf15?: Candle[]; tf60?: Candle[]; d?: Candle[] };
 
+export type ElliottPoint = { label: "0" | "1" | "2" | "3" | "4"; price: number; time: number };
+export type ElliottGuide = {
+  sequence: "wave3" | "wave5";
+  points: ElliottPoint[];
+  impulseSize: number;
+  retracementPct: number;
+  validRetracement: string;
+  triggerKind: "early" | "classic";
+  trigger: number;
+  confirmation: string;
+  rules: string[];
+};
+
 export type HpSetup = {
   symbol: string; universe: Universe; category: Category; style: Style; direction: Dir;
   setup: string; timeframe: string; price: number; level: number;
@@ -19,7 +32,7 @@ export type HpSetup = {
   rsiBase: number | null;
   ema: { e20: number | null; e50: number | null; e200: number | null };
   bb: { "15m": BbCheck | null; "1h": BbCheck | null; d: BbCheck | null };
-  relVol: number | null; wave: string | null; quality: Quality; timing: Timing; score: number;
+  relVol: number | null; wave: string | null; elliott: ElliottGuide | null; guidance: string; quality: Quality; timing: Timing; score: number;
   breakdown: { k: string; pts: number; max: number; why: string }[];
   confirmations: string[]; invalidation: string; rejectReason: string | null;
   chart: Candle[]; chartTf: string; lines: { label: string; y: number; kind: "level" | "stop" | "target" | "entry" }[];
@@ -88,7 +101,7 @@ function zigzag(c: Candle[], minMove: number): Piv[] {
   return zz;
 }
 
-type Raw = { setup: string; dir: Dir; level: number; stop: number; height: number; breakIdx: number | null; quality: number; wave?: string; t?: [number, number, number]; notes: string[] };
+type Raw = { setup: string; dir: Dir; level: number; stop: number; height: number; breakIdx: number | null; quality: number; wave?: string; elliott?: ElliottGuide; t?: [number, number, number]; notes: string[] };
 
 function patterns(c: Candle[]): Raw[] {
   const out: Raw[] = []; const n = c.length; if (n < 40) return out;
@@ -182,6 +195,26 @@ function firstCloseBeyond(c: Candle[], from: number, lvl: number, s: number): nu
   return null;
 }
 
+export function validateWave2Structure(p0: number, p1: number, p2: number, dir: Dir, minImpulse: number) {
+  const s = dir === "bull" ? 1 : -1;
+  const impulse = (p1 - p0) * s;
+  const retracement = impulse > 0 ? ((p1 - p2) * s) / impulse : NaN;
+  return {
+    valid: impulse >= minImpulse && retracement >= 0.382 && retracement <= 0.886 && (p2 - p0) * s > 0,
+    impulse,
+    retracementPct: Number.isFinite(retracement) ? r2(retracement * 100) : null,
+  };
+}
+
+export function findFirstWaveConfirmation(closes: number[], from: number, trigger: number, dir: Dir): number | null {
+  const s = dir === "bull" ? 1 : -1;
+  for (let i = Math.max(1, from); i < closes.length; i++) {
+    const close = closes[i], previous = closes[i - 1];
+    if (close != null && previous != null && (close - trigger) * s > 0 && (previous - trigger) * s <= 0) return i;
+  }
+  return null;
+}
+
 function elliott(c: Candle[]): Raw[] {
   const out: Raw[] = []; if (c.length < 50) return out;
   const a = atr(c);
@@ -195,27 +228,47 @@ function elliott(c: Candle[]): Raw[] {
       for (let k = zz.length - 3; k >= Math.max(0, zz.length - 4); k--) {
         const [p0, p1, p2] = zz.slice(k, k + 3) as [Piv, Piv, Piv];
         if (!p2 || p0.kind !== startK) continue;
-        const w1 = (p1.p - p0.p) * s; if (w1 < a * 2) continue;
-        const ret = ((p1.p - p2.p) * s) / w1;
-        if (ret < 0.382 || ret > 0.886) continue;
-        if ((p2.p - p0.p) * s <= 0) continue; // W2 never beyond W1 origin
+        const validation = validateWave2Structure(p0.p, p1.p, p2.p, dir, a * 2);
+        if (!validation.valid || validation.retracementPct == null) continue;
+        const w1 = validation.impulse;
+        const ret = validation.retracementPct / 100;
         // Nothing after p2 may have violated the W2 low/high
         if (c.slice(p2.i + 1).some(x => ((s > 0 ? x.l : x.h) - p2.p) * s < 0)) continue;
         const fib = Math.abs(ret - 0.618) < 0.08 ? 25 : Math.abs(ret - 0.5) < 0.08 ? 22 : 18;
         const t: [number, number, number] = [p2.p + s * w1, p2.p + s * 1.618 * w1, p2.p + s * 2.618 * w1];
         const wave = `W1 ₹${r2(p0.p)}→₹${r2(p1.p)} · W2 ₹${r2(p2.p)} (${(ret * 100).toFixed(1)}%)`;
-        const notes = [`Wave 2 retraced ${(ret * 100).toFixed(1)}% of Wave 1 (valid 38.2–88.6%)`, `Wave 2 held ${s > 0 ? "above" : "below"} Wave 1 origin ₹${r2(p0.p)}`];
+        const retracementPct = r2(ret * 100);
+        const p0Time = c[p0.i]?.t, p1Time = c[p1.i]?.t, p2Time = c[p2.i]?.t;
+        if (p0Time == null || p1Time == null || p2Time == null) continue;
+        const points: ElliottPoint[] = [
+          { label: "0", price: r2(p0.p), time: p0Time },
+          { label: "1", price: r2(p1.p), time: p1Time },
+          { label: "2", price: r2(p2.p), time: p2Time },
+        ];
+        const rules = [
+          `Wave 1 moved ₹${r2(w1)} from Point 0 to Point 1`,
+          `Wave 2 retraced ${retracementPct}% of Wave 1 — inside the accepted 38.2–88.6% zone`,
+          `Wave 2 held ${s > 0 ? "above" : "below"} Point 0 at ₹${r2(p0.p)}`,
+          "All three points are confirmed pivots from completed candles",
+        ];
+        const notes = [...rules];
         // A) Early: break of the minor swing inside Wave 2 → Wave 3 starting
         const mt = minorTrigger(c, p1.i, p2.i, dir);
         if (mt != null && (p1.p - mt) * s > 0) {
+          const trigger = r2(mt);
           out.push({ setup: dir === "bull" ? "Wave 3 Start Long (W2 complete)" : "Wave 3 Start Short (W2 complete)", dir, level: r2(mt), stop: p2.p, height: w1,
             breakIdx: firstCloseBeyond(c, p2.i + 1, mt, s), quality: fib, wave, t,
-            notes: [...notes, `Close ${s > 0 ? "above" : "below"} Wave-2 minor swing ₹${r2(mt)} confirms Wave 3 has begun`] });
+            elliott: { sequence: "wave3", points, impulseSize: r2(w1), retracementPct, validRetracement: "38.2–88.6%", triggerKind: "early", trigger,
+              confirmation: `A completed candle must close ${s > 0 ? "above" : "below"} the internal Wave 2 reversal level at ₹${trigger}.`, rules },
+            notes: [...notes, `Close ${s > 0 ? "above" : "below"} Wave-2 minor swing ₹${trigger} confirms Wave 3 has begun`] });
         }
         // B) Classic: close beyond Wave 1 end → Wave 3 confirmed
+        const classicTrigger = r2(p1.p);
         out.push({ setup: dir === "bull" ? "Wave 3 Breakout Long (W1 high taken)" : "Wave 3 Breakdown Short (W1 low taken)", dir, level: r2(p1.p), stop: p2.p, height: w1,
           breakIdx: firstCloseBeyond(c, p2.i + 1, p1.p, s), quality: Math.min(25, fib + 2), wave, t,
-          notes: [...notes, `Close ${s > 0 ? "above" : "below"} Wave 1 end ₹${r2(p1.p)} confirms Wave 3`] });
+          elliott: { sequence: "wave3", points, impulseSize: r2(w1), retracementPct, validRetracement: "38.2–88.6%", triggerKind: "classic", trigger: classicTrigger,
+            confirmation: `A completed candle must close ${s > 0 ? "above" : "below"} Point 1 at ₹${classicTrigger} for classic Wave 3 confirmation.`, rules },
+          notes: [...notes, `Close ${s > 0 ? "above" : "below"} Wave 1 end ₹${classicTrigger} confirms Wave 3`] });
         break;
       }
       // ---- Wave 4 complete → Wave 5 (p4 = latest or second-latest swing) ----
@@ -231,11 +284,21 @@ function elliott(c: Candle[]): Raw[] {
         if (c.slice(p4.i + 1).some(x => ((s > 0 ? x.l : x.h) - p4.p) * s < 0)) continue;
         const t: [number, number, number] = [p4.p + s * 0.618 * w1, p4.p + s * w1, p4.p + s * 0.618 * Math.abs(p3.p - p0.p)];
         const wave = `W3 ${(w3 / w1).toFixed(2)}× W1 · W4 retrace ${(w4r * 100).toFixed(1)}% of W3`;
-        const notes = ["Wave 4 did not overlap Wave 1 territory", `Wave 3 = ${(w3 / w1).toFixed(2)}× Wave 1`, `Wave 4 retraced ${(w4r * 100).toFixed(1)}% of Wave 3 (valid 23.6–61.8%)`];
+        const retracementPct = r2(w4r * 100);
+        const pointTimes = [p0, p1, p2, p3, p4].map(point => c[point.i]?.t);
+        if (pointTimes.some(time => time == null)) continue;
+        const points: ElliottPoint[] = [p0, p1, p2, p3, p4].map((point, index) => ({
+          label: String(index) as ElliottPoint["label"], price: r2(point.p), time: pointTimes[index] ?? point.i,
+        }));
+        const rules = ["Wave 4 did not overlap Wave 1 territory", `Wave 3 = ${(w3 / w1).toFixed(2)}× Wave 1`, `Wave 4 retraced ${retracementPct}% of Wave 3 — inside the accepted 23.6–61.8% zone`, "All five points are confirmed pivots from completed candles"];
+        const notes = [...rules];
         const mt = minorTrigger(c, p3.i, p4.i, dir);
         const lvl = mt != null && (p3.p - mt) * s > 0 ? mt : p3.p;
+        const trigger = r2(lvl);
         out.push({ setup: dir === "bull" ? "Wave 5 Long (W4 complete)" : "Wave 5 Short (W4 complete)", dir, level: r2(lvl), stop: p4.p, height: w1,
           breakIdx: firstCloseBeyond(c, p4.i + 1, lvl, s), quality: Math.abs(w4r - 0.382) < 0.08 ? 20 : 17, wave, t,
+          elliott: { sequence: "wave5", points, impulseSize: r2(w3), retracementPct, validRetracement: "23.6–61.8%", triggerKind: mt != null ? "early" : "classic", trigger,
+            confirmation: `A completed candle must close ${s > 0 ? "above" : "below"} the Wave 4 reversal level at ₹${trigger}.`, rules },
           notes: [...notes, `Close ${s > 0 ? "above" : "below"} Wave-4 swing ₹${r2(lvl)} confirms Wave 5`] });
         break;
       }
@@ -351,10 +414,16 @@ export function analyzeSymbol(symbol: string, universe: Universe, style: Style, 
     else quality = "WATCHLIST";
 
     const chart = base.slice(-90);
+    const point2 = r.elliott?.points.find(point => point.label === (r.elliott?.sequence === "wave3" ? "2" : "4"));
+    const waveName = r.elliott?.sequence === "wave3" ? "Wave 3" : "Wave 5";
+    const stage = bi == null ? "is not confirmed yet" : timing === "INVALIDATED" ? "is invalidated" : timing === "EXTENDED" ? "is already extended" : `is ${timing.toLowerCase()}`;
+    const guidance = r.elliott
+      ? `${waveName} ${stage}. ${r.elliott.confirmation} ${bi == null ? "Wait; do not enter before confirmation." : timing === "EXTENDED" ? "Do not chase; wait for a controlled retest." : timing === "INVALIDATED" ? "No entry is valid under this count." : `The current plan uses ₹${r2(entry)} as entry and ₹${r2(stop)} as the protective stop.`} The count fails if a ${cfg.patternLabel} candle closes ${s > 0 ? "below" : "above"} ₹${r2(stop)}${point2 ? `, the Point ${point2.label} pivot` : ""}.`
+      : `${r.setup}: act only after a completed candle confirms ₹${r.level}; use ₹${r2(stop)} as invalidation.`;
     out.push({
       symbol, universe, category, style, direction: r.dir, setup: r.setup, timeframe: `${cfg.patternLabel} pattern · ${cfg.triggerLabel} trigger`,
       price: r2(px), level: r.level, entry: r2(entry), stop: r2(stop), t1: r2(t[0]), t2: r2(t[1]), t3: r2(t[2]), rr,
-      rsi, rsiBase, ema: emaVals, bb: bbAll, relVol, wave: r.wave ?? null, quality, timing, score, breakdown: bd, confirmations: conf,
+      rsi, rsiBase, ema: emaVals, bb: bbAll, relVol, wave: r.wave ?? null, elliott: r.elliott ?? null, guidance, quality, timing, score, breakdown: bd, confirmations: conf,
       invalidation: `${cfg.patternLabel} close ${s > 0 ? "below" : "above"} ₹${r2(stop)}`, rejectReason,
       chart, chartTf: cfg.patternLabel,
       lines: [

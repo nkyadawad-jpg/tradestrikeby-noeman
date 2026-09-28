@@ -1,0 +1,7 @@
+# Roadmap
+
+- [x] Carry structured Elliott Wave points, retracement, trigger, and rules into each result.
+- [x] Add beginner-friendly guidance and explicit confirmation/invalidation states.
+- [x] Annotate the chart and downloadable/exported result.
+- [x] Validate bullish, bearish, invalid, and confirmation cases.
+- [x] Verify the High-Probability screen and project build.
