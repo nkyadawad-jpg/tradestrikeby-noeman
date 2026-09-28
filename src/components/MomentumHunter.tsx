@@ -51,6 +51,19 @@ function MhPoster({ s }: { s: MhSignal }) {
       current: s.price, trigger: s.trigger,
       stats: [["RSI", String(s.rsi)], ["Vol ×", String(s.volRatio)], ["ATR %", String(s.atrPct)], ["RS", String(s.rs ?? "—")]],
       invalidates: s.invalidates, candleAt: s.candleAt, filename: `${s.symbol}-plan`,
+      analysisDetails: {
+        summary: `${s.setup}. ${s.timeframe} ${s.direction === "bull" ? "bullish" : "bearish"} setup at the ${s.stage.toLowerCase()} stage, scored ${s.score}/100 (${s.grade}).`,
+        metrics: [["Trigger", fmt(s.trigger)], ["Invalidation", fmt(s.invalidation)], ["Target 1", fmt(s.t1)], ["Target 2", fmt(s.t2)], ["Target 3", fmt(s.t3)], ["Setup R:R", `1:${s.rr}`], ["EMA structure", s.emaStructure], ["Change", `${s.changePct}%`]],
+        sections: [
+          { title: "Why this appeared", items: s.why },
+          { title: "What confirms it", tone: "bull", items: s.confirms },
+          { title: "What is missing", tone: "warn", items: s.missing.length ? s.missing : ["No required confirmation evidence is missing."] },
+          { title: "What invalidates it", tone: "bear", items: [s.invalidates] },
+          { title: "Target method", items: [s.targetMethod] },
+        ],
+        breakdown: s.breakdown.map(b => ({ label: b.k, points: `${b.pts}/${b.max}`, note: b.note })),
+        note: "Scores describe technical setup quality, not probability of profit. Research only — not investment advice.",
+      },
     }} />
   );
 }

@@ -55,6 +55,15 @@ export type PosterData = {
     reasons: string[];
     hold: string;
   };
+  analysisDetails?: {
+    summary: string;
+    snapshots?: { label: string; lines: string[] }[];
+    metrics?: [string, string][];
+    spark?: { values: number[]; label: string; level?: number; levelLabel?: string };
+    sections?: { title: string; items: string[]; tone?: "default" | "bull" | "bear" | "warn" }[];
+    breakdown?: { label: string; points: string; note: string }[];
+    note?: string;
+  };
 };
 
 const posterDay = (time: number) => new Date(time).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" });
@@ -122,6 +131,78 @@ function PosterWaveChart({ d }: { d: PosterData }) {
       <div className="flex justify-between gap-3 text-[9px] text-muted-foreground">
         <span>Solid gold = detected pivots</span><span>Dashed = possible path after confirmation, not a forecast guarantee</span>
       </div>
+    </div>
+  );
+}
+
+function PosterSpark({ spark }: { spark: NonNullable<NonNullable<PosterData["analysisDetails"]>["spark"]> }) {
+  const W = 820, H = 115;
+  if (spark.values.length < 2) return null;
+  const prices = spark.level == null ? spark.values : [...spark.values, spark.level];
+  const high = Math.max(...prices), low = Math.min(...prices);
+  const x = (index: number) => (index / Math.max(spark.values.length - 1, 1)) * W;
+  const y = (value: number) => H - 7 - ((value - low) / Math.max(high - low, 1e-9)) * (H - 20);
+  return (
+    <div className="rounded-md border border-border bg-background/40 p-2">
+      <div className="mb-1 text-[9px] uppercase text-muted-foreground">{spark.label}</div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" aria-label={spark.label}>
+        {spark.level != null && <>
+          <line x1={0} x2={W} y1={y(spark.level)} y2={y(spark.level)} stroke="var(--bear)" strokeDasharray="5 4" />
+          <text x={4} y={Math.max(10, y(spark.level) - 4)} fontSize={9} fill="var(--bear)">{spark.levelLabel ?? "LEVEL"} ₹{fmt(spark.level)}</text>
+        </>}
+        <polyline fill="none" stroke="var(--gold)" strokeWidth={2} points={spark.values.map((value, index) => `${x(index)},${y(value)}`).join(" ")} />
+      </svg>
+    </div>
+  );
+}
+
+const analysisTone = {
+  default: "",
+  bull: "text-bull",
+  bear: "text-bear",
+  warn: "text-warn",
+} as const;
+
+function PosterAnalysis({ details }: { details: NonNullable<PosterData["analysisDetails"]> }) {
+  return (
+    <div className="space-y-3">
+      <div className="rounded-md border border-border bg-background/40 p-3 text-xs">
+        <div className="mb-1 text-[10px] uppercase text-gold">Analysis summary</div>
+        <p className="font-semibold">{details.summary}</p>
+      </div>
+      {details.snapshots && details.snapshots.length > 0 && (
+        <div className={`grid gap-2 ${details.snapshots.length >= 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+          {details.snapshots.map(snapshot => <div key={snapshot.label} className="rounded-md border border-border bg-background/40 p-2 text-[10px]">
+            <div className="mb-1 uppercase text-gold">{snapshot.label}</div>
+            {snapshot.lines.map(line => <div key={line} className="font-mono">{line}</div>)}
+          </div>)}
+        </div>
+      )}
+      {details.metrics && details.metrics.length > 0 && (
+        <div className="grid grid-cols-4 gap-2">
+          {details.metrics.map(([label, value]) => <div key={label} className="rounded-md border border-border bg-background/40 p-2">
+            <div className="text-[9px] uppercase text-muted-foreground">{label}</div><div className="font-mono text-xs font-semibold">{value}</div>
+          </div>)}
+        </div>
+      )}
+      {details.spark && <PosterSpark spark={details.spark} />}
+      {details.sections && details.sections.length > 0 && (
+        <div className={`grid gap-2 ${details.sections.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+          {details.sections.map(section => <div key={section.title} className="rounded-md border border-border bg-background/40 p-3 text-xs">
+            <div className="mb-1 text-[10px] uppercase text-gold">{section.title}</div>
+            <ul className={`space-y-0.5 ${analysisTone[section.tone ?? "default"]}`}>{section.items.map((item, index) => <li key={`${item}-${index}`}>• {item}</li>)}</ul>
+          </div>)}
+        </div>
+      )}
+      {details.breakdown && details.breakdown.length > 0 && (
+        <div className="rounded-md border border-border bg-background/40 p-3 text-xs">
+          <div className="mb-1 text-[10px] uppercase text-gold">Score breakdown</div>
+          <table className="w-full table-fixed"><tbody>{details.breakdown.map(row => <tr key={row.label} className="border-t border-border/50 align-top">
+            <td className="w-[28%] py-1 font-semibold">{row.label}</td><td className="w-[12%] py-1 font-mono font-bold">{row.points}</td><td className="py-1 text-muted-foreground">{row.note}</td>
+          </tr>)}</tbody></table>
+        </div>
+      )}
+      {details.note && <p className="text-[9px] text-muted-foreground">{details.note}</p>}
     </div>
   );
 }
@@ -253,6 +334,7 @@ export function TradePoster({ d }: { d: PosterData }) {
             </div>
           </div>
         )}
+        {d.analysisDetails && <PosterAnalysis details={d.analysisDetails} />}
         <div className="text-[11px]"><span className="text-bear">Invalidates: </span>{d.invalidates}</div>
         <div className="flex justify-between border-t border-border pt-2 text-[9px] text-muted-foreground">
           <span>Candle {new Date(d.candleAt).toLocaleString("en-IN")}</span><span>Research only — not investment advice</span>
