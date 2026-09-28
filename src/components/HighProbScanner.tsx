@@ -94,7 +94,11 @@ export function HighProbScanner() {
   const rows = () => actionable.map((s, i) => ({
     Rank: i + 1, Symbol: s.symbol, Universe: s.universe, Category: s.category, Style: s.style, Direction: s.direction, Setup: s.setup,
     Timeframe: s.timeframe, Price: s.price, Entry: s.entry, Stop: s.stop, T1: s.t1, T2: s.t2, T3: s.t3, RR: s.rr,
-    "Weekly RSI": s.rsi.w, "Daily RSI": s.rsi.d, "Rel Vol": s.relVol, Wave: s.wave ?? "", Quality: s.quality, Timing: s.timing, Score: s.score, Invalidation: s.invalidation,
+    "Weekly RSI": s.rsi.w, "Daily RSI": s.rsi.d, "Rel Vol": s.relVol, Wave: s.wave ?? "",
+    "Point 0": s.elliott?.points.find(p => p.label === "0")?.price ?? "", "Point 1": s.elliott?.points.find(p => p.label === "1")?.price ?? "",
+    "Point 2": s.elliott?.points.find(p => p.label === "2")?.price ?? "", "Retracement %": s.elliott?.retracementPct ?? "",
+    "Wave trigger": s.elliott?.trigger ?? "", "Wave confirmation": s.elliott?.confirmation ?? "", Guidance: s.guidance,
+    Quality: s.quality, Timing: s.timing, Score: s.score, Invalidation: s.invalidation,
   }));
 
   return (
@@ -256,6 +260,7 @@ function Detail({ s }: { s: HpSetup }) {
         </DialogTitle>
       </DialogHeader>
       <HpPoster s={s} />
+      {s.elliott && <ElliottGuidePanel s={s} />}
       <Chart s={s} />
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {[["Entry", s.entry], ["Stop", s.stop], ["T1", s.t1], ["T2", s.t2], ["T3", s.t3], ["R:R", null]].map(([l, v]) => (
@@ -289,6 +294,51 @@ function Detail({ s }: { s: HpSetup }) {
   );
 }
 
+function ElliottGuidePanel({ s }: { s: HpSetup }) {
+  const e = s.elliott;
+  if (!e) return null;
+  const activePoint = e.sequence === "wave3" ? "2" : "4";
+  const nextWave = e.sequence === "wave3" ? "3" : "5";
+  return (
+    <section className="border-y border-border py-3 text-xs">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="text-[10px] uppercase tracking-wide text-gold">Elliott Wave map · probable count</div>
+          <p className="mt-1 text-muted-foreground">Confirmed pivots from completed {s.chartTf} candles. It is a rules-based interpretation, not a certainty.</p>
+        </div>
+        <Badge variant="outline">{e.triggerKind === "early" ? "Early confirmation" : "Classic confirmation"}</Badge>
+      </div>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        {e.points.map((point, index) => (
+          <div key={point.label} className={`border-l-2 pl-2 ${point.label === activePoint ? "border-gold" : "border-border"}`}>
+            <div className="text-[10px] uppercase text-muted-foreground">Point {point.label}</div>
+            <div className="font-mono font-semibold">₹{fmt(point.price)}</div>
+            <div className="text-[10px] text-muted-foreground">{index === 0 ? "Wave 1 starts" : `Wave ${point.label} completes`}</div>
+            <div className="text-[10px] text-muted-foreground">{new Date(point.time).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div>
+          <div className="text-[10px] uppercase text-muted-foreground">Why the count is valid</div>
+          <ul className="mt-1 space-y-1">{e.rules.map(rule => <li key={rule}>✓ {rule}</li>)}</ul>
+        </div>
+        <div>
+          <div className="text-[10px] uppercase text-muted-foreground">What to do now</div>
+          <p className="mt-1 font-semibold">Proposed Wave {nextWave} trigger: ₹{fmt(e.trigger)}</p>
+          <p className="mt-1 text-muted-foreground">{e.confirmation}</p>
+          <p className="mt-2">{s.guidance}</p>
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {[["Retracement", `${e.retracementPct}%`], ["Valid zone", e.validRetracement], ["Stop", `₹${fmt(s.stop)}`], ["Target 1", `₹${fmt(s.t1)}`], ["R:R", `1:${s.rr}`]].map(([label, value]) => (
+          <div key={label} className="border-t border-border pt-2"><div className="text-[10px] uppercase text-muted-foreground">{label}</div><div className="font-mono font-semibold">{value}</div></div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /** Suggested next entry: stop-entry while forming, near-entry when fresh, pullback limit when extended. */
 function HpPoster({ s }: { s: HpSetup }) {
   const bull = s.direction === "bull", sg = bull ? 1 : -1;
@@ -315,7 +365,7 @@ function HpPoster({ s }: { s: HpSetup }) {
       direction: s.direction, badge: s.timing, score: s.score, grade: s.quality,
       entry, entryType: type, entryNote: note, stop: s.stop, t1: s.t1, t2: s.t2, t3: s.t3,
       risk, rr1: rr(s.t1), rr2: rr(s.t2), current: s.price, trigger: s.entry,
-      stats: [["RSI D", fmt(s.rsi.d)], ["RSI W", fmt(s.rsi.w)], ["Vol ×", s.relVol == null ? "N/A" : String(s.relVol)], ["R:R", `1:${s.rr}`]],
+      stats: s.elliott ? [["Point 0", fmt(s.elliott.points.find(p => p.label === "0")?.price)], ["Point 1", fmt(s.elliott.points.find(p => p.label === "1")?.price)], ["Point 2", fmt(s.elliott.points.find(p => p.label === "2")?.price)], ["W2 retrace", `${s.elliott.retracementPct}%`]] : [["RSI D", fmt(s.rsi.d)], ["RSI W", fmt(s.rsi.w)], ["Vol ×", s.relVol == null ? "N/A" : String(s.relVol)], ["R:R", `1:${s.rr}`]],
       invalidates: s.invalidation, candleAt: Date.now(), filename: `${s.symbol}-hp-plan`,
     }} />
   );
@@ -328,6 +378,10 @@ function Chart({ s }: { s: HpSetup }) {
   const hi = Math.max(...ys), lo = Math.min(...ys);
   const y = (v: number) => P + ((hi - v) / (hi - lo || 1)) * (Hh - 2 * P);
   const bw = (W - 60) / c.length;
+  const xForTime = (time: number) => {
+    const index = c.findIndex(bar => bar.t === time);
+    return index < 0 ? null : index * bw + bw / 2;
+  };
   const col = { level: "var(--gold)", entry: "var(--foreground)", stop: "var(--bear)", target: "var(--bull)" } as const;
   return (
     <svg viewBox={`0 0 ${W} ${Hh}`} className="w-full rounded-md border border-border bg-background">
@@ -346,6 +400,18 @@ function Chart({ s }: { s: HpSetup }) {
           <text x={W - 56} y={y(l.y) + 3} fontSize={10} fill={col[l.kind]}>{l.label} {fmt(l.y)}</text>
         </g>
       ))}
+      {s.elliott && (
+        <g>
+          <polyline
+            points={s.elliott.points.map(point => { const x = xForTime(point.time); return x == null ? null : `${x},${y(point.price)}`; }).filter((point): point is string => point != null).join(" ")}
+            fill="none" stroke="var(--gold)" strokeWidth={2} strokeDasharray="5 3"
+          />
+          {s.elliott.points.map(point => {
+            const x = xForTime(point.time); if (x == null) return null;
+            return <g key={point.label}><circle cx={x} cy={y(point.price)} r={8} fill="var(--background)" stroke="var(--gold)" strokeWidth={2} /><text x={x} y={y(point.price) + 3} textAnchor="middle" fontSize={9} fontWeight={700} fill="var(--gold)">{point.label}</text></g>;
+          })}
+        </g>
+      )}
       <text x={4} y={12} fontSize={10} fill="var(--muted-foreground)">{s.chartTf} · last {c.length} completed bars</text>
     </svg>
   );
