@@ -167,46 +167,85 @@ function patterns(c: Candle[]): Raw[] {
   return out;
 }
 
+/** Early reversal trigger inside a corrective leg: the last minor swing high (bull) / low (bear)
+ *  formed between the correction's start and end. Breaking it = the correction has ended. */
+function minorTrigger(c: Candle[], from: number, to: number, dir: Dir): number | null {
+  const kind = dir === "bull" ? "H" : "L";
+  const m = pivots(c, 1).filter(p => p.kind === kind && p.i > from && p.i < to);
+  if (m.length) return m[m.length - 1]!.p;
+  const seg = c.slice(to, Math.min(c.length, to + 3));
+  if (!seg.length) return null;
+  return dir === "bull" ? Math.max(...seg.map(x => x.h)) : Math.min(...seg.map(x => x.l));
+}
+function firstCloseBeyond(c: Candle[], from: number, lvl: number, s: number): number | null {
+  for (let i = Math.max(1, from); i < c.length; i++) if ((c[i]!.c - lvl) * s > 0 && (c[i - 1]!.c - lvl) * s <= 0) return i;
+  return null;
+}
+
 function elliott(c: Candle[]): Raw[] {
-  const out: Raw[] = []; if (c.length < 60) return out;
-  const zz = zigzag(c, atr(c) * 2.5); const px = last(c).c; const n = c.length;
-  for (const dir of ["bull", "bear"] as Dir[]) {
-    const s = dir === "bull" ? 1 : -1;
-    // Wave 2 → 3: p0 start, p1 end W1, p2 end W2
-    for (let k = zz.length - 3; k >= Math.max(0, zz.length - 4); k--) {
-      const [p0, p1, p2] = zz.slice(k, k + 3) as [Piv, Piv, Piv];
-      if (!p2 || (dir === "bull" ? p0.kind !== "L" : p0.kind !== "H")) continue;
-      const w1 = (p1.p - p0.p) * s; if (w1 <= 0) continue;
-      const ret = ((p1.p - p2.p) * s) / w1;
-      if (ret < 0.382 || ret > 0.886 || (p2.p - p0.p) * s <= 0) continue; // W2 must not exceed start of W1
-      if ((px - p2.p) * s <= 0) continue;
-      let bi: number | null = null;
-      for (let i = p2.i + 1; i < n; i++) if ((c[i]!.c - p1.p) * s > 0) { bi = i; break; }
-      const fib = Math.abs(ret - 0.618) < 0.1 ? 25 : Math.abs(ret - 0.5) < 0.1 ? 21 : 16;
-      out.push({ setup: dir === "bull" ? "Wave 3 Long (W2 complete)" : "Wave 3 Short (W2 complete)", dir, level: r2(p1.p), stop: p2.p, height: w1,
-        breakIdx: bi, quality: fib, wave: `W1 ₹${r2(p0.p)}→₹${r2(p1.p)} · W2 retrace ${(ret * 100).toFixed(1)}%`,
-        t: [p2.p + s * w1, p2.p + s * 1.618 * w1, p2.p + s * 2.618 * w1],
-        notes: [`Wave 2 retraced ${(ret * 100).toFixed(1)}% of Wave 1 (valid 38.2–88.6%)`, `Wave 2 held above Wave 1 origin ₹${r2(p0.p)}`] });
-      break;
-    }
-    // Wave 4 → 5: p0..p4 valid impulse so far
-    const k = zz.length - 5;
-    if (k >= 0) {
-      const [p0, p1, p2, p3, p4] = zz.slice(k) as [Piv, Piv, Piv, Piv, Piv];
-      const w1 = (p1.p - p0.p) * s, w3 = (p3.p - p2.p) * s;
-      const okStart = dir === "bull" ? p0.kind === "L" : p0.kind === "H";
-      if (okStart && w1 > 0 && w3 > 0 && (p2.p - p0.p) * s > 0 && (p4.p - p1.p) * s > 0 && w3 >= w1 * 0.9 && (px - p4.p) * s > 0) {
-        let bi: number | null = null;
-        for (let i = p4.i + 1; i < n; i++) if ((c[i]!.c - p3.p) * s > 0) { bi = i; break; }
-        out.push({ setup: dir === "bull" ? "Wave 5 Long (W4 complete)" : "Wave 5 Short (W4 complete)", dir, level: r2(p3.p), stop: p4.p, height: w1,
-          breakIdx: bi, quality: 17, wave: `W3 ${(w3 / w1).toFixed(2)}× W1 · W4 no overlap with W1`,
-          t: [p4.p + s * w1, p4.p + s * 0.618 * (p3.p - p0.p) * s, p4.p + s * (p3.p - p0.p) * s],
-          notes: ["Wave 4 did not overlap Wave 1 territory", `Wave 3 = ${(w3 / w1).toFixed(2)}× Wave 1 (not the shortest)`] });
+  const out: Raw[] = []; if (c.length < 50) return out;
+  const a = atr(c);
+  // Try a couple of swing sizes so both larger and smaller degree counts are found.
+  for (const mult of [2.5, 1.8]) {
+    const zz = zigzag(c, a * mult);
+    for (const dir of ["bull", "bear"] as Dir[]) {
+      const s = dir === "bull" ? 1 : -1;
+      const startK = dir === "bull" ? "L" : "H";
+      // ---- Wave 2 complete → Wave 3 (p2 must be the latest or second-latest swing) ----
+      for (let k = zz.length - 3; k >= Math.max(0, zz.length - 4); k--) {
+        const [p0, p1, p2] = zz.slice(k, k + 3) as [Piv, Piv, Piv];
+        if (!p2 || p0.kind !== startK) continue;
+        const w1 = (p1.p - p0.p) * s; if (w1 < a * 2) continue;
+        const ret = ((p1.p - p2.p) * s) / w1;
+        if (ret < 0.382 || ret > 0.886) continue;
+        if ((p2.p - p0.p) * s <= 0) continue; // W2 never beyond W1 origin
+        // Nothing after p2 may have violated the W2 low/high
+        if (c.slice(p2.i + 1).some(x => ((s > 0 ? x.l : x.h) - p2.p) * s < 0)) continue;
+        const fib = Math.abs(ret - 0.618) < 0.08 ? 25 : Math.abs(ret - 0.5) < 0.08 ? 22 : 18;
+        const t: [number, number, number] = [p2.p + s * w1, p2.p + s * 1.618 * w1, p2.p + s * 2.618 * w1];
+        const wave = `W1 ₹${r2(p0.p)}→₹${r2(p1.p)} · W2 ₹${r2(p2.p)} (${(ret * 100).toFixed(1)}%)`;
+        const notes = [`Wave 2 retraced ${(ret * 100).toFixed(1)}% of Wave 1 (valid 38.2–88.6%)`, `Wave 2 held ${s > 0 ? "above" : "below"} Wave 1 origin ₹${r2(p0.p)}`];
+        // A) Early: break of the minor swing inside Wave 2 → Wave 3 starting
+        const mt = minorTrigger(c, p1.i, p2.i, dir);
+        if (mt != null && (p1.p - mt) * s > 0) {
+          out.push({ setup: dir === "bull" ? "Wave 3 Start Long (W2 complete)" : "Wave 3 Start Short (W2 complete)", dir, level: r2(mt), stop: p2.p, height: w1,
+            breakIdx: firstCloseBeyond(c, p2.i + 1, mt, s), quality: fib, wave, t,
+            notes: [...notes, `Close ${s > 0 ? "above" : "below"} Wave-2 minor swing ₹${r2(mt)} confirms Wave 3 has begun`] });
+        }
+        // B) Classic: close beyond Wave 1 end → Wave 3 confirmed
+        out.push({ setup: dir === "bull" ? "Wave 3 Breakout Long (W1 high taken)" : "Wave 3 Breakdown Short (W1 low taken)", dir, level: r2(p1.p), stop: p2.p, height: w1,
+          breakIdx: firstCloseBeyond(c, p2.i + 1, p1.p, s), quality: Math.min(25, fib + 2), wave, t,
+          notes: [...notes, `Close ${s > 0 ? "above" : "below"} Wave 1 end ₹${r2(p1.p)} confirms Wave 3`] });
+        break;
+      }
+      // ---- Wave 4 complete → Wave 5 (p4 = latest or second-latest swing) ----
+      for (let k = zz.length - 5; k >= Math.max(0, zz.length - 6); k--) {
+        const pts = zz.slice(k, k + 5); if (pts.length < 5) continue;
+        const [p0, p1, p2, p3, p4] = pts as [Piv, Piv, Piv, Piv, Piv];
+        if (p0.kind !== startK) continue;
+        const w1 = (p1.p - p0.p) * s, w3 = (p3.p - p2.p) * s;
+        if (w1 <= 0 || w3 <= 0 || (p2.p - p0.p) * s <= 0 || (p3.p - p1.p) * s <= 0) continue;
+        if ((p4.p - p1.p) * s <= 0) continue;          // W4 must not overlap W1
+        if (w3 < w1 * 0.618) continue;                  // W3 not too short
+        const w4r = ((p3.p - p4.p) * s) / w3; if (w4r < 0.236 || w4r > 0.618) continue;
+        if (c.slice(p4.i + 1).some(x => ((s > 0 ? x.l : x.h) - p4.p) * s < 0)) continue;
+        const t: [number, number, number] = [p4.p + s * 0.618 * w1, p4.p + s * w1, p4.p + s * 0.618 * Math.abs(p3.p - p0.p)];
+        const wave = `W3 ${(w3 / w1).toFixed(2)}× W1 · W4 retrace ${(w4r * 100).toFixed(1)}% of W3`;
+        const notes = ["Wave 4 did not overlap Wave 1 territory", `Wave 3 = ${(w3 / w1).toFixed(2)}× Wave 1`, `Wave 4 retraced ${(w4r * 100).toFixed(1)}% of Wave 3 (valid 23.6–61.8%)`];
+        const mt = minorTrigger(c, p3.i, p4.i, dir);
+        const lvl = mt != null && (p3.p - mt) * s > 0 ? mt : p3.p;
+        out.push({ setup: dir === "bull" ? "Wave 5 Long (W4 complete)" : "Wave 5 Short (W4 complete)", dir, level: r2(lvl), stop: p4.p, height: w1,
+          breakIdx: firstCloseBeyond(c, p4.i + 1, lvl, s), quality: Math.abs(w4r - 0.382) < 0.08 ? 20 : 17, wave, t,
+          notes: [...notes, `Close ${s > 0 ? "above" : "below"} Wave-4 swing ₹${r2(lvl)} confirms Wave 5`] });
+        break;
       }
     }
   }
-  return out;
+  // De-duplicate identical counts found at both swing sizes
+  const seen = new Set<string>();
+  return out.filter(r => { const k = `${r.setup}-${r.level}-${r2(r.stop)}`; if (seen.has(k)) return false; seen.add(k); return true; });
 }
+
 
 const STYLE_TF: Record<Style, { pattern: "tf15" | "tf60" | "d"; patternLabel: string; trigger: "tf5" | "tf15" | "h4"; triggerLabel: string }> = {
   intraday: { pattern: "tf15", patternLabel: "15M", trigger: "tf5", triggerLabel: "5M" },
@@ -245,7 +284,7 @@ export function analyzeSymbol(symbol: string, universe: Universe, style: Style, 
       else if (since >= 2 && base.slice(bi + 1).some(x => Math.abs((s > 0 ? x.l : x.h) - r.level) <= 0.4 * a) && dist >= 0) timing = "RETEST";
       else if (since <= 2) timing = "TRIGGERED";
       else timing = "ACTIVE";
-    } else if (dist < -1.5 * a) continue; // too far from trigger — noise reduction
+    } else if (dist < -(category === "elliott" ? 3 : 1.5) * a) continue; // too far from trigger — noise reduction
     // Plan
     const entry = bi != null ? px : r.level;
     let stop = r.stop;
@@ -302,7 +341,7 @@ export function analyzeSymbol(symbol: string, universe: Universe, style: Style, 
     if (timing === "INVALIDATED") rejectReason = "INVALIDATED — price back through level / stop";
     else if (bi == null) rejectReason = "NOT CONFIRMED — breakout candle has not closed yet";
     else if (timing === "EXTENDED" || progress >= 0.4) rejectReason = `LATE — price already ${Math.round(progress * 100)}% of the way to T1`;
-    else if (since > 3 && timing !== "RETEST") rejectReason = `STALE — confirmed ${since} bars ago`;
+    else if (since > (category === "elliott" ? 5 : 3) && timing !== "RETEST") rejectReason = `STALE — confirmed ${since} bars ago`;
     else if (rr < minRR) rejectReason = `REJECTED — INSUFFICIENT RISK/REWARD (1:${rr})`;
     let quality: Quality;
     if (rejectReason) quality = "REJECTED";
