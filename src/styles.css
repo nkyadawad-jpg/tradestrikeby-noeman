@@ -87,3 +87,15 @@
 @utility bg-bear { background-color: var(--color-bear); }
 @utility bg-warn { background-color: var(--color-warn); }
 @utility bg-panel { background-color: var(--color-panel); }
+
+@media print {
+  body * { visibility: hidden !important; }
+  .trade-poster-print, .trade-poster-print * { visibility: visible !important; }
+  .trade-poster-print {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

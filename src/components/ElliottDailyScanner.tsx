@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Plug, RefreshCw, TrendingDown, TrendingUp, Printer, CheckCircle2, XCircle } from "lucide-react";
+import { Loader2, Plug, RefreshCw, TrendingDown, TrendingUp, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { fyersStatus } from "@/lib/obo.functions";
 import { HP_INDICES, HP_FNO, HP_OTHER } from "@/lib/hp.functions";
@@ -184,33 +184,19 @@ function Detail({ s }: { s: EwSetup }) {
         entryNote: s.guide, stop: s.stop, t1: s.t1, t2: s.t2, t3: s.t3, risk: Math.abs(s.entry - s.stop), rr1: s.rr,
         rr2: Math.abs(s.entry - s.stop) > 0 ? +(Math.abs(s.t2 - s.entry) / Math.abs(s.entry - s.stop)).toFixed(2) : null,
         current: s.price, trigger: s.trigger,
-        stats: [["Now", s.waveNow], ["Next", s.nextWave], ["RSI", String(s.rsi ?? "—")], ["Fib", s.fib.split(" (")[0]!]],
+        stats: [["Now", s.waveNow], ["Next", s.nextWave], ["RSI", String(s.rsi ?? "—")], ["Fib", s.fib.split(" (")[0] ?? s.fib]],
         invalidates: s.invalidation, candleAt: s.candleAt, filename: `elliott-daily-${s.symbol}`,
         chart: { candles: s.candles, timeframe: "Daily", points: s.points, nextWave: s.nextWave, confidence: s.score },
+        elliottDetails: {
+          points: s.points,
+          fibonacci: s.fib,
+          rules: s.rules,
+          timeline: s.timeline,
+          guide: s.guide,
+          reasons: s.reasons,
+          hold: s.hold,
+        },
       }} />
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="rounded-md border border-border p-3 text-xs">
-          <div className="mb-2 text-[10px] uppercase text-gold">Wave points (completed daily candles)</div>
-          <table className="w-full font-mono"><tbody>{s.points.map(p => <tr key={p.label + p.time}><td className="pr-2 font-bold text-gold">{p.label}</td><td>₹{fmt(p.price)}</td><td className="text-right text-muted-foreground">{day(p.time)}</td></tr>)}</tbody></table>
-          <div className="mt-2 text-muted-foreground">{s.fib}</div>
-        </div>
-        <div className="rounded-md border border-border p-3 text-xs">
-          <div className="mb-2 text-[10px] uppercase text-gold">Elliott rule check</div>
-          <ul className="space-y-1">{s.rules.map(r => <li key={r.rule} className="flex gap-1.5">{r.pass ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-bull" /> : <XCircle className="h-3.5 w-3.5 shrink-0 text-bear" />}{r.rule}</li>)}</ul>
-        </div>
-      </div>
-      <div className="rounded-md border border-border p-3 text-xs">
-        <div className="mb-2 text-[10px] uppercase text-gold">Wave time & price projections (Fibonacci time cycles)</div>
-<table className="w-full"><thead className="text-[10px] text-muted-foreground"><tr><th className="text-left">Next wave</th><th className="text-left">Price</th><th className="text-left">Earliest</th><th className="text-left">Most likely</th><th className="text-left">Latest</th><th className="text-right">Chance</th></tr></thead>
-          <tbody className="font-mono">{s.timeline.map(t => <tr key={t.wave} className="border-t border-border/50"><td className="py-1 font-sans font-semibold">{t.wave}<div className="text-[10px] font-normal text-muted-foreground">{t.basis}</div></td><td>₹{fmt(t.price)}</td><td>{day(t.earliest)}</td><td className="font-bold text-gold">{day(t.likely)}</td><td>{day(t.latest)}</td><td className={`text-right font-bold ${t.prob >= 65 ? "text-bull" : t.prob >= 50 ? "text-gold" : "text-bear"}`}>{t.prob}%</td></tr>)}</tbody></table>
-        <p className="mt-2 text-[10px] text-muted-foreground">Chance = estimated probability that the wave reaches its projected price zone, from Elliott study base rates adjusted by this count's rule and Fibonacci fit. Dates count trading sessions (weekends skipped, holidays not). Each window starts from the previous wave's most-likely date. Time projections are the least reliable part of Elliott analysis — use the price levels and stop for decisions, and the dates as a planning window.</p>
-      </div>
-      <div className="rounded-md border border-border p-3 text-xs">
-        <div className="mb-1 text-[10px] uppercase text-gold">Analyst view</div>
-        <p className="mb-2">{s.guide}</p>
-        <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">{s.reasons.map(r => <li key={r}>{r}</li>)}</ul>
-        <p className="mt-2"><span className="text-bear">Count is wrong if: </span>{s.invalidation}. Suggested holding: {s.hold}. Research only — not investment advice.</p>
-      </div>
     </>
   );
 }
