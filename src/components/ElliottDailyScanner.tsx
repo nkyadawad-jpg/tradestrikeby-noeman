@@ -71,7 +71,7 @@ export function ElliottDailyScanner() {
     Rank: i + 1, Symbol: s.symbol, Universe: s.universe, Pattern: s.pattern, Family: s.family, Degree: s.degree, Direction: s.direction,
     "Current wave": s.waveNow, "Next wave": s.nextWave, Status: s.status, Price: s.price, Trigger: s.trigger, Entry: s.entry, Stop: s.stop,
     T1: s.t1, T2: s.t2, T3: s.t3, RR: s.rr, Score: s.score, Fibonacci: s.fib, Hold: s.hold,
-    Points: s.points.map(p => `${p.label}:${p.price} (${day(p.time)})`).join(" | "), Invalidation: s.invalidation, Guide: s.guide,
+    Timeline: s.timeline.map(t => `${t.wave} ~${day(t.likely)} (${day(t.earliest)}–${day(t.latest)}) @ ${t.price}`).join(" | "), Points: s.points.map(p => `${p.label}:${p.price} (${day(p.time)})`).join(" | "), Invalidation: s.invalidation, Guide: s.guide,
   }));
 
   const sel = (k: keyof Filters, list: string[]) => (
@@ -198,6 +198,12 @@ function Detail({ s }: { s: EwSetup }) {
           <div className="mb-2 text-[10px] uppercase text-gold">Elliott rule check</div>
           <ul className="space-y-1">{s.rules.map(r => <li key={r.rule} className="flex gap-1.5">{r.pass ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-bull" /> : <XCircle className="h-3.5 w-3.5 shrink-0 text-bear" />}{r.rule}</li>)}</ul>
         </div>
+      </div>
+      <div className="rounded-md border border-border p-3 text-xs">
+        <div className="mb-2 text-[10px] uppercase text-gold">Wave time & price projections (Fibonacci time cycles)</div>
+        <table className="w-full"><thead className="text-[10px] text-muted-foreground"><tr><th className="text-left">Next wave</th><th className="text-left">Price</th><th className="text-left">Earliest</th><th className="text-left">Most likely</th><th className="text-left">Latest</th></tr></thead>
+          <tbody className="font-mono">{s.timeline.map(t => <tr key={t.wave} className="border-t border-border/50"><td className="py-1 font-sans font-semibold">{t.wave}<div className="text-[10px] font-normal text-muted-foreground">{t.basis}</div></td><td>₹{fmt(t.price)}</td><td>{day(t.earliest)}</td><td className="font-bold text-gold">{day(t.likely)}</td><td>{day(t.latest)}</td></tr>)}</tbody></table>
+        <p className="mt-2 text-[10px] text-muted-foreground">Dates count trading sessions (weekends skipped, holidays not). Each window starts from the previous wave's most-likely date. Time projections are the least reliable part of Elliott analysis — use the price levels and stop for decisions, and the dates as a planning window.</p>
       </div>
       <div className="rounded-md border border-border p-3 text-xs">
         <div className="mb-1 text-[10px] uppercase text-gold">Analyst view</div>
