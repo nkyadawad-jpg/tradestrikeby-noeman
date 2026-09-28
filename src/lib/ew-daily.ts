@@ -10,6 +10,14 @@ export type EwFamily = "Impulse" | "Ending diagonal" | "Correction" | "Triangle"
 export type EwStatus = "WAITING" | "CONFIRMED" | "ACTIVE" | "EXTENDED";
 export type EwPoint = { label: string; price: number; time: number };
 export type EwRule = { rule: string; pass: boolean };
+export type EwTime = { wave: string; price: number; earliest: number; likely: number; latest: number; basis: string };
+
+/** Add n trading sessions (Mon–Fri) to a timestamp. */
+export function addSessions(t: number, n: number) {
+  const d = new Date(t); let k = Math.max(1, Math.round(n));
+  while (k > 0) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) k--; }
+  return d.getTime();
+}
 
 export type EwSetup = {
   symbol: string;
@@ -43,6 +51,7 @@ export type EwSetup = {
   hold: string;
   candleAt: number;
   candles: Candle[];
+  timeline: EwTime[];
 };
 
 type Piv = { i: number; p: number; kind: "H" | "L" };
@@ -286,6 +295,43 @@ function detect(c: Candle[], zz: Piv[]): Raw[] {
   return out;
 }
 
+/** Fibonacci time projections: each next leg's duration = ratio × a completed leg's duration (sessions). */
+function timeline(r: Raw, c: Candle[]): EwTime[] {
+  const P = r.pts.map(p => p.piv), d = (a: number, b: number) => Math.max(1, P[b]!.i - P[a]!.i);
+  const [t1, t2, t3] = r.targets, end = c[P[P.length - 1]!.i]!.t;
+  const out: EwTime[] = []; let base = end;
+  const leg = (wave: string, price: number, dur: number, ratios: [number, number, number], basis: string) => {
+    const e = addSessions(base, dur * ratios[0]), l = addSessions(base, dur * ratios[1]), x = addSessions(base, dur * ratios[2]);
+    out.push({ wave, price: r2(price), earliest: e, likely: l, latest: x, basis }); base = l;
+  };
+  if (r.nextWave === "Wave 3") {
+    const w1 = d(0, 1), w3 = w1 * 1.618;
+    leg("Wave 3 ends", t2, w1, [1, 1.618, 2.618], `Wave 3 time = 1.0–2.618 × Wave 1 (${w1} sessions)`);
+    leg("Wave 4 ends", t2 - (t2 - P[2]!.p) * 0.382, w3, [0.382, 0.5, 0.618], "Wave 4 time = 38.2–61.8% of Wave 3, price 38.2% retrace of Wave 3");
+    leg("Wave 5 ends", t3, w1, [0.618, 1, 1.618], "Wave 5 time ≈ 0.618–1.618 × Wave 1");
+  } else if (r.nextWave === "Wave 5") {
+    const w1 = d(0, 1), w3 = d(2, 3);
+    leg("Wave 5 ends", t2, w1, [0.618, 1, 1.618], `Wave 5 time ≈ Wave 1 (${w1} sessions)`);
+    leg("Wave A ends", t2 - (t2 - P[0]!.p) * 0.236, w3, [0.382, 0.618, 1], "Correction A after 5 waves");
+  } else if (r.family === "Correction" && r.nextWave === "Wave C") {
+    const a = d(5, 6);
+    leg("Wave C ends", t2, a, [0.618, 1, 1.618], `Wave C time ≈ Wave A (${a} sessions)`);
+  } else if (r.family === "Correction") {
+    const prior = d(0, 1);
+    leg("Retest of Point 0", t1, prior, [0.382, 0.618, 1], `New trend leg time vs prior leg (${prior} sessions)`);
+    leg("Extension target", t2, prior, [0.618, 1, 1.618], "Next leg ≈ prior leg in time");
+  } else if (r.family === "Triangle") {
+    const w = d(0, 1);
+    leg("Thrust target", t2, w, [0.382, 0.618, 1], `Triangle thrust is fast — ≈ 38–100% of leg A time (${w} sessions)`);
+  } else {
+    const tot = d(0, 5);
+    leg("Wave A ends", t1, tot, [0.236, 0.382, 0.618], `Correction A ≈ 23.6–61.8% of the 5-wave duration (${tot} sessions)`);
+    leg("Wave B ends", (t1 + P[5]!.p) / 2, tot, [0.146, 0.236, 0.382], "Wave B bounce ≈ 50% of A");
+    leg("Wave C ends", t2, tot, [0.236, 0.382, 0.618], "Wave C ≈ Wave A in time");
+  }
+  return out;
+}
+
 const SCALES: [number, string][] = [[3, "Minor degree"], [5, "Intermediate degree"], [8, "Primary degree"]];
 
 export function analyzeElliottDaily(symbol: string, universe: EwSetup["universe"], c: Candle[]): EwSetup[] {
@@ -333,7 +379,7 @@ export function analyzeElliottDaily(symbol: string, universe: EwSetup["universe"
         t1: r2(r.targets[0]), t2: r2(r.targets[1]), t3: r2(r.targets[2]), rr, status, confirmedAt: conf == null ? null : c[conf]!.t,
         price: r2(price), rsi, ema50, ema200, score: Math.min(100, score), reasons, guide: r.guide, invalidation: r.invalidation,
         hold: r.family === "Triangle" || r.nextWave === "Wave 5" ? "10–20 sessions" : "15–30 sessions (positional)",
-        candleAt: c[c.length - 1]!.t, candles: c.slice(Math.max(0, first - 8)).slice(-160),
+        candleAt: c[c.length - 1]!.t, candles: c.slice(Math.max(0, first - 8)).slice(-160), timeline: timeline(r, c),
       };
       const key = `${r.pattern}|${r.dir}`;
       const prev = best.get(key);
