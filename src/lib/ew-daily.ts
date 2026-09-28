@@ -265,9 +265,9 @@ function detect(c: Candle[], zz: Piv[]): Raw[] {
     const p = zz.slice(n - 6); // pre, A..E ends
     const pr = p.map(x => x.p);
     const legs = [1, 2, 3, 4, 5].map(k => Math.abs(pr[k]! - pr[k - 1]!));
-    const contracting = legs.slice(1).every((l, k) => l < legs[k]!) ;
+    const contracting = legs.slice(1).every((l, k) => l < legs[k]!);
     if (contracting && recent(p[5]!)) {
-      const dir: EwDir = p[0]!.kind === "L" ? "bull" : "bear"; // leg into triangle direction
+      const dir: EwDir = p[5]!.kind === "L" ? "bull" : "bear"; // breakout opposite to leg E
       const s = dir === "bull" ? 1 : -1;
       const width = legs[1]!;
       out.push({
@@ -275,7 +275,7 @@ function detect(c: Candle[], zz: Piv[]): Raw[] {
         pts: [{ label: "0", piv: p[0]! }, { label: "A", piv: p[1]! }, { label: "B", piv: p[2]! }, { label: "C", piv: p[3]! }, { label: "D", piv: p[4]! }, { label: "E", piv: p[5]! }],
         rules: [{ rule: "Each triangle leg is shorter than the previous (A>B>C>D>E)", pass: true }, { rule: "Five overlapping legs A-B-C-D-E", pass: true }],
         fib: `Leg E = ${r2((legs[4]! / legs[2]!) * 100)}% of leg C`, fibScore: 0.6,
-        trigger: dir === "bull" ? Math.max(pr[3]!, pr[1]!) >= pr[4]! ? pr[4]! : pr[4]! : pr[4]!, stop: pr[5]!,
+        trigger: pr[4]!, stop: pr[5]!,
         targets: [pr[4]! + s * width * 0.618, pr[4]! + s * width, pr[4]! + s * width * 1.618],
         reasons: ["Triangles appear in Wave 4 or Wave B; the thrust afterwards is roughly the widest part of the triangle."],
         guide: `Price is squeezing inside a triangle (A→E). A daily close ${dir === "bull" ? "above" : "below"} Point D confirms the breakout. Stop beyond Point E.`,
