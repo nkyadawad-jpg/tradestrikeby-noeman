@@ -80,9 +80,9 @@ export function ElliottDailyScanner() {
     Timeline: s.timeline.map(t => `${t.wave} ~${day(t.likely)} (${day(t.earliest)}–${day(t.latest)}) @ ${t.price}`).join(" | "), Points: s.points.map(p => `${p.label}:${p.price} (${day(p.time)})`).join(" | "), Invalidation: s.invalidation, Guide: s.guide,
   }));
 
-  const sel = (k: keyof Filters, list: string[]) => (
+  const sel = (k: keyof Filters, list: string[], labels?: Record<string, string>) => (
     <select value={f[k]} onChange={e => setF(p => ({ ...p, [k]: e.target.value }))} className="mt-1 h-6 w-full rounded border border-border bg-background px-1 text-[10px] font-normal normal-case">
-      <option value="ALL">All</option>{list.map(o => <option key={o} value={o}>{o}</option>)}
+      <option value="ALL">All</option>{list.map(o => <option key={o} value={o}>{labels?.[o] ?? o}</option>)}
     </select>
   );
   const num = (k: keyof Filters, ph: string) => (
