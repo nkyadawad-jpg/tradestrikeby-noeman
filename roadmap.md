@@ -10,3 +10,5 @@
 - [x] Fit Elliott Daily printing onto one white A4 landscape page.
 - [x] Add selectable white/dark poster themes for saved images and complete one-page printing.
 - [x] Include complete Investing Intelligence and Momentum Hunter analysis in poster downloads and one-page printing.
+
+- High-Prob Setups: added "All NSE listed" universe toggle (2,327 symbols via NSE_ALL) with size selector (250/500/1000/all) and dedup against F&O/Non-F&O picks.

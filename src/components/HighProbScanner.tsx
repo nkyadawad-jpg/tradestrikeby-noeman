@@ -10,12 +10,13 @@ import { Loader2, Plug, RefreshCw, TrendingUp, TrendingDown } from "lucide-react
 import { toast } from "sonner";
 import { fyersStatus } from "@/lib/obo.functions";
 import { scanHighProb, HP_INDICES, HP_FNO, HP_OTHER, type HpSetup } from "@/lib/hp.functions";
+import { NSE_ALL } from "@/lib/nse-all";
 import { ExportButtons } from "@/components/ExportButtons";
 import { TradePoster } from "@/components/TradePoster";
 import { ElliottDailyScanner } from "@/components/ElliottDailyScanner";
 
 type StyleSel = "intraday" | "swing" | "positional" | "all";
-type Uni = "index" | "fno" | "other";
+type Uni = "index" | "fno" | "other" | "nse";
 const BATCH = 6;
 
 const qTone: Record<HpSetup["quality"], string> = {
@@ -28,8 +29,9 @@ export function HighProbScanner() {
   const status = useServerFn(fyersStatus);
   const scan = useServerFn(scanHighProb);
   const [connected, setConnected] = useState(false);
-  const [unis, setUnis] = useState<Record<Uni, boolean>>({ index: true, fno: true, other: false });
+  const [unis, setUnis] = useState<Record<Uni, boolean>>({ index: true, fno: true, other: false, nse: false });
   const [otherSize, setOtherSize] = useState(250);
+  const [nseSize, setNseSize] = useState(250);
   const [style, setStyle] = useState<StyleSel>("swing");
   const [cat, setCat] = useState<"all" | "pattern" | "elliott" | "ewd">("all");
   const [dir, setDir] = useState<"both" | "bull" | "bear">("both");
@@ -53,15 +55,19 @@ export function HighProbScanner() {
       ...(unis.index ? HP_INDICES.map(i => ({ symbol: i.label, universe: "index" as const })) : []),
       ...(unis.fno ? HP_FNO.map(s => ({ symbol: s, universe: "fno" as const })) : []),
       ...(unis.other ? HP_OTHER.slice(0, otherSize).map(s => ({ symbol: s, universe: "other" as const })) : []),
+      ...(unis.nse ? NSE_ALL.slice(0, nseSize).map(s => ({ symbol: s, universe: "other" as const })) : []),
     ];
-    if (!items.length) { toast.error("Pick at least one universe"); return; }
+    const seen = new Set<string>();
+    const deduped = items.filter(it => (seen.has(it.symbol) ? false : (seen.add(it.symbol), true)));
+    if (!deduped.length) { toast.error("Pick at least one universe"); return; }
+    if (unis.nse && nseSize >= 1000) toast.info("Large NSE scan — this can take well over an hour. Results appear as they arrive; you can stop anytime.");
     const styles = style === "all" ? ["intraday", "swing", "positional"] as const : [style] as const;
-    setBusy(true); setSetups([]); setMissing([]); setProg({ done: 0, total: items.length });
+    setBusy(true); setSetups([]); setMissing([]); setProg({ done: 0, total: deduped.length });
     try {
-      for (let i = 0; i < items.length; i += BATCH) {
-        const r = await scan({ data: { items: items.slice(i, i + BATCH), styles: [...styles], minRR } });
+      for (let i = 0; i < deduped.length; i += BATCH) {
+        const r = await scan({ data: { items: deduped.slice(i, i + BATCH), styles: [...styles], minRR } });
         setSetups(p => [...p, ...r.setups]); setMissing(p => [...p, ...r.missing]);
-        setProg({ done: Math.min(items.length, i + BATCH), total: items.length });
+        setProg({ done: Math.min(deduped.length, i + BATCH), total: deduped.length });
       }
       toast.success("Scan complete");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Scan failed"); }
@@ -130,13 +136,19 @@ export function HighProbScanner() {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            {([["index", `Indices (${HP_INDICES.length})`], ["fno", `F&O stocks (${HP_FNO.length})`], ["other", "Non-F&O"]] as [Uni, string][]).map(([k, l]) => (
+            {([["index", `Indices (${HP_INDICES.length})`], ["fno", `F&O stocks (${HP_FNO.length})`], ["other", "Non-F&O"], ["nse", `All NSE listed (${NSE_ALL.length})`]] as [Uni, string][]).map(([k, l]) => (
               <Button key={k} size="sm" variant={unis[k] ? "default" : "outline"} className={unis[k] ? "bg-gold text-primary-foreground hover:bg-gold/90" : ""} onClick={() => setUnis(p => ({ ...p, [k]: !p[k] }))}>{l}</Button>
             ))}
             {unis.other && (
               <Select value={String(otherSize)} onValueChange={v => setOtherSize(Number(v))}>
                 <SelectTrigger className="h-8 w-44"><SelectValue /></SelectTrigger>
                 <SelectContent>{[100, 250, HP_OTHER.length].map(n => <SelectItem key={n} value={String(n)}>{n === HP_OTHER.length ? `Max available (${n})` : `Top ${n}`}</SelectItem>)}</SelectContent>
+              </Select>
+            )}
+            {unis.nse && (
+              <Select value={String(nseSize)} onValueChange={v => setNseSize(Number(v))}>
+                <SelectTrigger className="h-8 w-44"><SelectValue /></SelectTrigger>
+                <SelectContent>{[250, 500, 1000, NSE_ALL.length].map(n => <SelectItem key={n} value={String(n)}>{n === NSE_ALL.length ? `All ${n} (very slow)` : `First ${n}`}</SelectItem>)}</SelectContent>
               </Select>
             )}
           </div>
