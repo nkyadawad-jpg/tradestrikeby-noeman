@@ -184,7 +184,7 @@ function Detail({ s }: { s: EwSetup }) {
         entryNote: s.guide, stop: s.stop, t1: s.t1, t2: s.t2, t3: s.t3, risk: Math.abs(s.entry - s.stop), rr1: s.rr,
         rr2: Math.abs(s.entry - s.stop) > 0 ? +(Math.abs(s.t2 - s.entry) / Math.abs(s.entry - s.stop)).toFixed(2) : null,
         current: s.price, trigger: s.trigger,
-        stats: [["Now", s.waveNow], ["Next", s.nextWave], ["RSI", String(s.rsi ?? "—")], ["Fib", s.fib.split(" (")[0]!]],
+        stats: [["Now", s.waveNow], ["Next", s.nextWave], ["RSI", String(s.rsi ?? "—")], ["Fib", s.fib.split(" (")[0] ?? s.fib]],
         invalidates: s.invalidation, candleAt: s.candleAt, filename: `elliott-daily-${s.symbol}`,
         chart: { candles: s.candles, timeframe: "Daily", points: s.points, nextWave: s.nextWave, confidence: s.score },
         elliottDetails: {
