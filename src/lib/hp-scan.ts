@@ -195,6 +195,26 @@ function firstCloseBeyond(c: Candle[], from: number, lvl: number, s: number): nu
   return null;
 }
 
+export function validateWave2Structure(p0: number, p1: number, p2: number, dir: Dir, minImpulse: number) {
+  const s = dir === "bull" ? 1 : -1;
+  const impulse = (p1 - p0) * s;
+  const retracement = impulse > 0 ? ((p1 - p2) * s) / impulse : NaN;
+  return {
+    valid: impulse >= minImpulse && retracement >= 0.382 && retracement <= 0.886 && (p2 - p0) * s > 0,
+    impulse,
+    retracementPct: Number.isFinite(retracement) ? r2(retracement * 100) : null,
+  };
+}
+
+export function findFirstWaveConfirmation(closes: number[], from: number, trigger: number, dir: Dir): number | null {
+  const s = dir === "bull" ? 1 : -1;
+  for (let i = Math.max(1, from); i < closes.length; i++) {
+    const close = closes[i], previous = closes[i - 1];
+    if (close != null && previous != null && (close - trigger) * s > 0 && (previous - trigger) * s <= 0) return i;
+  }
+  return null;
+}
+
 function elliott(c: Candle[]): Raw[] {
   const out: Raw[] = []; if (c.length < 50) return out;
   const a = atr(c);
@@ -208,20 +228,22 @@ function elliott(c: Candle[]): Raw[] {
       for (let k = zz.length - 3; k >= Math.max(0, zz.length - 4); k--) {
         const [p0, p1, p2] = zz.slice(k, k + 3) as [Piv, Piv, Piv];
         if (!p2 || p0.kind !== startK) continue;
-        const w1 = (p1.p - p0.p) * s; if (w1 < a * 2) continue;
-        const ret = ((p1.p - p2.p) * s) / w1;
-        if (ret < 0.382 || ret > 0.886) continue;
-        if ((p2.p - p0.p) * s <= 0) continue; // W2 never beyond W1 origin
+        const validation = validateWave2Structure(p0.p, p1.p, p2.p, dir, a * 2);
+        if (!validation.valid || validation.retracementPct == null) continue;
+        const w1 = validation.impulse;
+        const ret = validation.retracementPct / 100;
         // Nothing after p2 may have violated the W2 low/high
         if (c.slice(p2.i + 1).some(x => ((s > 0 ? x.l : x.h) - p2.p) * s < 0)) continue;
         const fib = Math.abs(ret - 0.618) < 0.08 ? 25 : Math.abs(ret - 0.5) < 0.08 ? 22 : 18;
         const t: [number, number, number] = [p2.p + s * w1, p2.p + s * 1.618 * w1, p2.p + s * 2.618 * w1];
         const wave = `W1 ₹${r2(p0.p)}→₹${r2(p1.p)} · W2 ₹${r2(p2.p)} (${(ret * 100).toFixed(1)}%)`;
         const retracementPct = r2(ret * 100);
+        const p0Time = c[p0.i]?.t, p1Time = c[p1.i]?.t, p2Time = c[p2.i]?.t;
+        if (p0Time == null || p1Time == null || p2Time == null) continue;
         const points: ElliottPoint[] = [
-          { label: "0", price: r2(p0.p), time: c[p0.i]!.t },
-          { label: "1", price: r2(p1.p), time: c[p1.i]!.t },
-          { label: "2", price: r2(p2.p), time: c[p2.i]!.t },
+          { label: "0", price: r2(p0.p), time: p0Time },
+          { label: "1", price: r2(p1.p), time: p1Time },
+          { label: "2", price: r2(p2.p), time: p2Time },
         ];
         const rules = [
           `Wave 1 moved ₹${r2(w1)} from Point 0 to Point 1`,
@@ -263,11 +285,11 @@ function elliott(c: Candle[]): Raw[] {
         const t: [number, number, number] = [p4.p + s * 0.618 * w1, p4.p + s * w1, p4.p + s * 0.618 * Math.abs(p3.p - p0.p)];
         const wave = `W3 ${(w3 / w1).toFixed(2)}× W1 · W4 retrace ${(w4r * 100).toFixed(1)}% of W3`;
         const retracementPct = r2(w4r * 100);
-        const points: ElliottPoint[] = [
-          { label: "0", price: r2(p0.p), time: c[p0.i]!.t }, { label: "1", price: r2(p1.p), time: c[p1.i]!.t },
-          { label: "2", price: r2(p2.p), time: c[p2.i]!.t }, { label: "3", price: r2(p3.p), time: c[p3.i]!.t },
-          { label: "4", price: r2(p4.p), time: c[p4.i]!.t },
-        ];
+        const pointTimes = [p0, p1, p2, p3, p4].map(point => c[point.i]?.t);
+        if (pointTimes.some(time => time == null)) continue;
+        const points: ElliottPoint[] = [p0, p1, p2, p3, p4].map((point, index) => ({
+          label: String(index) as ElliottPoint["label"], price: r2(point.p), time: pointTimes[index] ?? point.i,
+        }));
         const rules = ["Wave 4 did not overlap Wave 1 territory", `Wave 3 = ${(w3 / w1).toFixed(2)}× Wave 1`, `Wave 4 retraced ${retracementPct}% of Wave 3 — inside the accepted 23.6–61.8% zone`, "All five points are confirmed pivots from completed candles"];
         const notes = [...rules];
         const mt = minorTrigger(c, p3.i, p4.i, dir);
