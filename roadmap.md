@@ -6,3 +6,4 @@
 - [x] Validate bullish, bearish, invalid, and confirmation cases.
 - [x] Verify the High-Probability screen and project build.
 - [x] Include Elliott candles, pivots, trigger, projected path, targets, and failure path in the downloadable poster.- [x] Option C: Elliott wave daily time frame scanner (impulse, diagonal, ABC, flats, triangle) with column filters and poster
+- [x] Include Elliott Daily wave points, rules, time/price probabilities, and analyst view in poster download and print.

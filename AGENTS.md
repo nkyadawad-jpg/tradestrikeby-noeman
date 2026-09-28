@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Elliott Wave results and posters use completed-candle pivots with auditable retracement, trigger, targets, and invalidation; future paths are labeled planning scenarios because no technical count can guarantee accuracy.
+- Elliott Daily passes its wave points, rules, projections, and analyst notes into the shared poster so downloads and prints contain the same complete analysis.

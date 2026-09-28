@@ -144,7 +144,7 @@ export function TradePoster({ d }: { d: PosterData }) {
           <Download className="mr-1.5 h-4 w-4" />Download poster
         </Button>
       </div>
-      <div ref={ref} className="space-y-3 rounded-xl border-2 border-gold bg-panel p-5">
+      <div ref={ref} className="trade-poster-print space-y-3 rounded-xl border-2 border-gold bg-panel p-5">
         <div className="flex items-start justify-between">
           <div>
             <div className="text-[10px] uppercase tracking-[0.2em] text-gold">TradeStrike AI · {d.module}</div>
