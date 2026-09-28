@@ -38,7 +38,26 @@ export type PosterData = {
     nextWave: string;
     confidence: number;
   };
+  elliottDetails?: {
+    points: { label: string; price: number; time: number }[];
+    fibonacci: string;
+    rules: { rule: string; pass: boolean }[];
+    timeline: {
+      wave: string;
+      price: number;
+      earliest: number;
+      likely: number;
+      latest: number;
+      prob: number;
+      basis: string;
+    }[];
+    guide: string;
+    reasons: string[];
+    hold: string;
+  };
 };
+
+const posterDay = (time: number) => new Date(time).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" });
 
 function PosterWaveChart({ d }: { d: PosterData }) {
   const chart = d.chart;
@@ -157,6 +176,59 @@ export function TradePoster({ d }: { d: PosterData }) {
           {d.stats.map(([l, v]) => <div key={l}>{l} <b className="font-mono">{v}</b></div>)}
         </div>
         <PosterWaveChart d={d} />
+        {d.elliottDetails && (
+          <div className="space-y-3">
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="rounded-md border border-border bg-background/40 p-3 text-xs">
+                <div className="mb-2 text-[10px] uppercase text-gold">Wave points (completed daily candles)</div>
+                <table className="w-full font-mono">
+                  <tbody>{d.elliottDetails.points.map(point => (
+                    <tr key={`${point.label}-${point.time}`}>
+                      <td className="pr-2 font-bold text-gold">{point.label}</td>
+                      <td>₹{fmt(point.price)}</td>
+                      <td className="text-right text-muted-foreground">{posterDay(point.time)}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+                <div className="mt-2 text-muted-foreground">{d.elliottDetails.fibonacci}</div>
+              </div>
+              <div className="rounded-md border border-border bg-background/40 p-3 text-xs">
+                <div className="mb-2 text-[10px] uppercase text-gold">Elliott rule check</div>
+                <ul className="space-y-1">{d.elliottDetails.rules.map(rule => (
+                  <li key={rule.rule} className="flex gap-1.5">
+                    <span className={rule.pass ? "text-bull" : "text-bear"}>{rule.pass ? "✓" : "✕"}</span>
+                    <span>{rule.rule}</span>
+                  </li>
+                ))}</ul>
+              </div>
+            </div>
+            <div className="rounded-md border border-border bg-background/40 p-3 text-xs">
+              <div className="mb-2 text-[10px] uppercase text-gold">Wave time &amp; price projections (Fibonacci time cycles)</div>
+              <div className="overflow-hidden">
+                <table className="w-full table-fixed">
+                  <thead className="text-[9px] text-muted-foreground"><tr><th className="w-[31%] text-left">Next wave</th><th className="text-left">Price</th><th className="text-left">Earliest</th><th className="text-left">Most likely</th><th className="text-left">Latest</th><th className="text-right">Chance</th></tr></thead>
+                  <tbody className="font-mono">{d.elliottDetails.timeline.map(item => (
+                    <tr key={item.wave} className="border-t border-border/50 align-top">
+                      <td className="py-1.5 pr-2 font-sans font-semibold">{item.wave}<div className="text-[9px] font-normal text-muted-foreground">{item.basis}</div></td>
+                      <td className="py-1.5">₹{fmt(item.price)}</td>
+                      <td className="py-1.5">{posterDay(item.earliest)}</td>
+                      <td className="py-1.5 font-bold text-gold">{posterDay(item.likely)}</td>
+                      <td className="py-1.5">{posterDay(item.latest)}</td>
+                      <td className={`py-1.5 text-right font-bold ${item.prob >= 65 ? "text-bull" : item.prob >= 50 ? "text-gold" : "text-bear"}`}>{item.prob}%</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-[9px] text-muted-foreground">Chance estimates whether price reaches the projected zone. Dates are planning windows based on trading sessions; use confirmation, price levels, and the stop for decisions.</p>
+            </div>
+            <div className="rounded-md border border-border bg-background/40 p-3 text-xs">
+              <div className="mb-1 text-[10px] uppercase text-gold">Analyst view</div>
+              <p className="mb-2 font-semibold">{d.elliottDetails.guide}</p>
+              <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">{d.elliottDetails.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
+              <p className="mt-2"><span className="text-bear">Count is wrong if: </span>{d.invalidates}. Suggested holding: {d.elliottDetails.hold}.</p>
+            </div>
+          </div>
+        )}
         <div className="text-[11px]"><span className="text-bear">Invalidates: </span>{d.invalidates}</div>
         <div className="flex justify-between border-t border-border pt-2 text-[9px] text-muted-foreground">
           <span>Candle {new Date(d.candleAt).toLocaleString("en-IN")}</span><span>Research only — not investment advice</span>
