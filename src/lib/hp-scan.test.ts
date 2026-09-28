@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { findFirstWaveConfirmation, validateWave2Structure } from "./hp-scan";
 
 describe("Elliott Wave 0-1-2 validation", () => {
