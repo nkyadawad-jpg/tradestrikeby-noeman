@@ -184,7 +184,7 @@ function firstCloseBeyond(c: Candle[], from: number, lvl: number, s: number): nu
 
 function elliott(c: Candle[]): Raw[] {
   const out: Raw[] = []; if (c.length < 50) return out;
-  const n = c.length; const px = last(c).c; const a = atr(c);
+  const a = atr(c);
   // Try a couple of swing sizes so both larger and smaller degree counts are found.
   for (const mult of [2.5, 1.8]) {
     const zz = zigzag(c, a * mult);
@@ -284,7 +284,7 @@ export function analyzeSymbol(symbol: string, universe: Universe, style: Style, 
       else if (since >= 2 && base.slice(bi + 1).some(x => Math.abs((s > 0 ? x.l : x.h) - r.level) <= 0.4 * a) && dist >= 0) timing = "RETEST";
       else if (since <= 2) timing = "TRIGGERED";
       else timing = "ACTIVE";
-    } else if (dist < -1.5 * a) continue; // too far from trigger — noise reduction
+    } else if (dist < -(category === "elliott" ? 3 : 1.5) * a) continue; // too far from trigger — noise reduction
     // Plan
     const entry = bi != null ? px : r.level;
     let stop = r.stop;
@@ -341,7 +341,7 @@ export function analyzeSymbol(symbol: string, universe: Universe, style: Style, 
     if (timing === "INVALIDATED") rejectReason = "INVALIDATED — price back through level / stop";
     else if (bi == null) rejectReason = "NOT CONFIRMED — breakout candle has not closed yet";
     else if (timing === "EXTENDED" || progress >= 0.4) rejectReason = `LATE — price already ${Math.round(progress * 100)}% of the way to T1`;
-    else if (since > 3 && timing !== "RETEST") rejectReason = `STALE — confirmed ${since} bars ago`;
+    else if (since > (category === "elliott" ? 5 : 3) && timing !== "RETEST") rejectReason = `STALE — confirmed ${since} bars ago`;
     else if (rr < minRR) rejectReason = `REJECTED — INSUFFICIENT RISK/REWARD (1:${rr})`;
     let quality: Quality;
     if (rejectReason) quality = "REJECTED";
