@@ -5,6 +5,7 @@ import { analyzeInvest, type IiResult } from "./invest-scan";
 import type { Candle } from "./indicators";
 import { FNO_STOCKS } from "./fno-universe";
 import { PA_UNIVERSE_500 } from "./pa-universe";
+import { NSE_ALL } from "./nse-all";
 
 export type { IiResult };
 
@@ -12,12 +13,17 @@ const fno = new Set(FNO_STOCKS);
 /** Investable universe: Nifty 500 constituents plus all F&O stocks (deduplicated). */
 export const II_UNIVERSE: { symbol: string; group: "fno" | "other" }[] = Array.from(new Set([...FNO_STOCKS, ...PA_UNIVERSE_500]))
   .map(s => ({ symbol: s, group: fno.has(s) ? "fno" as const : "other" as const }));
+const core = new Set(II_UNIVERSE.map(x => x.symbol));
+/** Every NSE-listed equity: core universe first, then all remaining listed companies. */
+export const II_ALL: { symbol: string; group: "fno" | "other" | "listed" }[] = [
+  ...II_UNIVERSE, ...Array.from(new Set(NSE_ALL)).filter(s => !core.has(s)).map(s => ({ symbol: s, group: "listed" as const })),
+];
 
 let benchCache: { at: number; c: Candle[] } | null = null;
 
 export const scanInvest = createServerFn({ method: "POST" })
   .inputValidator(i => z.object({
-    items: z.array(z.object({ symbol: z.string().min(1).max(40), group: z.enum(["fno", "other"]) })).min(1).max(10),
+    items: z.array(z.object({ symbol: z.string().min(1).max(40), group: z.enum(["fno", "other", "listed"]) })).min(1).max(10),
     horizon: z.enum(["3m", "6m", "1y", "lt"]),
   }).parse(i))
   .handler(async ({ data }) => {

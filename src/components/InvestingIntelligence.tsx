@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Loader2, Plug, RefreshCw, Star, Square } from "lucide-react";
 import { toast } from "sonner";
 import { fyersStatus } from "@/lib/obo.functions";
-import { scanInvest, II_UNIVERSE, type IiResult } from "@/lib/invest.functions";
+import { scanInvest, II_UNIVERSE, II_ALL, type IiResult } from "@/lib/invest.functions";
 import { HORIZON_LABEL, II_CLASSES, type Horizon, type TfSnap } from "@/lib/invest-scan";
 import { ExportButtons } from "@/components/ExportButtons";
 import { TradePoster } from "@/components/TradePoster";
@@ -23,7 +23,7 @@ export function InvestingIntelligence() {
   const scan = useServerFn(scanInvest);
   const [connected, setConnected] = useState<boolean | null>(null);
   const [horizon, setHorizon] = useState<Horizon>("6m");
-  const [scope, setScope] = useState<"all" | "fno" | "other" | "watch">("all");
+  const [scope, setScope] = useState<"all" | "fno" | "other" | "listed" | "nse" | "watch">("all");
   const [strategy, setStrategy] = useState<string>("all");
   const [minScore, setMinScore] = useState(60);
   const [rsi, setRsi] = useState({ m: "", w: "", d: "" });
@@ -43,7 +43,9 @@ export function InvestingIntelligence() {
 
   const list = useMemo(() => {
     const q = search.trim().toUpperCase();
-    let u = II_UNIVERSE;
+    // Search and watchlist look across every NSE-listed company.
+    let u: typeof II_ALL = scope === "nse" || scope === "listed" || scope === "watch" || q ? II_ALL : II_UNIVERSE;
+    if (scope === "listed") u = u.filter(x => x.group === "listed");
     if (scope === "fno") u = u.filter(x => x.group === "fno");
     if (scope === "other") u = u.filter(x => x.group === "other");
     if (scope === "watch") u = u.filter(x => watch.includes(x.symbol));
@@ -102,17 +104,19 @@ export function InvestingIntelligence() {
                 <SelectItem value="all">All stocks ({II_UNIVERSE.length})</SelectItem>
                 <SelectItem value="fno">F&amp;O stocks</SelectItem>
                 <SelectItem value="other">Nifty 500 non-F&amp;O</SelectItem>
+                <SelectItem value="listed">Other NSE listed ({II_ALL.length - II_UNIVERSE.length})</SelectItem>
+                <SelectItem value="nse">All NSE listed ({II_ALL.length})</SelectItem>
                 <SelectItem value="watch">My watchlist ({watch.length})</SelectItem>
               </SelectContent>
             </Select>
-            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search symbol (optional)" className="h-10 font-mono" />
+            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search any NSE symbol" className="h-10 font-mono" />
             {busy ? (
               <Button variant="outline" className="h-10" onClick={() => { stopRef.current = true; }}><Square className="mr-1.5 h-4 w-4" />Stop after batch</Button>
             ) : (
               <Button onClick={run} disabled={!connected} className="h-10 bg-gold text-primary-foreground hover:bg-gold/90"><RefreshCw className="mr-1.5 h-4 w-4" />Scan {list.length} stocks</Button>
             )}
           </div>
-          <p className="text-[11px] text-muted-foreground">Each stock needs 3 years of daily history (3 Fyers requests), so a full scan takes around 15–20 minutes. Results appear as they arrive.</p>
+          <p className="text-[11px] text-muted-foreground">Each stock needs 3 years of daily history (3 Fyers requests), so the core 520 take ~15–20 minutes and all NSE listed (~2,300) around 1–1.5 hours; use Stop anytime. Results appear as they arrive.</p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-border p-2 text-xs">
             <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Filters (instant)</span>
             <Select value={strategy} onValueChange={setStrategy}>
@@ -147,7 +151,7 @@ export function InvestingIntelligence() {
                       <TableRow key={r.symbol} className="cursor-pointer" onClick={() => setOpen(r)}>
                         <TableCell onClick={e => { e.stopPropagation(); toggleWatch(r.symbol); }}><Star className={`h-4 w-4 ${watch.includes(r.symbol) ? "fill-gold text-gold" : "text-muted-foreground"}`} /></TableCell>
                         <TableCell className="font-mono text-xs">{i + 1}</TableCell>
-                        <TableCell className="font-mono text-xs font-bold">{r.symbol}<div className="text-[10px] font-normal text-muted-foreground">{r.group === "fno" ? "F&O" : "Nifty 500"}</div></TableCell>
+                        <TableCell className="font-mono text-xs font-bold">{r.symbol}<div className="text-[10px] font-normal text-muted-foreground">{r.group === "fno" ? "F&O" : r.group === "other" ? "Nifty 500" : "NSE listed"}</div></TableCell>
                         <TableCell className="font-mono text-xs">₹{fmt(r.price)}<div className={`text-[10px] ${r.changePct >= 0 ? "text-bull" : "text-bear"}`}>{r.changePct}%</div></TableCell>
                         <TableCell className="text-xs">{r.primary}<div className="text-[10px] text-muted-foreground">{r.rsiCategory}</div></TableCell>
                         <TableCell className="font-mono text-xs">{fmt(r.monthly.rsi)}/{fmt(r.weekly.rsi)}/{fmt(r.daily.rsi)}</TableCell>

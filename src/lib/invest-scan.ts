@@ -26,7 +26,7 @@ export const WEIGHTS: Record<Horizon, Record<Component, number>> = {
 export type TfSnap = { rsi: number | null; rsiPrev: number | null; e20: number | null; e50: number | null; trend: "Bullish" | "Neutral" | "Bearish"; hhhl: boolean; close: number };
 
 export type IiResult = {
-  symbol: string; group: "fno" | "other"; horizon: Horizon; price: number; changePct: number; asOf: number;
+  symbol: string; group: "fno" | "other" | "listed"; horizon: Horizon; price: number; changePct: number; asOf: number;
   monthly: TfSnap; weekly: TfSnap; daily: TfSnap;
   ema: { e20: number; e50: number; e100: number | null; e200: number | null };
   rsiCategory: string; classes: IiClass[]; primary: IiClass;
@@ -85,7 +85,7 @@ function snap(c: Candle[]): TfSnap {
   return { rsi: cl.length > 15 ? r2(last(rs)!) : null, rsiPrev: cl.length > 16 ? r2(prev(rs)!) : null, e20: e20 != null ? r2(e20) : null, e50: e50 != null ? r2(e50) : null, trend, hhhl: hhhl(c, c.length > 60 ? 3 : 2), close };
 }
 
-export function analyzeInvest(symbol: string, group: "fno" | "other", horizon: Horizon, dailyAll: Candle[], bench: Candle[] | null, now = Date.now()): IiResult | null {
+export function analyzeInvest(symbol: string, group: "fno" | "other" | "listed", horizon: Horizon, dailyAll: Candle[], bench: Candle[] | null, now = Date.now()): IiResult | null {
   // Drop today's forming daily bar before 15:30 IST.
   const lc = dailyAll[dailyAll.length - 1];
   let d = dailyAll;
