@@ -57,7 +57,10 @@ export function HighProbScanner() {
       ...(unis.other ? HP_OTHER.slice(0, otherSize).map(s => ({ symbol: s, universe: "other" as const })) : []),
       ...(unis.nse ? NSE_ALL.slice(0, nseSize).map(s => ({ symbol: s, universe: "other" as const })) : []),
     ];
-    if (!items.length) { toast.error("Pick at least one universe"); return; }
+    const seen = new Set<string>();
+    const deduped = items.filter(it => (seen.has(it.symbol) ? false : (seen.add(it.symbol), true)));
+    if (!deduped.length) { toast.error("Pick at least one universe"); return; }
+    if (unis.nse && nseSize >= 1000) toast.info("Large NSE scan — this can take well over an hour. Results appear as they arrive; you can stop anytime.");
     const styles = style === "all" ? ["intraday", "swing", "positional"] as const : [style] as const;
     setBusy(true); setSetups([]); setMissing([]); setProg({ done: 0, total: items.length });
     try {
