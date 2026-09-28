@@ -211,6 +211,22 @@ function Report({ r }: { r: IiResult }) {
         risk: +risk.toFixed(2), rr1: rr(t1), rr2: rr(t2), current: r.price, trigger: null,
         stats: [["RSI M", fmt(r.monthly.rsi)], ["RSI W", fmt(r.weekly.rsi)], ["RSI D", fmt(r.daily.rsi)], ["RS 6M", `${r.rs.m6 ?? "—"}%`]],
         invalidates: r.invalidationNote + ` (₹${fmt(r.invalidation)}).`, candleAt: r.asOf, filename: `${r.symbol}-investment-card`,
+        analysisDetails: {
+          summary: `${r.symbol} qualifies as ${r.primary} for a ${HORIZON_LABEL[r.horizon].toLowerCase()} horizon with a score of ${r.score}/100 (${r.grade}). Classes: ${r.classes.join(", ")}.`,
+          snapshots: ([['Monthly', r.monthly], ['Weekly', r.weekly], ['Daily', r.daily]] as [string, TfSnap][]).map(([label, t]) => ({
+            label,
+            lines: [`RSI ${fmt(t.rsi)} (prev ${fmt(t.rsiPrev)})`, `20 EMA ${fmt(t.e20)} · 50 EMA ${fmt(t.e50)}`, `Trend ${t.trend}`, `HH/HL ${t.hhhl ? "yes" : "no"}`],
+          })),
+          metrics: [["Daily EMA 20", fmt(r.ema.e20)], ["Daily EMA 50", fmt(r.ema.e50)], ["Daily EMA 100", fmt(r.ema.e100)], ["Daily EMA 200", fmt(r.ema.e200)], ["52W high", fmt(r.high52)], ["52W low", fmt(r.low52)], ["ATR", `${r.atrPct}%`], ["Max DD 1Y", `${r.maxDd1y}%`]],
+          spark: { values: r.closes, label: "Daily close · last 1 year", level: r.invalidation, levelLabel: "INVALIDATION" },
+          sections: [
+            { title: "Why this stock qualifies", items: r.why },
+            { title: "Upside reference levels", tone: "bull", items: r.targets.length ? r.targets.map(t => `${t.label}: ₹${fmt(t.value)}`) : ["At fresh highs — no overhead reference."] },
+            { title: "Risks / invalidation", tone: "bear", items: [`${r.invalidationNote}: ₹${fmt(r.invalidation)}`, ...r.risks] },
+          ],
+          breakdown: r.breakdown.map(b => ({ label: b.k, points: `${b.pts}/${b.max}`, note: b.note })),
+          note: "Research tool, not investment advice. No returns are guaranteed.",
+        },
       }} />
       <div className="space-y-3 text-xs">
         <div className="rounded-md border border-border p-2">

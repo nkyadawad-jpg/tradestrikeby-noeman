@@ -9,3 +9,4 @@
 - [x] Include Elliott Daily wave points, rules, time/price probabilities, and analyst view in poster download and print.
 - [x] Fit Elliott Daily printing onto one white A4 landscape page.
 - [x] Add selectable white/dark poster themes for saved images and complete one-page printing.
+- [x] Include complete Investing Intelligence and Momentum Hunter analysis in poster downloads and one-page printing.
