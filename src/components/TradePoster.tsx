@@ -1,6 +1,6 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Download } from "lucide-react";
+import { Download, Moon, Printer, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { downloadJpeg, stamp } from "@/lib/exporters";
 import type { Candle } from "@/lib/indicators";
@@ -128,6 +128,7 @@ function PosterWaveChart({ d }: { d: PosterData }) {
 
 export function TradePoster({ d }: { d: PosterData }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const bull = d.direction === "bull";
   const cell = (l: string, v: string, c = "") => (
     <div className="rounded-md border border-border bg-background/40 p-2">
@@ -136,15 +137,38 @@ export function TradePoster({ d }: { d: PosterData }) {
     </div>
   );
   const targets = [d.t1, d.t2, d.t3].filter((t): t is number => t != null);
+  const printPoster = () => {
+    const poster = ref.current;
+    if (!poster) return;
+    const printableWidth = 1070;
+    const printableHeight = 740;
+    const scale = Math.min(1, printableWidth / poster.scrollWidth, printableHeight / poster.scrollHeight);
+    poster.style.setProperty("--poster-print-scale", String(scale));
+    poster.style.setProperty("--poster-print-width", `${100 / scale}%`);
+    window.print();
+  };
   return (
     <div className="space-y-2 border-t border-border pt-3">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <div className="text-[11px] uppercase text-gold">Trade plan poster</div>
-        <Button size="sm" variant="outline" onClick={() => downloadJpeg(ref.current, `${d.filename}-${stamp()}`).then(() => toast.success("Poster downloaded")).catch(e => toast.error(String(e)))}>
-          <Download className="mr-1.5 h-4 w-4" />Download poster
-        </Button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex rounded-md border border-border bg-background p-0.5" aria-label="Poster theme">
+            <Button size="sm" variant={theme === "light" ? "secondary" : "ghost"} className="h-7 px-2" onClick={() => setTheme("light")} aria-pressed={theme === "light"}>
+              <Sun className="h-3.5 w-3.5" />White
+            </Button>
+            <Button size="sm" variant={theme === "dark" ? "secondary" : "ghost"} className="h-7 px-2" onClick={() => setTheme("dark")} aria-pressed={theme === "dark"}>
+              <Moon className="h-3.5 w-3.5" />Dark
+            </Button>
+          </div>
+          <Button size="sm" variant="outline" onClick={printPoster}>
+            <Printer className="mr-1.5 h-4 w-4" />Print
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => downloadJpeg(ref.current, `${d.filename}-${theme}-${stamp()}`).then(() => toast.success(`${theme === "light" ? "White" : "Dark"} poster downloaded`)).catch(e => toast.error(String(e)))}>
+            <Download className="mr-1.5 h-4 w-4" />Download poster
+          </Button>
+        </div>
       </div>
-      <div ref={ref} className="trade-poster-print space-y-3 rounded-xl border-2 border-gold bg-panel p-5">
+      <div ref={ref} data-poster-theme={theme} className={`trade-poster-print poster-theme-${theme} space-y-3 rounded-xl border-2 border-gold bg-panel p-5`}>
         <div className="flex items-start justify-between">
           <div>
             <div className="text-[10px] uppercase tracking-[0.2em] text-gold">TradeStrike AI · {d.module}</div>

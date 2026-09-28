@@ -88,6 +88,24 @@
 @utility bg-warn { background-color: var(--color-warn); }
 @utility bg-panel { background-color: var(--color-panel); }
 
+.poster-theme-light {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.16 0.005 250);
+  --panel: oklch(1 0 0);
+  --card: oklch(0.98 0.002 250);
+  --card-foreground: oklch(0.16 0.005 250);
+  --muted: oklch(0.94 0.005 250);
+  --muted-foreground: oklch(0.4 0.01 250);
+  --border: oklch(0.72 0.01 250);
+  color: var(--foreground);
+  color-scheme: light;
+}
+
+.poster-theme-dark {
+  color: var(--foreground);
+  color-scheme: dark;
+}
+
 @media print {
   @page { size: A4 landscape; margin: 6mm; }
   html, body {
@@ -100,29 +118,22 @@
   body * { visibility: hidden !important; }
   .trade-poster-print, .trade-poster-print * { visibility: visible !important; }
   .trade-poster-print {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.16 0.005 250);
-    --panel: oklch(1 0 0);
-    --card: oklch(0.98 0.002 250);
-    --card-foreground: oklch(0.16 0.005 250);
-    --muted: oklch(0.94 0.005 250);
-    --muted-foreground: oklch(0.4 0.01 250);
-    --border: oklch(0.72 0.01 250);
     position: fixed !important;
     inset: 0 auto auto 0 !important;
     box-sizing: border-box !important;
-    width: 142.857% !important;
+    width: var(--poster-print-width, 200%) !important;
     max-width: none !important;
     margin: 0 !important;
     padding: 4mm !important;
     overflow: hidden !important;
     break-inside: avoid-page !important;
     page-break-inside: avoid !important;
-    background: white !important;
+    background: var(--panel) !important;
     color: var(--foreground) !important;
-    zoom: 0.7;
+    zoom: var(--poster-print-scale, 0.5);
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
+  .trade-poster-print.poster-theme-light { background: white !important; }
   .trade-poster-print svg { max-height: 67mm !important; }
 }
