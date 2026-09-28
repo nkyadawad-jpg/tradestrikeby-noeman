@@ -367,6 +367,17 @@ function HpPoster({ s }: { s: HpSetup }) {
       risk, rr1: rr(s.t1), rr2: rr(s.t2), current: s.price, trigger: s.entry,
       stats: s.elliott ? [["Point 0", fmt(s.elliott.points.find(p => p.label === "0")?.price)], ["Point 1", fmt(s.elliott.points.find(p => p.label === "1")?.price)], ["Point 2", fmt(s.elliott.points.find(p => p.label === "2")?.price)], ["W2 retrace", `${s.elliott.retracementPct}%`]] : [["RSI D", fmt(s.rsi.d)], ["RSI W", fmt(s.rsi.w)], ["Vol ×", s.relVol == null ? "N/A" : String(s.relVol)], ["R:R", `1:${s.rr}`]],
       invalidates: s.invalidation, candleAt: Date.now(), filename: `${s.symbol}-hp-plan`,
+      chart: s.elliott ? {
+        candles: (() => {
+          const firstPoint = Math.min(...s.elliott.points.map(point => point.time));
+          const firstIndex = s.chart.findIndex(candle => candle.t >= firstPoint);
+          return s.chart.slice(Math.max(0, firstIndex < 0 ? s.chart.length - 52 : firstIndex - 4));
+        })(),
+        timeframe: s.chartTf,
+        points: s.elliott.points,
+        nextWave: s.elliott.sequence === "wave3" ? "Wave 3" : "Wave 5",
+        confidence: s.score,
+      } : undefined,
     }} />
   );
 }

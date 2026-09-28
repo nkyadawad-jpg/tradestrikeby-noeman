@@ -5,3 +5,4 @@
 - [x] Annotate the chart and downloadable/exported result.
 - [x] Validate bullish, bearish, invalid, and confirmation cases.
 - [x] Verify the High-Probability screen and project build.
+- [x] Include Elliott candles, pivots, trigger, projected path, targets, and failure path in the downloadable poster.
