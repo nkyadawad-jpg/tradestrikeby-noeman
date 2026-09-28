@@ -10,7 +10,7 @@ export type EwFamily = "Impulse" | "Ending diagonal" | "Correction" | "Triangle"
 export type EwStatus = "WAITING" | "CONFIRMED" | "ACTIVE" | "EXTENDED";
 export type EwPoint = { label: string; price: number; time: number };
 export type EwRule = { rule: string; pass: boolean };
-export type EwTime = { wave: string; price: number; earliest: number; likely: number; latest: number; basis: string };
+export type EwTime = { wave: string; price: number; earliest: number; likely: number; latest: number; basis: string; prob: number };
 
 /** Add n trading sessions (Mon–Fri) to a timestamp. */
 export function addSessions(t: number, n: number) {
