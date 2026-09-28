@@ -390,7 +390,7 @@ export function analyzeElliottDaily(symbol: string, universe: EwSetup["universe"
         t1: r2(r.targets[0]), t2: r2(r.targets[1]), t3: r2(r.targets[2]), rr, status, confirmedAt: conf == null ? null : c[conf]!.t,
         price: r2(price), rsi, ema50, ema200, score: Math.min(100, score), reasons, guide: r.guide, invalidation: r.invalidation,
         hold: r.family === "Triangle" || r.nextWave === "Wave 5" ? "10–20 sessions" : "15–30 sessions (positional)",
-        candleAt: c[c.length - 1]!.t, candles: c.slice(Math.max(0, first - 8)).slice(-160), timeline: timeline(r, c),
+        candleAt: c[c.length - 1]!.t, candles: c.slice(Math.max(0, first - 8)).slice(-160), timeline: timeline(r, c, { passRatio, fibScore: r.fibScore }),
       };
       const key = `${r.pattern}|${r.dir}`;
       const prev = best.get(key);
