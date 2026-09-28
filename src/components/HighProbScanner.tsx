@@ -12,6 +12,7 @@ import { fyersStatus } from "@/lib/obo.functions";
 import { scanHighProb, HP_INDICES, HP_FNO, HP_OTHER, type HpSetup } from "@/lib/hp.functions";
 import { ExportButtons } from "@/components/ExportButtons";
 import { TradePoster } from "@/components/TradePoster";
+import { ElliottDailyScanner } from "@/components/ElliottDailyScanner";
 
 type StyleSel = "intraday" | "swing" | "positional" | "all";
 type Uni = "index" | "fno" | "other";
@@ -30,7 +31,7 @@ export function HighProbScanner() {
   const [unis, setUnis] = useState<Record<Uni, boolean>>({ index: true, fno: true, other: false });
   const [otherSize, setOtherSize] = useState(250);
   const [style, setStyle] = useState<StyleSel>("swing");
-  const [cat, setCat] = useState<"all" | "pattern" | "elliott">("all");
+  const [cat, setCat] = useState<"all" | "pattern" | "elliott" | "ewd">("all");
   const [dir, setDir] = useState<"both" | "bull" | "bear">("both");
   const [minRR, setMinRR] = useState(2);
   const [showRejected, setShowRejected] = useState(false);
@@ -101,6 +102,18 @@ export function HighProbScanner() {
     Quality: s.quality, Timing: s.timing, Score: s.score, Invalidation: s.invalidation,
   }));
 
+  if (cat === "ewd") return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2 text-xs"><span className="text-muted-foreground">Module:</span>
+        <Select value={cat} onValueChange={v => setCat(v as typeof cat)}>
+          <SelectTrigger className="h-9 w-72"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="all">Patterns + Elliott</SelectItem><SelectItem value="pattern">A — Chart patterns</SelectItem><SelectItem value="elliott">B — Elliott waves</SelectItem><SelectItem value="ewd">C — Elliott wave daily time frame</SelectItem></SelectContent>
+        </Select>
+      </div>
+      <ElliottDailyScanner />
+    </div>
+  );
+
   return (
     <div className="space-y-4">
       <Card className="bg-panel border-border">
@@ -139,7 +152,7 @@ export function HighProbScanner() {
             </Select>
             <Select value={cat} onValueChange={v => setCat(v as typeof cat)}>
               <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="all">Patterns + Elliott</SelectItem><SelectItem value="pattern">A — Chart patterns</SelectItem><SelectItem value="elliott">B — Elliott waves</SelectItem></SelectContent>
+              <SelectContent><SelectItem value="all">Patterns + Elliott</SelectItem><SelectItem value="pattern">A — Chart patterns</SelectItem><SelectItem value="elliott">B — Elliott waves</SelectItem><SelectItem value="ewd">C — Elliott wave daily time frame</SelectItem></SelectContent>
             </Select>
             <Select value={dir} onValueChange={v => setDir(v as typeof dir)}>
               <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
