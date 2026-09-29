@@ -23,7 +23,7 @@ const rowOf = (s: EmaSignal) => ({
   Symbol: s.symbol, Timeframe: s.timeframe, Direction: s.direction, Verdict: s.verdict, Score: s.score, Setup: s.setup,
   Price: s.price, Entry: s.entry, Stop: s.stop, "Target 1 (2R)": s.t1, "Target 2 (3R)": s.t2, RSI: s.rsi, "Volume x": s.volRatio,
   "HTF aligned": s.htfAligned ? "Yes" : "No", "EMA 5": s.e5, "EMA 13": s.e13, "EMA 26": s.e26, "EMA 20": s.e20, "EMA 50": s.e50, "EMA 200": s.e200,
-  Reasons: s.reasons.join("; "), "Candle time": new Date(s.asOf).toLocaleString("en-IN"),
+  "Weekly/Daily confluence": s.mtf ? [s.mtf.htfTest, s.mtf.ltfTest, s.mtf.ltfMomentum ? "Daily 5/13/26" : ""].filter(Boolean).join(" · ") : "", Reasons: s.reasons.join("; "), "Candle time": new Date(s.asOf).toLocaleString("en-IN"),
 });
 
 export function EmaConfluence() {
@@ -31,10 +31,11 @@ export function EmaConfluence() {
   const scan = useServerFn(scanEma);
   const [connected, setConnected] = useState(false);
   const [unis, setUnis] = useState<Record<Uni, boolean>>({ index: true, fno: true, other: false });
-  const [tf, setTf] = useState<"D" | "60">("D");
+  const [tf, setTf] = useState<"D" | "60" | "W">("D");
   const [dir, setDir] = useState<"both" | "LONG" | "SHORT">("both");
   const [minScore, setMinScore] = useState(55);
   const [q, setQ] = useState("");
+  const [combo, setCombo] = useState(false);
   const [busy, setBusy] = useState(false);
   const [prog, setProg] = useState({ done: 0, total: 0 });
   const [sigs, setSigs] = useState<EmaSignal[]>([]);
@@ -64,8 +65,8 @@ export function EmaConfluence() {
   }
 
   const shown = useMemo(() => sigs
-    .filter(s => s.score >= minScore && (dir === "both" || s.direction === dir) && (!q || s.symbol.includes(q.toUpperCase())))
-    .sort((a, b) => b.score - a.score), [sigs, minScore, dir, q]);
+    .filter(s => s.score >= minScore && (dir === "both" || s.direction === dir) && (!q || s.symbol.includes(q.toUpperCase())) && (!combo || !!s.mtf))
+    .sort((a, b) => b.score - a.score), [sigs, minScore, dir, q, combo]);
 
   const vColor = (v: string) => v === "STRONG" ? "bg-bull/15 text-bull border-bull/30" : v === "GOOD" ? "bg-gold/15 text-gold border-gold/30" : "bg-muted text-muted-foreground";
 
@@ -86,9 +87,9 @@ export function EmaConfluence() {
           {([["index", `Indices (${HP_INDICES.length})`], ["fno", `F&O (${HP_FNO.length})`], ["other", `Non-F&O (${HP_OTHER.length})`]] as const).map(([k, l]) => (
             <Button key={k} size="sm" variant={unis[k] ? "default" : "outline"} onClick={() => setUnis(u => ({ ...u, [k]: !u[k] }))}>{l}</Button>
           ))}
-          <Select value={tf} onValueChange={v => setTf(v as "D" | "60")}>
-            <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="D">Daily (swing)</SelectItem><SelectItem value="60">1-Hour (short term)</SelectItem></SelectContent>
+          <Select value={tf} onValueChange={v => setTf(v as "D" | "60" | "W")}>
+            <SelectTrigger className="h-8 w-44"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="W">Weekly (positional)</SelectItem><SelectItem value="D">Daily (swing)</SelectItem><SelectItem value="60">1-Hour (short term)</SelectItem></SelectContent>
           </Select>
           {busy
             ? <Button size="sm" variant="destructive" onClick={() => { stop.current = true; }}>Stop ({prog.done}/{prog.total})</Button>
@@ -105,6 +106,7 @@ export function EmaConfluence() {
             <SelectTrigger className="h-8 w-36"><SelectValue /></SelectTrigger>
             <SelectContent>{[40, 55, 60, 75].map(n => <SelectItem key={n} value={String(n)}>Score ≥ {n}</SelectItem>)}</SelectContent>
           </Select>
+          {tf === "W" && <Button size="sm" variant={combo ? "default" : "outline"} onClick={() => setCombo(c => !c)} title="Weekly 50/200 EMA testing or completed + Daily 20 EMA test or Daily 5/13/26 confluence">Weekly + Daily EMA confluence only</Button>}
           <Input className="h-8 w-40" placeholder="Search symbol" value={q} onChange={e => setQ(e.target.value)} />
           <span className="text-xs text-muted-foreground">{shown.length} setups</span>
           <div className="ml-auto"><ExportButtons targetRef={tableRef} rows={() => shown.map(rowOf)} filename="ema-confluence" sheet="EMA Confluence" /></div>
@@ -122,7 +124,7 @@ export function EmaConfluence() {
                   <td className={`px-2 font-semibold ${s.direction === "LONG" ? "text-bull" : "text-bear"}`}>{s.direction}</td>
                   <td className="px-2"><Badge variant="outline" className={vColor(s.verdict)}>{s.verdict}</Badge></td>
                   <td className="px-2 font-mono">{s.score}</td>
-                  <td className="px-2">{s.setup}</td>
+                  <td className="px-2">{s.setup}{s.mtf && <div className="text-[10px] text-gold">{[s.mtf.htfTest, s.mtf.ltfTest, s.mtf.ltfMomentum ? "Daily 5/13/26" : ""].filter(Boolean).join(" · ")}</div>}</td>
                   <td className="px-2 font-mono">{fmt(s.price)}</td>
                   <td className="px-2 font-mono">{fmt(s.entry)}</td>
                   <td className="px-2 font-mono text-bear">{fmt(s.stop)}</td>
