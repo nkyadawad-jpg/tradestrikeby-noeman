@@ -77,7 +77,12 @@ export function EmaConfluence() {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          {!connected && <Button asChild variant="outline" size="sm"><a href="/api/public/fyers-login"><Plug className="mr-1.5 h-4 w-4" />Connect Fyers</a></Button>}
+          <Button asChild variant={connected ? "outline" : "default"} size="sm">
+            <a href="/api/public/fyers-login"><Plug className="mr-1.5 h-4 w-4" />{connected ? "Fyers connected — reconnect" : "Connect Fyers"}</a>
+          </Button>
+          <Badge variant="outline" className={connected ? "border-bull/30 bg-bull/15 text-bull" : "border-bear/30 bg-bear/15 text-bear"}>
+            {connected ? "Fyers live" : "Fyers not connected"}
+          </Badge>
           {([["index", `Indices (${HP_INDICES.length})`], ["fno", `F&O (${HP_FNO.length})`], ["other", `Non-F&O (${HP_OTHER.length})`]] as const).map(([k, l]) => (
             <Button key={k} size="sm" variant={unis[k] ? "default" : "outline"} onClick={() => setUnis(u => ({ ...u, [k]: !u[k] }))}>{l}</Button>
           ))}
