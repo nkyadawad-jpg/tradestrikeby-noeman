@@ -29,6 +29,9 @@ export const scanEma = createServerFn({ method: "POST" })
     if (!token) throw new Error("Fyers not connected — click Connect Fyers and log in (daily).");
     const now = Date.now();
     const signals: EmaSignal[] = []; const missing: { symbol: string; reason: string }[] = [];
+    const fyOf = (it: { symbol: string; universe: string }) => it.universe === "index" ? (HP_INDICES.find(x => x.label === it.symbol)?.fy ?? it.symbol) : `NSE:${it.symbol}-EQ`;
+    let quotes: Record<string, { lp: number; chp: number }> = {};
+    try { quotes = await f.fetchQuotes(token, data.items.map(fyOf)); } catch { /* fall back to candle close */ }
     for (const it of data.items) {
       const fy = it.universe === "index" ? (HP_INDICES.find(x => x.label === it.symbol)?.fy ?? it.symbol) : `NSE:${it.symbol}-EQ`;
       try {
@@ -58,6 +61,10 @@ export const scanEma = createServerFn({ method: "POST" })
         if (/token|auth|-16|-15|-8/i.test(msg)) throw new Error("Fyers session expired — reconnect Fyers.");
         missing.push({ symbol: it.symbol, reason: msg.slice(0, 120) });
       }
+    }
+    for (const s of signals) {
+      const it = data.items.find(x => x.symbol === s.symbol); const q = it ? quotes[fyOf(it)] : undefined;
+      if (q && q.lp > 0) { s.ltp = +q.lp.toFixed(2); s.ltpChg = +q.chp.toFixed(2); s.price = s.ltp; }
     }
     return { signals, missing, at: now };
   });

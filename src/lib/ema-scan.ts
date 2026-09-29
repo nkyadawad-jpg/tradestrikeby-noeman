@@ -8,6 +8,7 @@ export type EmaSignal = {
   rsi: number; volRatio: number; htfAligned: boolean;
   e5: number; e13: number; e26: number; e20: number; e50: number; e200: number;
   checks: { label: string; ok: boolean }[]; reasons: string[]; asOf: number;
+  ltp?: number | null; ltpChg?: number | null;
   mtf?: { category: string; htfTest: string; ltfTest: string; ltfMomentum: boolean } | null;
 };
 
