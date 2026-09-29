@@ -125,3 +125,13 @@ export async function fetchDailyLong(token: string, symbol: string, totalDays = 
   const seen = new Set<number>();
   return out.filter(c => (seen.has(c.t) ? false : (seen.add(c.t), true))).sort((a, b) => a.t - b.t);
 }
+
+/** Live last-traded prices from Fyers quotes (up to 50 symbols per call). */
+export async function fetchQuotes(token: string, symbols: string[]): Promise<Record<string, { lp: number; chp: number }>> {
+  const out: Record<string, { lp: number; chp: number }> = {};
+  for (let i = 0; i < symbols.length; i += 50) {
+    const j = await fyersGet(token, "/data/quotes", { symbols: symbols.slice(i, i + 50).join(",") });
+    for (const d of j.d ?? []) if (d?.v?.lp != null) out[d.n] = { lp: Number(d.v.lp), chp: Number(d.v.chp ?? 0) };
+  }
+  return out;
+}

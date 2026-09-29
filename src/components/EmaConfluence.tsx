@@ -21,7 +21,7 @@ const fmt = (x: number) => x.toLocaleString("en-IN", { maximumFractionDigits: 2 
 
 const rowOf = (s: EmaSignal) => ({
   Symbol: s.symbol, Timeframe: s.timeframe, Direction: s.direction, Verdict: s.verdict, Score: s.score, Setup: s.setup,
-  Price: s.price, Entry: s.entry, Stop: s.stop, "Target 1 (2R)": s.t1, "Target 2 (3R)": s.t2, RSI: s.rsi, "Volume x": s.volRatio,
+  "Live price": s.ltp ?? "", "Signal close": s.entry, Price: s.price, Entry: s.entry, Stop: s.stop, "Target 1 (2R)": s.t1, "Target 2 (3R)": s.t2, RSI: s.rsi, "Volume x": s.volRatio,
   "HTF aligned": s.htfAligned ? "Yes" : "No", "EMA 5": s.e5, "EMA 13": s.e13, "EMA 26": s.e26, "EMA 20": s.e20, "EMA 50": s.e50, "EMA 200": s.e200,
   "Weekly/Daily confluence": s.mtf ? [s.mtf.htfTest, s.mtf.ltfTest, s.mtf.ltfMomentum ? "Daily 5/13/26" : ""].filter(Boolean).join(" · ") : "", Reasons: s.reasons.join("; "), "Candle time": new Date(s.asOf).toLocaleString("en-IN"),
 });
@@ -125,7 +125,7 @@ export function EmaConfluence() {
                   <td className="px-2"><Badge variant="outline" className={vColor(s.verdict)}>{s.verdict}</Badge></td>
                   <td className="px-2 font-mono">{s.score}</td>
                   <td className="px-2">{s.setup}{s.mtf && <div className="text-[10px] text-gold">{[s.mtf.htfTest, s.mtf.ltfTest, s.mtf.ltfMomentum ? "Daily 5/13/26" : ""].filter(Boolean).join(" · ")}</div>}</td>
-                  <td className="px-2 font-mono">{fmt(s.price)}</td>
+                  <td className="px-2 font-mono">{fmt(s.price)}{s.ltp != null && <span className={`ml-1 text-[10px] ${(s.ltpChg ?? 0) >= 0 ? "text-bull" : "text-bear"}`}>LIVE {(s.ltpChg ?? 0) >= 0 ? "+" : ""}{s.ltpChg}%</span>}</td>
                   <td className="px-2 font-mono">{fmt(s.entry)}</td>
                   <td className="px-2 font-mono text-bear">{fmt(s.stop)}</td>
                   <td className="px-2 font-mono text-bull">{fmt(s.t1)}</td>
