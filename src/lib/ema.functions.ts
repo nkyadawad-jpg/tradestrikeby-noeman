@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { analyzeEma, type EmaSignal } from "./ema-scan";
+import { analyzeEma, weeklyCombo, type EmaSignal } from "./ema-scan";
 import { resample, type Candle } from "./indicators";
 import { HP_INDICES } from "./hp.functions";
 
@@ -20,7 +20,7 @@ function dropForming(c: Candle[], r: string, now: number) {
 export const scanEma = createServerFn({ method: "POST" })
   .inputValidator(i => z.object({
     items: z.array(z.object({ symbol: z.string().min(1).max(40), universe: z.enum(["index", "fno", "other"]) })).min(1).max(12),
-    tf: z.enum(["60", "D"]),
+    tf: z.enum(["60", "D", "W"]),
     minScore: z.number().min(0).max(100),
   }).parse(i))
   .handler(async ({ data }) => {
@@ -33,6 +33,17 @@ export const scanEma = createServerFn({ method: "POST" })
       const fy = it.universe === "index" ? (HP_INDICES.find(x => x.label === it.symbol)?.fy ?? it.symbol) : `NSE:${it.symbol}-EQ`;
       try {
         let base: Candle[], htf: Candle[];
+        if (data.tf === "W") {
+          const daily = dropForming(await f.fetchDailyLong(token, fy, 1560), "D", now);
+          const wk = resample(daily, "weekly").slice(0, -1);
+          if (wk.length < 210) { missing.push({ symbol: it.symbol, reason: "Not enough weekly history for 200 EMA (~4 years)" }); continue; }
+          const sigs = analyzeEma(it.symbol, "Weekly", wk, resample(daily, "monthly").slice(0, -1), data.minScore);
+          for (const s of sigs) {
+            s.mtf = weeklyCombo(s, wk, daily);
+            if (s.mtf) { s.setup = s.mtf.category; s.reasons.push(s.mtf.htfTest, ...(s.mtf.ltfTest ? [s.mtf.ltfTest] : []), ...(s.mtf.ltfMomentum ? ["Daily 5/13/26 confluence"] : [])); }
+          }
+          signals.push(...sigs); continue;
+        }
         if (data.tf === "D") {
           base = dropForming(await f.fetchDailyLong(token, fy, 720), "D", now);
           htf = resample(base, "weekly").slice(0, -1);

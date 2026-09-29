@@ -8,6 +8,7 @@ export type EmaSignal = {
   rsi: number; volRatio: number; htfAligned: boolean;
   e5: number; e13: number; e26: number; e20: number; e50: number; e200: number;
   checks: { label: string; ok: boolean }[]; reasons: string[]; asOf: number;
+  mtf?: { category: string; htfTest: string; ltfTest: string; ltfMomentum: boolean } | null;
 };
 
 const r2 = (x: number) => +x.toFixed(2);
@@ -105,4 +106,32 @@ export function analyzeEma(symbol: string, tfLabel: string, c: Candle[], htf: Ca
     });
   }
   return out;
+}
+
+export type EmaMtf = { category: string; htfTest: string; ltfTest: string; ltfMomentum: boolean };
+
+/** Weekly positional sub-category: weekly 50/200 EMA test (testing/completed) + daily 20 EMA test or daily 5/13/26 confluence. */
+export function weeklyCombo(sig: EmaSignal, weekly: Candle[], daily: Candle[]): EmaMtf | null {
+  const bull = sig.direction === "LONG", gt = (a: number, b: number) => (bull ? a > b : a < b);
+  const test = (c: Candle[], p: number, look: number) => {
+    const cl = c.map(x => x.c), s = ema(cl, p), n = cl.length - 1;
+    if (n < p + 5) return "";
+    let touched = false;
+    for (let i = n - look + 1; i <= n; i++) if (bull ? c[i]!.l <= s[i]! * 1.01 : c[i]!.h >= s[i]! * 0.99) touched = true;
+    if (!touched) return "";
+    const dist = Math.abs(cl[n]! - s[n]!) / s[n]!;
+    if (!gt(cl[n]!, s[n]!)) return dist < 0.01 ? "testing" : "";
+    return dist <= 0.015 ? "testing" : "completed";
+  };
+  let htfTest = "";
+  for (const p of [200, 50]) { const r = test(weekly, p, 3); if (r) { htfTest = `Weekly ${p} EMA ${r}`; break; } }
+  if (!htfTest) return null;
+  const d20 = test(daily, 20, 5);
+  const dl = daily.map(x => x.c), n = dl.length - 1;
+  const a = ema(dl, 5)[n]!, b = ema(dl, 13)[n]!, c = ema(dl, 26)[n]!;
+  const ltfMomentum = gt(a, b) && gt(b, c);
+  if (!d20 && !ltfMomentum) return null;
+  const ltfTest = d20 ? `Daily 20 EMA ${d20}` : "";
+  const category = d20 && ltfMomentum ? "Weekly EMA test + Daily 20 EMA + 5/13/26" : d20 ? "Weekly EMA test + Daily 20 EMA" : "Weekly EMA test + Daily 5/13/26";
+  return { category, htfTest, ltfTest, ltfMomentum };
 }
