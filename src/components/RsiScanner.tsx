@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useServerFn } from "@tanstack/react-start";
 import { scanRsiSetups, type RsiHit } from "@/lib/rsi.functions";
 import { FNO_STOCKS } from "@/lib/fno-universe";
+import { PA_UNIVERSE_500 } from "@/lib/pa-universe";
+import { NSE_ALL } from "@/lib/nse-all";
 import { fyersStatus } from "@/lib/obo.functions";
 import { DEFAULT_RSI_CONFIG, type RsiConfig, type RsiZone } from "@/lib/rsi-setups";
 import { toast } from "sonner";
@@ -53,6 +55,12 @@ function buildCfg(z: ZoneSettings, minScore: number): RsiConfig {
 }
 
 const BATCH = 12;
+const FNO_SET = new Set<string>(FNO_STOCKS);
+/** F&O first, then Nifty 500, then other NSE-listed names — 1,000 total. */
+const RSI_UNIVERSE: string[] = Array.from(new Set([...FNO_STOCKS, ...PA_UNIVERSE_500, ...NSE_ALL]))
+  .filter(s => !s.startsWith("NIFTY") && s !== "SENSEX" && s !== "BANKNIFTY" && s !== "FINNIFTY" && s !== "MIDCPNIFTY")
+  .slice(0, 1000);
+const isFno = (s: string) => FNO_SET.has(s);
 
 export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void }) {
   const scan = useServerFn(scanRsiSetups);
@@ -68,6 +76,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
   const [query, setQuery] = useState("");
   const [zones, setZones] = useState<ZoneSettings>(DEFAULT_ZONES);
   const [openHit, setOpenHit] = useState<RsiHit | null>(null);
+  const [size, setSize] = useState(250);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { status().then(r => setConnected(r.connected)).catch(() => {}); }, [status]);
@@ -98,7 +107,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
     setBusy(true); stopRef.current = false; setProgress(0);
     const all: RsiHit[] = []; let scanned = 0, failed = 0;
     const cfg = buildCfg(zones, minScore);
-    const list = Array.from(new Set(FNO_STOCKS));
+    const list = RSI_UNIVERSE.slice(0, size);
     try {
       for (let i = 0; i < list.length && !stopRef.current; i += BATCH) {
         const res = await scan({ data: { bias, config: cfg, symbols: list.slice(i, i + BATCH) } });
@@ -132,7 +141,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
               <CardTitle className="text-sm uppercase tracking-wide text-gold">RSI Positional Setups</CardTitle>
               <p className="mt-1 text-xs text-muted-foreground">
                 Weekly + Daily RSI (14). Bullish = strong stock pulling back to weekly RSI support with daily RSI bouncing from support.
-                Bearish = weak stock bouncing into weekly RSI resistance with daily RSI rejection. Live Fyers data, F&amp;O stocks only.
+                Bearish = weak stock bouncing into weekly RSI resistance with daily RSI rejection. Live Fyers data, F&amp;O and non-F&amp;O stocks (F&amp;O scanned first).
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -145,7 +154,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input placeholder="Search stock in results" value={query} onChange={e => setQuery(e.target.value)} className="h-11 pl-8 sm:h-10" />
@@ -156,6 +165,12 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
                 <SelectItem value="both">Bullish + Bearish</SelectItem>
                 <SelectItem value="bull">Bullish only</SelectItem>
                 <SelectItem value="bear">Bearish only</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={String(size)} onValueChange={v => setSize(Number(v))}>
+              <SelectTrigger className="h-11 sm:h-10"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {[250, 500, 1000].map(n => <SelectItem key={n} value={String(n)}>Scan {n.toLocaleString()} stocks</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={String(minScore)} onValueChange={v => setMinScore(Number(v))}>
@@ -170,7 +185,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
               </Button>
             ) : (
               <Button onClick={() => void run()} className="h-11 w-full bg-gold text-primary-foreground hover:bg-gold/90 sm:h-10">
-                <RefreshCw className="mr-1.5 h-4 w-4" /> Scan F&amp;O stocks
+                <RefreshCw className="mr-1.5 h-4 w-4" /> Scan {size.toLocaleString()} stocks
               </Button>
             )}
           </div>
