@@ -89,6 +89,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
   const exportRows = () =>
     shown.map(h => ({
       Stock: h.symbol,
+      Segment: isFno(h.symbol) ? "F&O" : "Non-F&O",
       Setup: h.bias === "bull" ? "Bullish" : "Bearish",
       Classification: h.classification,
       "Weekly RSI": h.weeklyRsi,
@@ -256,7 +257,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>F&amp;O stock</TableHead>
+                    <TableHead>Stock</TableHead>
                     <TableHead>Setup</TableHead>
                     <TableHead className="text-right">Weekly RSI</TableHead>
                     <TableHead className="text-right">Daily RSI</TableHead>
@@ -272,7 +273,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
                         <div className="text-xs font-semibold">{h.name || h.symbol}</div>
                         <div className="mt-0.5 flex items-center gap-1.5">
                           <span className="font-mono text-[10px] text-muted-foreground">{h.symbol}</span>
-                          <Badge variant="outline" className="border-gold px-1.5 py-0 text-[9px] text-gold">F&amp;O</Badge>
+                          <Badge variant="outline" className={`px-1.5 py-0 text-[9px] ${isFno(h.symbol) ? "border-gold text-gold" : "border-border text-muted-foreground"}`}>{isFno(h.symbol) ? "F&O" : "Non-F&O"}</Badge>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -396,7 +397,7 @@ function RsiPoster({ hit, zones }: { hit: RsiHit; zones: ZoneSettings }) {
       <div ref={ref} data-poster-theme={theme} className={`trade-poster-print poster-theme-${theme} space-y-3 rounded-lg border-2 border-gold bg-panel p-5`}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="text-[10px] uppercase text-gold">TradeStrike AI · RSI Positional Setup · F&amp;O</div>
+            <div className="text-[10px] uppercase text-gold">TradeStrike AI · RSI Positional Setup · {isFno(hit.symbol) ? "F&O" : "Non-F&O"}</div>
             <div className="text-2xl font-black">{hit.name || hit.symbol}</div>
             <div className="font-mono text-xs text-muted-foreground">{hit.symbol} · Completed weekly and daily candles</div>
           </div>
