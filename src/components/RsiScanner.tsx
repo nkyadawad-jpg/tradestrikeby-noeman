@@ -17,7 +17,7 @@ import { RefreshCw, Loader2, TrendingUp, TrendingDown, LineChart as LineIcon, Se
 import { ExportButtons } from "@/components/ExportButtons";
 import { appendScanLog } from "@/lib/trade-log";
 import { downloadJpeg, stamp } from "@/lib/exporters";
-import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, ReferenceLine, Tooltip as RTooltip } from "recharts";
+import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, ReferenceArea, ReferenceLine, Tooltip as RTooltip } from "recharts";
 
 type Bias = "both" | "bull" | "bear";
 
@@ -337,6 +337,138 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
       </Dialog>
     </div>
   );
+}
+
+function RsiPoster({ hit, zones }: { hit: RsiHit; zones: ZoneSettings }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const bull = hit.bias === "bull";
+  const testedLevel = bull
+    ? (hit.zoneTested.includes("Daily 40") ? zones.bullDaily - 5 : zones.bullDaily)
+    : (hit.zoneTested.includes("Daily 60") ? zones.bearDaily : zones.bearDaily - 5);
+  const weeklyLevel = bull ? zones.bullWeekly : zones.bearWeekly;
+  const status = hit.signal === "Confirmed"
+    ? `${hit.structure} completed — ${bull ? "RSI has turned up from support" : "RSI has turned down from resistance"}.`
+    : `${hit.structure} is on watch — wait for ${bull ? "RSI to turn up and hold support" : "RSI to turn down and remain below resistance"}.`;
+  const printPoster = () => {
+    const poster = ref.current;
+    if (!poster) return;
+    const scale = Math.min(1, 1070 / poster.scrollWidth, 740 / poster.scrollHeight);
+    poster.style.setProperty("--poster-print-scale", String(scale));
+    poster.style.setProperty("--poster-print-width", `${100 / scale}%`);
+    window.print();
+  };
+
+  return (
+    <div className="space-y-2 border-t border-border pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+        <div className="text-[11px] uppercase text-gold">Complete RSI setup poster</div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex rounded-md border border-border bg-background p-0.5" aria-label="RSI poster theme">
+            <Button size="sm" variant={theme === "light" ? "secondary" : "ghost"} className="h-7 px-2" onClick={() => setTheme("light")} aria-pressed={theme === "light"}>
+              <Sun className="h-3.5 w-3.5" />White
+            </Button>
+            <Button size="sm" variant={theme === "dark" ? "secondary" : "ghost"} className="h-7 px-2" onClick={() => setTheme("dark")} aria-pressed={theme === "dark"}>
+              <Moon className="h-3.5 w-3.5" />Dark
+            </Button>
+          </div>
+          <Button size="sm" variant="outline" onClick={printPoster}><Printer className="mr-1.5 h-4 w-4" />Print</Button>
+          <Button size="sm" variant="outline" onClick={() => downloadJpeg(ref.current, `rsi-${hit.symbol}-${theme}-${stamp()}`).then(() => toast.success(`${theme === "light" ? "White" : "Dark"} RSI poster downloaded`)).catch(e => toast.error(String(e)))}>
+            <Download className="mr-1.5 h-4 w-4" />Download poster
+          </Button>
+        </div>
+      </div>
+      <div ref={ref} data-poster-theme={theme} className={`trade-poster-print poster-theme-${theme} space-y-3 rounded-lg border-2 border-gold bg-panel p-5`}>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <div className="text-[10px] uppercase text-gold">TradeStrike AI · RSI Positional Setup · F&amp;O</div>
+            <div className="text-2xl font-black">{hit.name || hit.symbol}</div>
+            <div className="font-mono text-xs text-muted-foreground">{hit.symbol} · Completed weekly and daily candles</div>
+          </div>
+          <div className="text-right">
+            <div className={`text-lg font-black ${bull ? "text-bull" : "text-bear"}`}>{hit.classification.toUpperCase()}</div>
+            <div className="text-xs">{hit.signal} · {hit.score}/100 · {hit.structure}</div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-5 gap-2">
+          <PosterStat label="Live price" value={`₹${hit.price.toLocaleString("en-IN")}`} tone={hit.changePct >= 0 ? "text-bull" : "text-bear"} />
+          <PosterStat label="Day change" value={`${hit.changePct >= 0 ? "+" : ""}${hit.changePct}%`} tone={hit.changePct >= 0 ? "text-bull" : "text-bear"} />
+          <PosterStat label="Weekly RSI" value={String(hit.weeklyRsi)} />
+          <PosterStat label="Daily RSI" value={String(hit.dailyRsi)} />
+          <PosterStat label="Zone tested" value={hit.zoneTested} />
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          <PosterRsiChart title="Weekly RSI 14" data={hit.weeklySeries} level={weeklyLevel} width={zones.width} mode={bull ? "support" : "resistance"} />
+          <PosterRsiChart title="Daily RSI 14" data={hit.dailySeries} level={testedLevel} width={zones.width} mode={bull ? "support" : "resistance"} />
+          <PosterPriceChart data={hit.priceSeries} bias={hit.bias} />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-md border border-border bg-background/40 p-3">
+            <div className="text-[10px] uppercase text-gold">Status — {hit.signal}</div>
+            <p className={`mt-1 text-xs font-semibold ${bull ? "text-bull" : "text-bear"}`}>{status}</p>
+            <p className="mt-1 text-[11px] text-muted-foreground">{hit.explanation}</p>
+          </div>
+          <div className="rounded-md border border-border bg-background/40 p-3">
+            <div className="text-[10px] uppercase text-gold">Why this setup qualified</div>
+            <ul className="mt-1 space-y-0.5 text-[10px]">
+              {hit.confirmation.map((reason, index) => <li key={`${reason}-${index}`}>• {reason}</li>)}
+            </ul>
+          </div>
+        </div>
+
+        <div className="rounded-md border border-bear/60 bg-background/40 p-2 text-[10px]">
+          <span className="font-bold text-bear">Setup fails if: </span>{hit.invalidation}
+        </div>
+        <div className="flex justify-between border-t border-border pt-2 text-[9px] text-muted-foreground">
+          <span>Data through {new Date(hit.asOf).toLocaleString("en-IN")}</span>
+          <span>Planning setup from completed candles · Research only, not investment advice</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PosterStat({ label, value, tone = "" }: { label: string; value: string; tone?: string }) {
+  return <div className="rounded-md border border-border bg-background/40 p-2">
+    <div className="text-[9px] uppercase text-muted-foreground">{label}</div>
+    <div className={`font-mono text-xs font-bold ${tone}`}>{value}</div>
+  </div>;
+}
+
+function PosterRsiChart({ title, data, level, width, mode }: { title: string; data: { t: number; v: number }[]; level: number; width: number; mode: "support" | "resistance" }) {
+  return <div className="rounded-md border border-border bg-background/40 p-2">
+    <div className="flex justify-between text-[9px] uppercase"><span className="text-muted-foreground">{title}</span><span className={mode === "support" ? "text-bull" : "text-bear"}>{mode} {level} ±{width}</span></div>
+    <div className="h-36 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
+          <XAxis dataKey="t" tickFormatter={fmt} tick={{ fontSize: 8, fill: "var(--muted-foreground)" }} minTickGap={35} />
+          <YAxis domain={[20, 80]} ticks={[30, 40, 50, 60, 70]} tick={{ fontSize: 8, fill: "var(--muted-foreground)" }} />
+          <ReferenceArea y1={level - width} y2={level + width} fill={mode === "support" ? "var(--bull)" : "var(--bear)"} fillOpacity={0.14} />
+          <ReferenceLine y={level} stroke={mode === "support" ? "var(--bull)" : "var(--bear)"} strokeDasharray="4 3" label={{ value: `${mode.toUpperCase()} ${level}`, position: "insideTopRight", fill: mode === "support" ? "var(--bull)" : "var(--bear)", fontSize: 8 }} />
+          <ReferenceLine y={50} stroke="var(--border)" strokeDasharray="2 3" />
+          <Line type="monotone" dataKey="v" stroke="var(--gold)" strokeWidth={2.2} dot={false} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  </div>;
+}
+
+function PosterPriceChart({ data, bias }: { data: { t: number; v: number }[]; bias: "bull" | "bear" }) {
+  return <div className="rounded-md border border-border bg-background/40 p-2">
+    <div className="flex justify-between text-[9px] uppercase"><span className="text-muted-foreground">Price action · daily close</span><span className={bias === "bull" ? "text-bull" : "text-bear"}>{bias === "bull" ? "Support response" : "Resistance rejection"}</span></div>
+    <div className="h-36 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+          <XAxis dataKey="t" tickFormatter={fmt} tick={{ fontSize: 8, fill: "var(--muted-foreground)" }} minTickGap={35} />
+          <YAxis domain={["auto", "auto"]} tick={{ fontSize: 8, fill: "var(--muted-foreground)" }} />
+          <Line type="monotone" dataKey="v" stroke={bias === "bull" ? "var(--bull)" : "var(--bear)"} strokeWidth={2.2} dot={false} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  </div>;
 }
 
 function ZoneNum({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
