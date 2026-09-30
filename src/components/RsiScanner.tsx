@@ -174,26 +174,40 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
             )}
           </div>
 
-          <div className="grid gap-2 rounded-md border border-border bg-background/40 p-3 sm:grid-cols-2">
-            <div>
-              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Zone width — how close RSI must be to 40 / 50 / 60</div>
-              <div className="mt-1.5 flex gap-1">
-                {[2, 3, 4, 5].map(w => (
-                  <Button key={w} size="sm" variant={width === w ? "default" : "outline"} className="h-9 flex-1" onClick={() => setWidth(w)}>±{w}</Button>
-                ))}
-              </div>
-              <p className="mt-1 text-[10px] text-muted-foreground">Example ±{width}: the "60 zone" = RSI {60 - width}–{60 + width}.</p>
+          <div className="grid gap-3 rounded-md border border-border bg-background/40 p-3 sm:grid-cols-3">
+            <div className="space-y-2">
+              <div className="text-[11px] uppercase tracking-wide text-bull">Bullish zones — set your own levels</div>
+              <ZoneNum label="Weekly RSI pulls back to" value={zones.bullWeekly} min={45} max={70}
+                onChange={v => setZones(s => ({ ...s, bullWeekly: v }))} />
+              <ZoneNum label="Daily RSI bounces from" value={zones.bullDaily} min={30} max={60}
+                onChange={v => setZones(s => ({ ...s, bullDaily: v }))} />
+              <ZoneNum label="Weekly RSI reached at least (earlier)" value={zones.bullPeak} min={55} max={80}
+                onChange={v => setZones(s => ({ ...s, bullPeak: v }))} />
+            </div>
+            <div className="space-y-2">
+              <div className="text-[11px] uppercase tracking-wide text-bear">Bearish zones — set your own levels</div>
+              <ZoneNum label="Weekly RSI rises into" value={zones.bearWeekly} min={30} max={55}
+                onChange={v => setZones(s => ({ ...s, bearWeekly: v }))} />
+              <ZoneNum label="Daily RSI rejected from" value={zones.bearDaily} min={45} max={70}
+                onChange={v => setZones(s => ({ ...s, bearDaily: v }))} />
+              <ZoneNum label="Weekly RSI fell at least to (earlier)" value={zones.bearTrough} min={20} max={45}
+                onChange={v => setZones(s => ({ ...s, bearTrough: v }))} />
             </div>
             <div>
-              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Prior trend strength needed</div>
+              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Zone width — how close RSI must be</div>
               <div className="mt-1.5 flex gap-1">
-                {(Object.keys(STRICT) as Strict[]).map(k => (
-                  <Button key={k} size="sm" variant={strict === k ? "default" : "outline"} className="h-9 flex-1" onClick={() => setStrict(k)}>{STRICT[k].label}</Button>
+                {[2, 3, 4, 5].map(w => (
+                  <Button key={w} size="sm" variant={zones.width === w ? "default" : "outline"} className="h-9 flex-1"
+                    onClick={() => setZones(s => ({ ...s, width: w }))}>±{w}</Button>
                 ))}
               </div>
               <p className="mt-1 text-[10px] text-muted-foreground">
-                {STRICT[strict].hint}: weekly RSI earlier above {STRICT[strict].wPeak} (bull) or below {STRICT[strict].wTrough} (bear).
+                Example ±{zones.width}: a level of {zones.bullWeekly} accepts RSI {zones.bullWeekly - zones.width}–{zones.bullWeekly + zones.width}.
               </p>
+              <p className="mt-1 text-[10px] text-muted-foreground">
+                "Reached at least / fell at least to" = how strong the earlier move must have been before the pullback. Higher = fewer, cleaner results.
+              </p>
+              <Button size="sm" variant="ghost" className="mt-1 h-8 text-[11px]" onClick={() => setZones(DEFAULT_ZONES)}>Reset to defaults</Button>
             </div>
           </div>
 
