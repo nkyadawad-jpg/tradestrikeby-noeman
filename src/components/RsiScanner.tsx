@@ -254,8 +254,11 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
                   {shown.map(h => (
                     <TableRow key={h.symbol} className="cursor-pointer" onClick={() => setOpenHit(h)}>
                       <TableCell>
-                        <div className="font-mono text-xs font-semibold">{h.name || h.symbol}</div>
-                        <Badge variant="outline" className="mt-1 border-gold text-[9px] text-gold">F&amp;O</Badge>
+                        <div className="text-xs font-semibold">{h.name || h.symbol}</div>
+                        <div className="mt-0.5 flex items-center gap-1.5">
+                          <span className="font-mono text-[10px] text-muted-foreground">{h.symbol}</span>
+                          <Badge variant="outline" className="border-gold px-1.5 py-0 text-[9px] text-gold">F&amp;O</Badge>
+                        </div>
                       </TableCell>
                       <TableCell>
                         <Badge className={`${h.bias === "bull" ? "bg-bull" : "bg-bear"} text-primary-foreground text-[10px]`}>
@@ -310,8 +313,8 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
                   <Cell label="Price" value={`₹${openHit.price.toLocaleString("en-IN")} (${openHit.changePct >= 0 ? "+" : ""}${openHit.changePct}%)`} />
                 </div>
 
-                <RsiChart title="Weekly RSI (14)" data={openHit.weeklySeries} color="hsl(var(--gold))" />
-                <RsiChart title="Daily RSI (14)" data={openHit.dailySeries} color="hsl(var(--gold))" />
+                <RsiChart title="Weekly RSI (14)" data={openHit.weeklySeries} color="var(--gold)" />
+                <RsiChart title="Daily RSI (14)" data={openHit.dailySeries} color="var(--gold)" />
                 <PriceChart data={openHit.priceSeries} bias={openHit.bias} />
 
                 <Block title="Setup explanation">{openHit.explanation}</Block>
@@ -380,7 +383,7 @@ function RsiChart({ title, data, color }: { title: string; data: { t: number; v:
             <YAxis domain={[20, 80]} ticks={[30, 40, 50, 60, 70]} tick={{ fontSize: 10 }} />
             <RTooltip labelFormatter={v => new Date(Number(v)).toLocaleDateString("en-IN")} formatter={(v) => [String(v), "RSI"]} />
             {[30, 40, 50, 60, 70].map(l => (
-              <ReferenceLine key={l} y={l} stroke="hsl(var(--border))" strokeDasharray="3 3" />
+              <ReferenceLine key={l} y={l} stroke="var(--border)" strokeDasharray="3 3" />
             ))}
             <Line type="monotone" dataKey="v" stroke={color} strokeWidth={1.8} dot={false} />
           </LineChart>
@@ -400,7 +403,7 @@ function PriceChart({ data, bias }: { data: { t: number; v: number }[]; bias: "b
             <XAxis dataKey="t" tickFormatter={fmt} tick={{ fontSize: 10 }} minTickGap={30} />
             <YAxis domain={["auto", "auto"]} tick={{ fontSize: 10 }} />
             <RTooltip labelFormatter={v => new Date(Number(v)).toLocaleDateString("en-IN")} formatter={(v) => [String(v), "Close"]} />
-            <Line type="monotone" dataKey="v" stroke={bias === "bull" ? "hsl(var(--bull))" : "hsl(var(--bear))"} strokeWidth={1.8} dot={false} />
+            <Line type="monotone" dataKey="v" stroke={bias === "bull" ? "var(--bull)" : "var(--bear)"} strokeWidth={1.8} dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

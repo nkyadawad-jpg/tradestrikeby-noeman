@@ -40,7 +40,7 @@ export const scanRsiSetups = createServerFn({ method: "POST" })
     const hits: RsiHit[] = [];
     let scanned = 0, failed = 0;
     const syms = data.symbols.map((s) => s.trim().toUpperCase());
-    let quotes: Record<string, { lp: number; chp: number }> = {};
+    let quotes: Record<string, { lp: number; chp: number; name?: string }> = {};
     try { quotes = await f.fetchQuotes(token, syms.map((s) => `NSE:${s}-EQ`)); } catch { quotes = {}; }
     for (const sym of syms) {
       try {
@@ -50,7 +50,11 @@ export const scanRsiSetups = createServerFn({ method: "POST" })
         const hit = detectRsiSetup(sym, sym, candles, now, cfg);
         if (hit && (data.bias === "both" || hit.bias === data.bias)) {
           const q = quotes[`NSE:${sym}-EQ`];
-          if (q?.lp) { hit.price = +q.lp.toFixed(2); hit.changePct = +q.chp.toFixed(2); }
+          if (q?.lp) {
+            hit.price = +q.lp.toFixed(2);
+            hit.changePct = +q.chp.toFixed(2);
+            if (q.name) hit.name = q.name;
+          }
           hits.push(hit);
         }
       } catch (e) {

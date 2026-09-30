@@ -13,3 +13,4 @@
 
 - High-Prob Setups: added "All NSE listed" universe toggle (2,327 symbols via NSE_ALL) with size selector (250/500/1000/all) and dedup against F&O/Non-F&O picks.
 - [x] EMA Confluence Setup module (tab ema)
+- [x] Restrict RSI Positional Setups to F&O stocks and add a complete themed RSI chart poster.
