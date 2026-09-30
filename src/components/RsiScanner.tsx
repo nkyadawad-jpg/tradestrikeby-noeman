@@ -331,6 +331,19 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
   );
 }
 
+function ZoneNum({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-[11px] text-muted-foreground">{label}</span>
+      <div className="flex items-center gap-1">
+        <Button size="sm" variant="outline" className="h-7 w-7 p-0" disabled={value <= min} onClick={() => onChange(value - 1)}>−</Button>
+        <span className="w-8 text-center font-mono text-xs font-semibold">{value}</span>
+        <Button size="sm" variant="outline" className="h-7 w-7 p-0" disabled={value >= max} onClick={() => onChange(value + 1)}>+</Button>
+      </div>
+    </div>
+  );
+}
+
 function Cell({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded border border-border bg-background/40 p-2">
