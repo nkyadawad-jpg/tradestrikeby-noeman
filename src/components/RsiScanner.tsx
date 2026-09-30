@@ -9,13 +9,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useServerFn } from "@tanstack/react-start";
 import { scanRsiSetups, type RsiHit } from "@/lib/rsi.functions";
-import { PA_UNIVERSE_500 } from "@/lib/pa-universe";
+import { FNO_STOCKS } from "@/lib/fno-universe";
 import { fyersStatus } from "@/lib/obo.functions";
 import { DEFAULT_RSI_CONFIG, type RsiConfig, type RsiZone } from "@/lib/rsi-setups";
 import { toast } from "sonner";
-import { RefreshCw, Loader2, TrendingUp, TrendingDown, LineChart as LineIcon, Search, Plug } from "lucide-react";
+import { RefreshCw, Loader2, TrendingUp, TrendingDown, LineChart as LineIcon, Search, Plug, Download, Moon, Printer, Sun } from "lucide-react";
 import { ExportButtons } from "@/components/ExportButtons";
 import { appendScanLog } from "@/lib/trade-log";
+import { downloadJpeg, stamp } from "@/lib/exporters";
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, ReferenceLine, Tooltip as RTooltip } from "recharts";
 
 type Bias = "both" | "bull" | "bear";
@@ -97,7 +98,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
     setBusy(true); stopRef.current = false; setProgress(0);
     const all: RsiHit[] = []; let scanned = 0, failed = 0;
     const cfg = buildCfg(zones, minScore);
-    const list = PA_UNIVERSE_500;
+    const list = Array.from(new Set(FNO_STOCKS));
     try {
       for (let i = 0; i < list.length && !stopRef.current; i += BATCH) {
         const res = await scan({ data: { bias, config: cfg, symbols: list.slice(i, i + BATCH) } });
@@ -130,8 +131,8 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
             <div className="min-w-0">
               <CardTitle className="text-sm uppercase tracking-wide text-gold">RSI Positional Setups</CardTitle>
               <p className="mt-1 text-xs text-muted-foreground">
-                Weekly + Daily RSI (14). Bullish = strong stock pulling back to weekly RSI 60 with daily RSI bouncing from 40/50.
-                Bearish = weak stock bouncing up to weekly RSI 40 with daily RSI rejected from 50/60. Live Fyers data, ~500 stocks.
+                Weekly + Daily RSI (14). Bullish = strong stock pulling back to weekly RSI support with daily RSI bouncing from support.
+                Bearish = weak stock bouncing into weekly RSI resistance with daily RSI rejection. Live Fyers data, F&amp;O stocks only.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -169,7 +170,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
               </Button>
             ) : (
               <Button onClick={() => void run()} className="h-11 w-full bg-gold text-primary-foreground hover:bg-gold/90 sm:h-10">
-                <RefreshCw className="mr-1.5 h-4 w-4" /> Scan all stocks
+                <RefreshCw className="mr-1.5 h-4 w-4" /> Scan F&amp;O stocks
               </Button>
             )}
           </div>
@@ -240,7 +241,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Stock</TableHead>
+                    <TableHead>F&amp;O stock</TableHead>
                     <TableHead>Setup</TableHead>
                     <TableHead className="text-right">Weekly RSI</TableHead>
                     <TableHead className="text-right">Daily RSI</TableHead>
@@ -252,7 +253,10 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
                 <TableBody>
                   {shown.map(h => (
                     <TableRow key={h.symbol} className="cursor-pointer" onClick={() => setOpenHit(h)}>
-                      <TableCell className="font-mono text-xs font-semibold">{h.symbol}</TableCell>
+                      <TableCell>
+                        <div className="font-mono text-xs font-semibold">{h.name || h.symbol}</div>
+                        <Badge variant="outline" className="mt-1 border-gold text-[9px] text-gold">F&amp;O</Badge>
+                      </TableCell>
                       <TableCell>
                         <Badge className={`${h.bias === "bull" ? "bg-bull" : "bg-bear"} text-primary-foreground text-[10px]`}>
                           {h.bias === "bull" ? <TrendingUp className="mr-1 h-3 w-3" /> : <TrendingDown className="mr-1 h-3 w-3" />}
@@ -294,6 +298,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
               </DialogHeader>
               <div className="space-y-4">
                 <p className="text-xs text-muted-foreground">{openHit.name}</p>
+                <RsiPoster hit={openHit} zones={zones} />
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <Cell label="Weekly RSI" value={String(openHit.weeklyRsi)} />
                   <Cell label="Daily RSI" value={String(openHit.dailyRsi)} />
