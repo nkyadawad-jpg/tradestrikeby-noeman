@@ -10,4 +10,5 @@
 <!-- LOVABLE:END -->
 
 - Elliott Wave results and posters use completed-candle pivots with auditable retracement, trigger, targets, and invalidation; future paths are labeled planning scenarios because no technical count can guarantee accuracy.
-- The shared poster offers selectable light/dark themes for JPEG and print; Elliott, Investing Intelligence, and Momentum Hunter posters include their complete visible analysis and dynamically fit one A4 landscape sheet.
+- The shared poster system offers selectable light/dark themes for JPEG and print; Elliott, Investing Intelligence, Momentum Hunter, and RSI posters include their complete visible analysis and dynamically fit one A4 landscape sheet.
+- RSI Positional Setups scans only the current NSE F&O stock universe and labels every result as F&O, because non-F&O results are intentionally excluded.
