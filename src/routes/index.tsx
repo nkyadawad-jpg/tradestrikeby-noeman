@@ -23,6 +23,7 @@ import { OptionBreakoutScanner } from "@/components/OptionBreakoutScanner";
 import { HighProbScanner } from "@/components/HighProbScanner";
 import { MomentumHunter } from "@/components/MomentumHunter";
 import { EmaConfluence } from "@/components/EmaConfluence";
+import { IndexStrike } from "@/components/IndexStrike";
 import { InvestingIntelligence } from "@/components/InvestingIntelligence";
 import { ExportButtons } from "@/components/ExportButtons";
 import { INDEX_REFS } from "@/lib/index-data";
@@ -476,6 +477,7 @@ function Screener() {
                 <TabsTrigger value="ii" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />Investing Intelligence</TabsTrigger>
                 <TabsTrigger value="hp" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Radar className="mr-1.5 h-3.5 w-3.5" />High-Prob Setups</TabsTrigger>
                 <TabsTrigger value="ema" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />EMA Confluence</TabsTrigger>
+                <TabsTrigger value="isi" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />IndexStrike Intraday</TabsTrigger>
                 <TabsTrigger value="rsi" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />RSI Setups</TabsTrigger>
                 <TabsTrigger value="log" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Layers className="mr-1.5 h-3.5 w-3.5" />Trade Log <span className="ml-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[9px]">{scanLog.length}</span></TabsTrigger>
                 <TabsTrigger value="journal" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><BookOpen className="mr-1.5 h-3.5 w-3.5" />Journal <span className="ml-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[9px]">{trades.length}</span></TabsTrigger>
@@ -574,6 +576,9 @@ function Screener() {
 
             <TabsContent value="ema" className="mt-4">
               <EmaConfluence />
+            </TabsContent>
+            <TabsContent value="isi" className="mt-4">
+              <IndexStrike />
             </TabsContent>
             <TabsContent value="mh" className="mt-4">
               <MomentumHunter />
