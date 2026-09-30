@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -6,38 +6,54 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useServerFn } from "@tanstack/react-start";
 import { scanRsiSetups, type RsiHit } from "@/lib/rsi.functions";
+import { PA_UNIVERSE_500 } from "@/lib/pa-universe";
+import { fyersStatus } from "@/lib/obo.functions";
 import { DEFAULT_RSI_CONFIG, type RsiConfig, type RsiZone } from "@/lib/rsi-setups";
 import { toast } from "sonner";
-import { RefreshCw, Loader2, TrendingUp, TrendingDown, LineChart as LineIcon, Search, Settings2 } from "lucide-react";
+import { RefreshCw, Loader2, TrendingUp, TrendingDown, LineChart as LineIcon, Search, Plug } from "lucide-react";
 import { ExportButtons } from "@/components/ExportButtons";
 import { appendScanLog } from "@/lib/trade-log";
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, ReferenceLine, Tooltip as RTooltip } from "recharts";
 
 type Bias = "both" | "bull" | "bear";
+type Strict = "relaxed" | "normal" | "strict";
 
-const ZONE_FIELDS: { key: keyof Pick<RsiConfig, "weekly60" | "weekly40" | "daily40" | "daily50" | "daily60">; label: string }[] = [
-  { key: "weekly60", label: "Weekly 60 zone" },
-  { key: "weekly40", label: "Weekly 40 zone" },
-  { key: "daily40", label: "Daily 40 zone" },
-  { key: "daily50", label: "Daily 50 zone" },
-  { key: "daily60", label: "Daily 60 zone" },
-];
+const STRICT: Record<Strict, { label: string; hint: string; wPeak: number; wTrough: number; dPeak: number; dTrough: number }> = {
+  relaxed: { label: "Relaxed", hint: "more results", wPeak: 62, wTrough: 38, dPeak: 58, dTrough: 42 },
+  normal: { label: "Normal", hint: "balanced", wPeak: 65, wTrough: 35, dPeak: 60, dTrough: 40 },
+  strict: { label: "Strict", hint: "fewer, cleaner", wPeak: 70, wTrough: 30, dPeak: 65, dTrough: 35 },
+};
+
+function buildCfg(width: number, strict: Strict, minScore: number): RsiConfig {
+  const z = (lvl: number): RsiZone => [lvl - width, lvl + width];
+  const s = STRICT[strict];
+  return { weekly60: z(60), weekly40: z(40), daily40: z(40), daily50: z(50), daily60: z(60),
+    weeklyPeakMin: s.wPeak, weeklyTroughMax: s.wTrough, dailyPeakMin: s.dPeak, dailyTroughMax: s.dTrough, minScore };
+}
+
+const BATCH = 12;
 
 export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void }) {
   const scan = useServerFn(scanRsiSetups);
+  const status = useServerFn(fyersStatus);
+  const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const stopRef = useRef(false);
   const [hits, setHits] = useState<RsiHit[] | null>(null);
   const [meta, setMeta] = useState<{ scanned: number; failed: number; ranAt: number } | null>(null);
   const [bias, setBias] = useState<Bias>("both");
   const [minScore, setMinScore] = useState(DEFAULT_RSI_CONFIG.minScore);
   const [query, setQuery] = useState("");
-  const [cfg, setCfg] = useState<RsiConfig>(DEFAULT_RSI_CONFIG);
+  const [width, setWidth] = useState(3);
+  const [strict, setStrict] = useState<Strict>("normal");
   const [openHit, setOpenHit] = useState<RsiHit | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { status().then(r => setConnected(r.connected)).catch(() => {}); }, [status]);
 
   const shown = useMemo(() => {
     const q = query.trim().toUpperCase();
@@ -47,7 +63,6 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
   const exportRows = () =>
     shown.map(h => ({
       Stock: h.symbol,
-      Name: h.name,
       Setup: h.bias === "bull" ? "Bullish" : "Bearish",
       Classification: h.classification,
       "Weekly RSI": h.weeklyRsi,
@@ -62,37 +77,34 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
       Invalidation: h.invalidation,
     }));
 
-  async function run(symbols?: string[]) {
-    setBusy(true);
+  async function run() {
+    setBusy(true); stopRef.current = false; setProgress(0);
+    const all: RsiHit[] = []; let scanned = 0, failed = 0;
+    const cfg = buildCfg(width, strict, minScore);
+    const list = PA_UNIVERSE_500;
     try {
-      const res = await scan({ data: { bias, config: { ...cfg, minScore }, ...(symbols?.length ? { symbols } : {}) } });
-      setHits(res.hits);
-      setMeta({ scanned: res.scanned, failed: res.failed, ranAt: res.ranAt });
-      appendScanLog(res.hits.map(h => ({
-        kind: "rsi-scan" as const,
-        symbol: h.symbol,
-        label: h.name,
-        setup: h.classification,
-        bias: h.bias === "bull" ? "Bullish" : "Bearish",
-        price: h.price,
-        rsi: h.dailyRsi,
-        score: h.score,
+      for (let i = 0; i < list.length && !stopRef.current; i += BATCH) {
+        const res = await scan({ data: { bias, config: cfg, symbols: list.slice(i, i + BATCH) } });
+        if (res.error) { setConnected(false); toast.error(res.error); return; }
+        all.push(...res.hits); scanned += res.scanned; failed += res.failed;
+        all.sort((a, b) => b.score - a.score);
+        setHits([...all]);
+        setMeta({ scanned, failed, ranAt: Date.now() });
+        setProgress(Math.min(list.length, i + BATCH) / list.length);
+      }
+      appendScanLog(all.map(h => ({
+        kind: "rsi-scan" as const, symbol: h.symbol, label: h.name, setup: h.classification,
+        bias: h.bias === "bull" ? "Bullish" : "Bearish", price: h.price, rsi: h.dailyRsi, score: h.score,
         notes: `Weekly RSI ${h.weeklyRsi} · ${h.zoneTested} · ${h.structure}`,
       })));
-      toast.success(`${res.hits.length} RSI setup${res.hits.length === 1 ? "" : "s"} across ${res.scanned} stocks`);
+      toast.success(`${all.length} RSI setup${all.length === 1 ? "" : "s"} across ${scanned} stocks`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Scan failed");
+      if (e instanceof Error && /Fyers/.test(e.message)) setConnected(false);
     } finally {
       setBusy(false);
     }
   }
-
-  const setZone = (key: (typeof ZONE_FIELDS)[number]["key"], idx: 0 | 1, val: number) =>
-    setCfg(prev => {
-      const z = [...prev[key]] as RsiZone;
-      z[idx] = val;
-      return { ...prev, [key]: z };
-    });
 
   return (
     <div className="space-y-4">
@@ -102,71 +114,72 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
             <div className="min-w-0">
               <CardTitle className="text-sm uppercase tracking-wide text-gold">RSI Positional Setups</CardTitle>
               <p className="mt-1 text-xs text-muted-foreground">
-                Weekly + Daily 14-period RSI confirmation. Bullish = prior strength above 60/70 retracing into weekly 60 support with
-                daily 40/50 support recovery. Bearish = prior weakness below 40/30 recovering into weekly 40 resistance with daily
-                50/60 rejection.
+                Weekly + Daily RSI (14). Bullish = strong stock pulling back to weekly RSI 60 with daily RSI bouncing from 40/50.
+                Bearish = weak stock bouncing up to weekly RSI 40 with daily RSI rejected from 50/60. Live Fyers data, ~500 stocks.
               </p>
             </div>
-            <ExportButtons targetRef={resultsRef} rows={exportRows} filename="rsi-positional-setups" sheet="RSI Setups" className="h-11 sm:h-10" />
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge className={`${connected ? "bg-bull" : "bg-bear"} text-primary-foreground text-[10px]`}>{connected ? "Fyers live" : "Fyers not connected"}</Badge>
+              <Button asChild variant="outline" size="sm" className="h-10">
+                <a href="/api/public/fyers-login"><Plug className="mr-1.5 h-4 w-4" />{connected ? "Reconnect Fyers" : "Connect Fyers"}</a>
+              </Button>
+              <ExportButtons targetRef={resultsRef} rows={exportRows} filename="rsi-positional-setups" sheet="RSI Setups" className="h-10" />
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search stock in results"
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                className="h-11 pl-8 sm:h-10"
-              />
+              <Input placeholder="Search stock in results" value={query} onChange={e => setQuery(e.target.value)} className="h-11 pl-8 sm:h-10" />
             </div>
             <Select value={bias} onValueChange={v => setBias(v as Bias)}>
               <SelectTrigger className="h-11 sm:h-10"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="both">Both</SelectItem>
-                <SelectItem value="bull">Bullish</SelectItem>
-                <SelectItem value="bear">Bearish</SelectItem>
+                <SelectItem value="both">Bullish + Bearish</SelectItem>
+                <SelectItem value="bull">Bullish only</SelectItem>
+                <SelectItem value="bear">Bearish only</SelectItem>
               </SelectContent>
             </Select>
-            <div className="flex items-center gap-2 rounded-md border border-border bg-background/40 px-2">
-              <span className="whitespace-nowrap text-[11px] uppercase tracking-wide text-muted-foreground">Min score</span>
-              <Input
-                type="number" min={0} max={100}
-                value={minScore}
-                onChange={e => setMinScore(Number(e.target.value) || 0)}
-                className="h-9 border-0 bg-transparent p-0 font-mono text-sm shadow-none focus-visible:ring-0"
-              />
-            </div>
-            <Button onClick={() => void run()} disabled={busy} className="h-11 w-full bg-gold text-primary-foreground hover:bg-gold/90 sm:h-10">
-              {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1.5 h-4 w-4" />}
-              {busy ? "Scanning…" : "Scan all stocks"}
-            </Button>
+            <Select value={String(minScore)} onValueChange={v => setMinScore(Number(v))}>
+              <SelectTrigger className="h-11 sm:h-10"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {[50, 60, 70, 80].map(n => <SelectItem key={n} value={String(n)}>Min score {n}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {busy ? (
+              <Button variant="outline" onClick={() => { stopRef.current = true; }} className="h-11 w-full sm:h-10">
+                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Stop ({Math.round(progress * 100)}%)
+              </Button>
+            ) : (
+              <Button onClick={() => void run()} className="h-11 w-full bg-gold text-primary-foreground hover:bg-gold/90 sm:h-10">
+                <RefreshCw className="mr-1.5 h-4 w-4" /> Scan all stocks
+              </Button>
+            )}
           </div>
 
-          <Collapsible>
-            <CollapsibleTrigger asChild>
-              <Button variant="outline" size="sm" className="h-9">
-                <Settings2 className="mr-1.5 h-4 w-4" /> Zone settings
-              </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {ZONE_FIELDS.map(f => (
-                <div key={f.key} className="rounded-md border border-border bg-background/40 p-2">
-                  <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{f.label}</div>
-                  <div className="mt-1 flex items-center gap-1">
-                    <Input type="number" value={cfg[f.key][0]} onChange={e => setZone(f.key, 0, Number(e.target.value))} className="h-9 font-mono text-xs" />
-                    <span className="text-muted-foreground">–</span>
-                    <Input type="number" value={cfg[f.key][1]} onChange={e => setZone(f.key, 1, Number(e.target.value))} className="h-9 font-mono text-xs" />
-                  </div>
-                </div>
-              ))}
-              <NumSetting label="Weekly prior peak ≥" value={cfg.weeklyPeakMin} onChange={v => setCfg({ ...cfg, weeklyPeakMin: v })} />
-              <NumSetting label="Weekly prior trough ≤" value={cfg.weeklyTroughMax} onChange={v => setCfg({ ...cfg, weeklyTroughMax: v })} />
-              <NumSetting label="Daily prior peak ≥" value={cfg.dailyPeakMin} onChange={v => setCfg({ ...cfg, dailyPeakMin: v })} />
-              <NumSetting label="Daily prior trough ≤" value={cfg.dailyTroughMax} onChange={v => setCfg({ ...cfg, dailyTroughMax: v })} />
-            </CollapsibleContent>
-          </Collapsible>
+          <div className="grid gap-2 rounded-md border border-border bg-background/40 p-3 sm:grid-cols-2">
+            <div>
+              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Zone width — how close RSI must be to 40 / 50 / 60</div>
+              <div className="mt-1.5 flex gap-1">
+                {[2, 3, 4, 5].map(w => (
+                  <Button key={w} size="sm" variant={width === w ? "default" : "outline"} className="h-9 flex-1" onClick={() => setWidth(w)}>±{w}</Button>
+                ))}
+              </div>
+              <p className="mt-1 text-[10px] text-muted-foreground">Example ±{width}: the "60 zone" = RSI {60 - width}–{60 + width}.</p>
+            </div>
+            <div>
+              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Prior trend strength needed</div>
+              <div className="mt-1.5 flex gap-1">
+                {(Object.keys(STRICT) as Strict[]).map(k => (
+                  <Button key={k} size="sm" variant={strict === k ? "default" : "outline"} className="h-9 flex-1" onClick={() => setStrict(k)}>{STRICT[k].label}</Button>
+                ))}
+              </div>
+              <p className="mt-1 text-[10px] text-muted-foreground">
+                {STRICT[strict].hint}: weekly RSI earlier above {STRICT[strict].wPeak} (bull) or below {STRICT[strict].wTrough} (bear).
+              </p>
+            </div>
+          </div>
 
           {meta && (
             <p className="font-mono text-[11px] text-muted-foreground">
@@ -284,15 +297,6 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
           )}
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-function NumSetting({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
-  return (
-    <div className="rounded-md border border-border bg-background/40 p-2">
-      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
-      <Input type="number" value={value} onChange={e => onChange(Number(e.target.value))} className="mt-1 h-9 font-mono text-xs" />
     </div>
   );
 }
