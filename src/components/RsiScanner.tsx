@@ -65,8 +65,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
   const [bias, setBias] = useState<Bias>("both");
   const [minScore, setMinScore] = useState(DEFAULT_RSI_CONFIG.minScore);
   const [query, setQuery] = useState("");
-  const [width, setWidth] = useState(3);
-  const [strict, setStrict] = useState<Strict>("normal");
+  const [zones, setZones] = useState<ZoneSettings>(DEFAULT_ZONES);
   const [openHit, setOpenHit] = useState<RsiHit | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
@@ -97,7 +96,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
   async function run() {
     setBusy(true); stopRef.current = false; setProgress(0);
     const all: RsiHit[] = []; let scanned = 0, failed = 0;
-    const cfg = buildCfg(width, strict, minScore);
+    const cfg = buildCfg(zones, minScore);
     const list = PA_UNIVERSE_500;
     try {
       for (let i = 0; i < list.length && !stopRef.current; i += BATCH) {
