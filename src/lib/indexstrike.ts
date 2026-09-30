@@ -61,7 +61,7 @@ export function analyzeIndex(index: string, c5: Candle[], c15: Candle[]): IsSign
   const breakout = gt(last.c, swing);
   const rsiOk = bull ? rsi5[n5]! >= 52 && rsi5[n5]! <= 75 : rsi5[n5]! <= 48 && rsi5[n5]! >= 25;
   const rsiDiv = div(cl5, rsi5, bull), macdDiv = div(cl5, m5.hist, bull);
-  const macdOk = gt(m5.macd[n5]!, m5.signal[n5]!) && gt(m5.hist[n5]!, m5.hist[n5 - 1]!);
+  const macdOk = gt(m5.line[n5]!, m5.signal[n5]!) && gt(m5.hist[n5]!, m5.hist[n5 - 1]!);
   const vwapOk = gt(last.c, vwap);
   const volOk = hasVol && avgV > 0 && last.v >= 1.2 * avgV;
   const paOk = bull ? last.c > last.o && last.c >= last.l + 0.6 * (last.h - last.l) : last.c < last.o && last.c <= last.h - 0.6 * (last.h - last.l);
