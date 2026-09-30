@@ -19,19 +19,36 @@ import { appendScanLog } from "@/lib/trade-log";
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, ReferenceLine, Tooltip as RTooltip } from "recharts";
 
 type Bias = "both" | "bull" | "bear";
-type Strict = "relaxed" | "normal" | "strict";
 
-const STRICT: Record<Strict, { label: string; hint: string; wPeak: number; wTrough: number; dPeak: number; dTrough: number }> = {
-  relaxed: { label: "Relaxed", hint: "more results", wPeak: 62, wTrough: 38, dPeak: 58, dTrough: 42 },
-  normal: { label: "Normal", hint: "balanced", wPeak: 65, wTrough: 35, dPeak: 60, dTrough: 40 },
-  strict: { label: "Strict", hint: "fewer, cleaner", wPeak: 70, wTrough: 30, dPeak: 65, dTrough: 35 },
+type ZoneSettings = {
+  /** Bullish: weekly RSI support level it should pull back to. */
+  bullWeekly: number;
+  /** Bullish: daily RSI support level it should bounce from. */
+  bullDaily: number;
+  /** Bearish: weekly RSI resistance level it should rise into. */
+  bearWeekly: number;
+  /** Bearish: daily RSI resistance level it should be rejected from. */
+  bearDaily: number;
+  /** Bullish: weekly RSI must have reached at least this high earlier. */
+  bullPeak: number;
+  /** Bearish: weekly RSI must have fallen at least this low earlier. */
+  bearTrough: number;
+  width: number;
 };
 
-function buildCfg(width: number, strict: Strict, minScore: number): RsiConfig {
-  const z = (lvl: number): RsiZone => [lvl - width, lvl + width];
-  const s = STRICT[strict];
-  return { weekly60: z(60), weekly40: z(40), daily40: z(40), daily50: z(50), daily60: z(60),
-    weeklyPeakMin: s.wPeak, weeklyTroughMax: s.wTrough, dailyPeakMin: s.dPeak, dailyTroughMax: s.dTrough, minScore };
+const DEFAULT_ZONES: ZoneSettings = {
+  bullWeekly: 60, bullDaily: 45, bearWeekly: 40, bearDaily: 55, bullPeak: 65, bearTrough: 35, width: 3,
+};
+
+function buildCfg(z: ZoneSettings, minScore: number): RsiConfig {
+  const zone = (lvl: number): RsiZone => [lvl - z.width, lvl + z.width];
+  return {
+    weekly60: zone(z.bullWeekly), weekly40: zone(z.bearWeekly),
+    daily40: zone(z.bullDaily - 5), daily50: zone(z.bullDaily), daily60: zone(z.bearDaily),
+    weeklyPeakMin: z.bullPeak, weeklyTroughMax: z.bearTrough,
+    dailyPeakMin: Math.max(50, z.bullPeak - 5), dailyTroughMax: Math.min(50, z.bearTrough + 5),
+    minScore,
+  };
 }
 
 const BATCH = 12;
@@ -48,8 +65,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
   const [bias, setBias] = useState<Bias>("both");
   const [minScore, setMinScore] = useState(DEFAULT_RSI_CONFIG.minScore);
   const [query, setQuery] = useState("");
-  const [width, setWidth] = useState(3);
-  const [strict, setStrict] = useState<Strict>("normal");
+  const [zones, setZones] = useState<ZoneSettings>(DEFAULT_ZONES);
   const [openHit, setOpenHit] = useState<RsiHit | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
@@ -80,7 +96,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
   async function run() {
     setBusy(true); stopRef.current = false; setProgress(0);
     const all: RsiHit[] = []; let scanned = 0, failed = 0;
-    const cfg = buildCfg(width, strict, minScore);
+    const cfg = buildCfg(zones, minScore);
     const list = PA_UNIVERSE_500;
     try {
       for (let i = 0; i < list.length && !stopRef.current; i += BATCH) {
@@ -158,26 +174,40 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
             )}
           </div>
 
-          <div className="grid gap-2 rounded-md border border-border bg-background/40 p-3 sm:grid-cols-2">
-            <div>
-              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Zone width — how close RSI must be to 40 / 50 / 60</div>
-              <div className="mt-1.5 flex gap-1">
-                {[2, 3, 4, 5].map(w => (
-                  <Button key={w} size="sm" variant={width === w ? "default" : "outline"} className="h-9 flex-1" onClick={() => setWidth(w)}>±{w}</Button>
-                ))}
-              </div>
-              <p className="mt-1 text-[10px] text-muted-foreground">Example ±{width}: the "60 zone" = RSI {60 - width}–{60 + width}.</p>
+          <div className="grid gap-3 rounded-md border border-border bg-background/40 p-3 sm:grid-cols-3">
+            <div className="space-y-2">
+              <div className="text-[11px] uppercase tracking-wide text-bull">Bullish zones — set your own levels</div>
+              <ZoneNum label="Weekly RSI pulls back to" value={zones.bullWeekly} min={45} max={70}
+                onChange={v => setZones(s => ({ ...s, bullWeekly: v }))} />
+              <ZoneNum label="Daily RSI bounces from" value={zones.bullDaily} min={30} max={60}
+                onChange={v => setZones(s => ({ ...s, bullDaily: v }))} />
+              <ZoneNum label="Weekly RSI reached at least (earlier)" value={zones.bullPeak} min={55} max={80}
+                onChange={v => setZones(s => ({ ...s, bullPeak: v }))} />
+            </div>
+            <div className="space-y-2">
+              <div className="text-[11px] uppercase tracking-wide text-bear">Bearish zones — set your own levels</div>
+              <ZoneNum label="Weekly RSI rises into" value={zones.bearWeekly} min={30} max={55}
+                onChange={v => setZones(s => ({ ...s, bearWeekly: v }))} />
+              <ZoneNum label="Daily RSI rejected from" value={zones.bearDaily} min={45} max={70}
+                onChange={v => setZones(s => ({ ...s, bearDaily: v }))} />
+              <ZoneNum label="Weekly RSI fell at least to (earlier)" value={zones.bearTrough} min={20} max={45}
+                onChange={v => setZones(s => ({ ...s, bearTrough: v }))} />
             </div>
             <div>
-              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Prior trend strength needed</div>
+              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Zone width — how close RSI must be</div>
               <div className="mt-1.5 flex gap-1">
-                {(Object.keys(STRICT) as Strict[]).map(k => (
-                  <Button key={k} size="sm" variant={strict === k ? "default" : "outline"} className="h-9 flex-1" onClick={() => setStrict(k)}>{STRICT[k].label}</Button>
+                {[2, 3, 4, 5].map(w => (
+                  <Button key={w} size="sm" variant={zones.width === w ? "default" : "outline"} className="h-9 flex-1"
+                    onClick={() => setZones(s => ({ ...s, width: w }))}>±{w}</Button>
                 ))}
               </div>
               <p className="mt-1 text-[10px] text-muted-foreground">
-                {STRICT[strict].hint}: weekly RSI earlier above {STRICT[strict].wPeak} (bull) or below {STRICT[strict].wTrough} (bear).
+                Example ±{zones.width}: a level of {zones.bullWeekly} accepts RSI {zones.bullWeekly - zones.width}–{zones.bullWeekly + zones.width}.
               </p>
+              <p className="mt-1 text-[10px] text-muted-foreground">
+                "Reached at least / fell at least to" = how strong the earlier move must have been before the pullback. Higher = fewer, cleaner results.
+              </p>
+              <Button size="sm" variant="ghost" className="mt-1 h-8 text-[11px]" onClick={() => setZones(DEFAULT_ZONES)}>Reset to defaults</Button>
             </div>
           </div>
 
@@ -297,6 +327,19 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function ZoneNum({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-[11px] text-muted-foreground">{label}</span>
+      <div className="flex items-center gap-1">
+        <Button size="sm" variant="outline" className="h-7 w-7 p-0" disabled={value <= min} onClick={() => onChange(value - 1)}>−</Button>
+        <span className="w-8 text-center font-mono text-xs font-semibold">{value}</span>
+        <Button size="sm" variant="outline" className="h-7 w-7 p-0" disabled={value >= max} onClick={() => onChange(value + 1)}>+</Button>
+      </div>
     </div>
   );
 }
