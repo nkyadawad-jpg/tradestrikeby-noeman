@@ -14,6 +14,7 @@ import { scanEma, type EmaSignal } from "@/lib/ema.functions";
 import { ExportButtons } from "@/components/ExportButtons";
 import { TradePoster } from "@/components/TradePoster";
 import { downloadXlsx, stamp } from "@/lib/exporters";
+import { EmaSqueeze } from "@/components/EmaSqueeze";
 
 type Uni = "index" | "fno" | "other";
 const BATCH = 12;
@@ -41,6 +42,7 @@ export function EmaConfluence() {
   const [sigs, setSigs] = useState<EmaSignal[]>([]);
   const [missing, setMissing] = useState<{ symbol: string; reason: string }[]>([]);
   const [open, setOpen] = useState<EmaSignal | null>(null);
+  const [sub, setSub] = useState<"confluence" | "squeeze">("confluence");
   const stop = useRef(false);
   const tableRef = useRef<HTMLDivElement>(null);
 
@@ -84,6 +86,11 @@ export function EmaConfluence() {
           <Badge variant="outline" className={connected ? "border-bull/30 bg-bull/15 text-bull" : "border-bear/30 bg-bear/15 text-bear"}>
             {connected ? "Fyers live" : "Fyers not connected"}
           </Badge>
+          <Button size="sm" variant={sub === "confluence" ? "default" : "outline"} onClick={() => setSub("confluence")}>Confluence</Button>
+          <Button size="sm" variant={sub === "squeeze" ? "default" : "outline"} onClick={() => setSub("squeeze")}>EMA Squeeze</Button>
+        </div>
+        {sub === "squeeze" ? <EmaSqueeze /> : (<>
+        <div className="flex flex-wrap items-center gap-2">
           {([["index", `Indices (${HP_INDICES.length})`], ["fno", `F&O (${HP_FNO.length})`], ["other", `Non-F&O (${HP_OTHER.length})`]] as const).map(([k, l]) => (
             <Button key={k} size="sm" variant={unis[k] ? "default" : "outline"} onClick={() => setUnis(u => ({ ...u, [k]: !u[k] }))}>{l}</Button>
           ))}
@@ -166,6 +173,7 @@ export function EmaConfluence() {
             </>)}
           </DialogContent>
         </Dialog>
+        </>)}
       </CardContent>
     </Card>
   );
