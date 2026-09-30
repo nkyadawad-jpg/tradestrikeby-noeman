@@ -5,7 +5,7 @@ import { DEFAULT_RSI_CONFIG, detectRsiSetup, type RsiConfig, type RsiHit } from 
 import type { Candle } from "./indicators";
 
 export type { RsiHit };
-export type RsiScanResult = { hits: RsiHit[]; scanned: number; failed: number; ranAt: number };
+export type RsiScanResult = { hits: RsiHit[]; scanned: number; failed: number; ranAt: number; error?: string };
 
 const zone = z.tuple([z.number().min(0).max(100), z.number().min(0).max(100)]);
 
@@ -34,7 +34,7 @@ export const scanRsiSetups = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<RsiScanResult> => {
     const f = await import("./fyers.server");
     const token = getCookie(f.TOKEN_COOKIE);
-    if (!token) throw new Error("Fyers not connected — click Connect Fyers and log in (daily).");
+    if (!token) return { hits: [], scanned: 0, failed: 0, ranAt: Date.now(), error: "Fyers not connected — click Connect Fyers and log in (daily)." };
     const cfg: RsiConfig = { ...DEFAULT_RSI_CONFIG, ...(data.config ?? {}) } as RsiConfig;
     const now = Date.now();
     const hits: RsiHit[] = [];
@@ -55,7 +55,7 @@ export const scanRsiSetups = createServerFn({ method: "POST" })
         }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
-        if (/token|auth|-16|-15|-8/i.test(msg)) throw new Error("Fyers session expired — reconnect Fyers.");
+        if (/token|auth|-16|-15|-8/i.test(msg)) return { hits, scanned, failed, ranAt: now, error: "Fyers session expired — reconnect Fyers." };
         failed++;
       }
     }

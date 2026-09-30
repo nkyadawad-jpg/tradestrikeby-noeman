@@ -85,6 +85,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
     try {
       for (let i = 0; i < list.length && !stopRef.current; i += BATCH) {
         const res = await scan({ data: { bias, config: cfg, symbols: list.slice(i, i + BATCH) } });
+        if (res.error) { setConnected(false); toast.error(res.error); return; }
         all.push(...res.hits); scanned += res.scanned; failed += res.failed;
         all.sort((a, b) => b.score - a.score);
         setHits([...all]);
