@@ -15,9 +15,7 @@ import { SMM_ITEMS, PAPA_SETUPS, type PapaSetup } from "@/lib/screener-data";
 import { getAnalysis, searchSymbols, type SearchHit } from "@/lib/market.functions";
 import { TF_LABEL, type Analysis, type Timeframe } from "@/lib/indicators";
 import { LiveAnalysis } from "@/components/LiveAnalysis";
-import { OptionTradeModule } from "@/components/OptionTradeModule";
 import { ChainScanner } from "@/components/ChainScanner";
-import { PapaScanner } from "@/components/PapaScanner";
 import { RsiScanner } from "@/components/RsiScanner";
 import { OptionBreakoutScanner } from "@/components/OptionBreakoutScanner";
 import { HighProbScanner } from "@/components/HighProbScanner";
@@ -28,9 +26,9 @@ import { FnoStrike } from "@/components/FnoStrike";
 import { PositionalIntelligence } from "@/components/PositionalIntelligence";
 import { ExportButtons } from "@/components/ExportButtons";
 import { INDEX_REFS } from "@/lib/index-data";
-import { appendScanLog, clearScanLog, deleteScanLog, readScanLog, subscribeScanLog, type ScanLogEntry } from "@/lib/trade-log";
+import { appendScanLog } from "@/lib/trade-log";
 import { toast, Toaster } from "sonner";
-import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, SlidersHorizontal, ChevronDown, ClipboardList, BookOpen, Search, Loader2, CandlestickChart, Layers, Radar } from "lucide-react";
+import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, LineChart, SlidersHorizontal, ChevronDown, ClipboardList, Search, Loader2, CandlestickChart, Layers, Radar } from "lucide-react";
 
 
 export const Route = createFileRoute("/")({
@@ -137,9 +135,7 @@ function Screener() {
   const [oscTf, setOscTf] = useState<Timeframe>("daily");
   const [rrTarget, setRrTarget] = useState<number>(3);
   const [tfOpen, setTfOpen] = useState(false);
-  const [scanLog, setScanLog] = useState<ScanLogEntry[]>([]);
   const smmRef = useRef<HTMLDivElement>(null);
-  const logRef = useRef<HTMLDivElement>(null);
   const [symbol, setSymbol] = useState("");
   const [smm, setSmm] = useLocal<SmmState>(LS_SMM, {});
   const [trades, setTrades] = useLocal<TradeEntry[]>(LS_TRADES, []);
@@ -160,10 +156,6 @@ function Screener() {
   const [loading, setLoading] = useState(false);
   const [hits, setHits] = useState<SearchHit[]>([]);
 
-  useEffect(() => {
-    setScanLog(readScanLog());
-    return subscribeScanLog(() => setScanLog(readScanLog()));
-  }, []);
 
   useEffect(() => {
     const requestedTab = new URLSearchParams(window.location.search).get("tab");
@@ -470,9 +462,7 @@ function Screener() {
               <TabsList className="flex h-auto flex-wrap justify-start gap-0.5 rounded-none bg-transparent p-1">
                 <TabsTrigger value="smm" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><ClipboardList className="mr-1.5 h-3.5 w-3.5" />Double Screen</TabsTrigger>
                 <TabsTrigger value="papa" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />Price Sheet</TabsTrigger>
-                <TabsTrigger value="setups" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Radar className="mr-1.5 h-3.5 w-3.5" />PA Scan</TabsTrigger>
                 <TabsTrigger value="scanner" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Layers className="mr-1.5 h-3.5 w-3.5" />Chain Scanner</TabsTrigger>
-                <TabsTrigger value="options" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><CandlestickChart className="mr-1.5 h-3.5 w-3.5" />Options</TabsTrigger>
                 <TabsTrigger value="obo" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><CandlestickChart className="mr-1.5 h-3.5 w-3.5" />Option Breakouts</TabsTrigger>
                 <TabsTrigger value="mh" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />Momentum Hunter</TabsTrigger>
                 <TabsTrigger value="ii" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />Positional Trade Intelligence (TIDE)</TabsTrigger>
@@ -481,8 +471,6 @@ function Screener() {
                 <TabsTrigger value="isi" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />IndexStrike Intraday</TabsTrigger>
                 <TabsTrigger value="fsi" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />FNO Strike Intraday</TabsTrigger>
                 <TabsTrigger value="rsi" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />RSI Setups</TabsTrigger>
-                <TabsTrigger value="log" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Layers className="mr-1.5 h-3.5 w-3.5" />Trade Log <span className="ml-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[9px]">{scanLog.length}</span></TabsTrigger>
-                <TabsTrigger value="journal" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><BookOpen className="mr-1.5 h-3.5 w-3.5" />Journal <span className="ml-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[9px]">{trades.length}</span></TabsTrigger>
               </TabsList>
             </div>
 
@@ -552,24 +540,11 @@ function Screener() {
               />
             </TabsContent>
 
-            <TabsContent value="setups" className="mt-4">
-              <PapaScanner onScreen={(sym) => { setSymbol(sym); void fetchLive(sym); }} />
-            </TabsContent>
 
             <TabsContent value="rsi" className="mt-4">
               <RsiScanner onScreen={(sym) => { setSymbol(sym); void fetchLive(sym); }} />
             </TabsContent>
 
-            <TabsContent value="options" className="mt-4">
-              <OptionTradeModule
-
-                symbol={live?.symbol ?? symbol}
-                spot={live?.price}
-                bias={live ? live.suggested.side : "unknown"}
-                rrTarget={rrTarget}
-                context={live ? `${live.viewTf} view · ${live.candlePattern} · RSI ${live.rsi} · ${live.tideTf} · ATR ${live.atr} · support ${live.support} · resistance ${live.resistance}` : undefined}
-              />
-            </TabsContent>
 
 
             <TabsContent value="obo" className="mt-4">
@@ -596,113 +571,6 @@ function Screener() {
               <HighProbScanner />
             </TabsContent>
 
-            <TabsContent value="log" className="mt-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm text-muted-foreground">
-                  Every scan is logged here and kept until you delete it.
-                </p>
-                <div className="flex items-center gap-2">
-                  <ExportButtons
-                    targetRef={logRef}
-                    rows={() => scanLog.map(e => ({
-                      Logged: new Date(e.createdAt).toLocaleString("en-IN"),
-                      Source: e.kind, Symbol: e.symbol, Name: e.label,
-                      Setup: e.setup ?? "", Patterns: e.patterns ?? "", Bias: e.bias ?? "",
-                      Price: e.price ?? "", RSI: e.rsi ?? "", ADX: e.adx ?? "", BB: e.bb ?? "",
-                      Score: e.score ?? "", Notes: e.notes ?? "",
-                    }))}
-                    filename="trade-log"
-                    sheet="Trade Log"
-                  />
-                  <Button variant="ghost" size="sm" disabled={scanLog.length === 0}
-                    onClick={() => { clearScanLog(); toast.success("Trade log cleared"); }}>
-                    Clear all
-                  </Button>
-                </div>
-              </div>
-              <div ref={logRef} className="space-y-2">
-                {scanLog.length === 0 ? (
-                  <Card className="bg-panel border-border">
-                    <CardContent className="p-10 text-center text-sm text-muted-foreground">
-                      No scans logged yet. Run a screen or a PA scan.
-                    </CardContent>
-                  </Card>
-                ) : scanLog.map(e => (
-                  <Card key={e.id} className="bg-panel border-border">
-                    <CardContent className="flex items-start gap-3 p-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-sm font-semibold">{e.symbol}</span>
-                          <Badge variant="outline" className="text-[10px] uppercase">{e.kind}</Badge>
-                          {e.bias && <Badge variant="outline" className={e.bias === "Long" || e.bias === "Bullish" ? "border-bull text-bull text-[10px]" : "border-bear text-bear text-[10px]"}>{e.bias}</Badge>}
-                          {e.setup && <Badge variant="outline" className="text-[10px]">{e.setup}</Badge>}
-                          {e.patterns && <Badge variant="outline" className="border-gold/50 text-gold text-[10px] font-mono">{e.patterns}</Badge>}
-                        </div>
-                        <p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground">{e.label}</p>
-                        <p className="mt-1 font-mono text-[10px] text-muted-foreground">
-                          {new Date(e.createdAt).toLocaleString("en-IN")}
-                          {e.price != null && ` · ₹${e.price}`}
-                          {e.rsi != null && ` · RSI ${e.rsi}`}
-                          {e.adx != null && ` · ADX ${e.adx}`}
-                          {e.bb && ` · ${e.bb}`}
-                          {e.score != null && ` · Score ${e.score}`}
-                        </p>
-                        {e.notes && <p className="mt-1 text-[11px] text-muted-foreground">{e.notes}</p>}
-                      </div>
-                      <Button variant="ghost" size="icon" onClick={() => deleteScanLog(e.id)} aria-label="Delete log entry">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </TabsContent>
-
-            <TabsContent value="journal" className="mt-4">
-              {trades.length === 0 ? (
-                <Card className="bg-panel border-border">
-                  <CardContent className="p-10 text-center text-muted-foreground text-sm">
-                    No trades logged yet. Fill the entry panel and save your first setup.
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="space-y-2">
-                  {trades.map(t => (
-                    <Card key={t.id} className="bg-panel border-border">
-                      <CardContent className="p-4 flex items-start gap-4">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono font-semibold">{t.symbol}</span>
-                            <Badge variant="outline" className={t.side === "long" ? "border-bull text-bull" : "border-bear text-bear"}>
-                              {t.side === "long" ? <TrendingUp className="h-3 w-3 mr-1" /> : <TrendingDown className="h-3 w-3 mr-1" />}
-                              {t.side.toUpperCase()}
-                            </Badge>
-                            <Badge variant="secondary" className="text-xs">{t.mode}</Badge>
-                            {t.papa && <Badge className="bg-gold text-primary-foreground text-xs">{t.papa}</Badge>}
-                            <Badge variant="outline" className={t.rr >= 3 ? "border-bull text-bull" : "border-warn text-warn"}>
-                              R:R {t.rr}
-                            </Badge>
-                          </div>
-                          <div className="mt-2 grid grid-cols-4 gap-2 text-xs font-mono">
-                            <Metric label="Entry" value={t.entry} />
-                            <Metric label="Stop" value={t.stop} tone="bear" />
-                            <Metric label="Target" value={t.target} tone="bull" />
-                            <Metric label="Qty" value={t.qty} />
-                          </div>
-                          {t.notes && <p className="text-xs text-muted-foreground mt-2">{t.notes}</p>}
-                          <p className="text-[10px] text-muted-foreground mt-1 font-mono">
-                            {new Date(t.createdAt).toLocaleString()} · Score {t.score} · {t.verdict}
-                          </p>
-                        </div>
-                        <Button variant="ghost" size="icon" onClick={() => deleteTrade(t.id)}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </TabsContent>
           </Tabs>
         </div>
 
@@ -895,14 +763,6 @@ function NumField({ label, value, onChange }: { label: string; value: number | "
   );
 }
 
-function Metric({ label, value, tone }: { label: string; value: number; tone?: "bull" | "bear" }) {
-  return (
-    <div className="rounded border border-border p-2 bg-background/40">
-      <div className="text-[10px] uppercase text-muted-foreground">{label}</div>
-      <div className={`font-semibold ${tone === "bull" ? "text-bull" : tone === "bear" ? "text-bear" : ""}`}>{value}</div>
-    </div>
-  );
-}
 
 function PapaCard({ setup, selected, onSelect }: { setup: PapaSetup; selected: boolean; onSelect: () => void }) {
   const biasColor = setup.bias === "bull" ? "text-bull border-bull/40" : setup.bias === "bear" ? "text-bear border-bear/40" : "text-muted-foreground border-border";
