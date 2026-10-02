@@ -139,6 +139,10 @@ export function InvestingIntelligence() {
               <SelectTrigger className="h-8 w-48"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="all">Momentum + Swing</SelectItem><SelectItem value="MOMENTUM BULLISH">Momentum bullish</SelectItem><SelectItem value="MOMENTUM BEARISH">Momentum bearish</SelectItem><SelectItem value="SWING">Swing</SelectItem></SelectContent>
             </Select>
+            <Select value={st} onValueChange={setSt}>
+              <SelectTrigger className="h-8 w-52"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="all">All statuses</SelectItem>{II_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+            </Select>
             {(["m", "w", "d"] as const).map(k => (
               <label key={k} className="flex items-center gap-1.5">{k === "m" ? "Monthly" : k === "w" ? "Weekly" : "Daily"} RSI ≥
                 <Input type="number" value={rsi[k]} onChange={e => setRsi(p => ({ ...p, [k]: e.target.value }))} placeholder={k === "d" ? "50" : "60"} className="h-7 w-14 font-mono" />
@@ -149,6 +153,23 @@ export function InvestingIntelligence() {
             {res && <Button size="sm" variant="ghost" className="h-7 text-bear" onClick={() => { saveRes(null); toast.success("Saved results cleared"); }}><Trash2 className="mr-1 h-3.5 w-3.5" />Clear saved results</Button>}
           </div>
           {res && <p className="font-mono text-[11px] text-muted-foreground">Last update {new Date(res.at).toLocaleString("en-IN")} · {res.results.length} bullish · {shown.length} after filters · {res.missing.length} data errors</p>}
+          {res && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              {([
+                ["Scanned", res.results.length + res.missing.length, "text-foreground"],
+                ["Bullish candidates", res.results.length, "text-gold"],
+                ["Strong momentum", res.results.filter(r => r.classes.includes("STRONG MOMENTUM")).length, "text-bull"],
+                ["Breakout", res.results.filter(r => r.status === "BREAKOUT").length, "text-bull"],
+                ["Bullish pullback", res.results.filter(r => r.status === "BULLISH PULLBACK").length, "text-warn"],
+                ["Long-term leaders", res.results.filter(r => r.classes.includes("LONG-TERM TREND LEADER")).length, "text-bull"],
+              ] as [string, number, string][]).map(([l, v, c]) => (
+                <div key={l} className="rounded-md border border-border p-2 text-center">
+                  <div className={`font-mono text-lg font-bold ${c}`}>{v}</div>
+                  <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{l}</div>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 
