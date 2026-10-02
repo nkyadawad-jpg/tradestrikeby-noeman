@@ -30,7 +30,7 @@ export type IiResult = {
   monthly: TfSnap; weekly: TfSnap; daily: TfSnap;
   ema: { e20: number; e50: number; e100: number | null; e200: number | null };
   rsiCategory: string; classes: IiClass[]; primary: IiClass;
-  returns: { m1: number | null; m3: number | null; m6: number | null; y1: number | null };
+  returns: { d15: number | null; m1: number | null; m3: number | null; m6: number | null; y1: number | null };
   rs: { m3: number | null; m6: number | null; y1: number | null };
   high52: number; low52: number; distHighPct: number; atrPct: number; maxDd1y: number;
   volRatio: number; accumRatio: number; breakouts: string[];
@@ -128,7 +128,7 @@ export function analyzeInvest(symbol: string, group: "fno" | "other" | "listed",
     }
   }
 
-  const returns = { m1: ret(cl, 21), m3: ret(cl, 63), m6: ret(cl, 126), y1: ret(cl, 250) };
+  const returns = { d15: ret(cl, 15), m1: ret(cl, 21), m3: ret(cl, 63), m6: ret(cl, 126), y1: ret(cl, 250) };
   const bcl = bench?.map(x => x.c) ?? [];
   const rsd = (n: number) => { const a = ret(cl, n), b = ret(bcl, n); return a != null && b != null ? r2(a - b) : null; };
   const rs = { m3: rsd(63), m6: rsd(126), y1: rsd(250) };
