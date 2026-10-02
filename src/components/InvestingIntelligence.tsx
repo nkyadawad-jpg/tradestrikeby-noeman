@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, Plug, RefreshCw, Star, Square } from "lucide-react";
+import { Loader2, Plug, RefreshCw, Star, Square, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { fyersStatus } from "@/lib/obo.functions";
 import { scanInvest, II_UNIVERSE, II_ALL, type IiResult } from "@/lib/invest.functions";
@@ -16,6 +16,9 @@ import { ExportButtons } from "@/components/ExportButtons";
 import { TradePoster } from "@/components/TradePoster";
 
 const WL_KEY = "ii-watchlist";
+const RES_KEY = "tw-results";
+const MIN_SCORE = 70;
+const ttCls = (t?: string) => t === "MOMENTUM BULLISH" ? "text-bull" : t === "MOMENTUM BEARISH" ? "text-bear" : "text-gold";
 const fmt = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("en-IN", { maximumFractionDigits: 2 }));
 
 export function InvestingIntelligence() {
@@ -25,7 +28,8 @@ export function InvestingIntelligence() {
   const [horizon, setHorizon] = useState<Horizon>("6m");
   const [scope, setScope] = useState<"all" | "fno" | "other" | "listed" | "nse" | "watch">("all");
   const [strategy, setStrategy] = useState<string>("all");
-  const [minScore, setMinScore] = useState(60);
+  const [minScore, setMinScore] = useState(MIN_SCORE);
+  const [tt, setTt] = useState("all");
   const [rsi, setRsi] = useState({ m: "", w: "", d: "" });
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,7 +42,10 @@ export function InvestingIntelligence() {
   useEffect(() => {
     status().then(s => setConnected(s.connected)).catch(() => setConnected(false));
     try { setWatch(JSON.parse(localStorage.getItem(WL_KEY) ?? "[]")); } catch { /* ignore */ }
+    try { const saved = localStorage.getItem(RES_KEY); if (saved) setRes(JSON.parse(saved)); } catch { /* ignore */ }
   }, []);
+  const saveRes = (r: typeof res) => { setRes(r); try { if (r) localStorage.setItem(RES_KEY, JSON.stringify(r)); else localStorage.removeItem(RES_KEY); } catch { /* storage full */ } };
+  const removeStock = (sym: string) => { if (res) saveRes({ ...res, results: res.results.filter(x => x.symbol !== sym) }); setWatch(p => { const n = p.filter(x => x !== sym); localStorage.setItem(WL_KEY, JSON.stringify(n)); return n; }); toast.success(`${sym} removed`); };
   const toggleWatch = (s: string) => setWatch(p => { const n = p.includes(s) ? p.filter(x => x !== s) : [...p, s]; localStorage.setItem(WL_KEY, JSON.stringify(n)); return n; });
 
   const list = useMemo(() => {
@@ -64,15 +71,16 @@ export function InvestingIntelligence() {
         const part = await scan({ data: { items: list.slice(i, i + B), horizon } });
         r.results.push(...part.results); r.missing.push(...part.missing);
         r.results.sort((a, b) => b.score - a.score);
-        setRes({ ...r, at: part.at });
+        saveRes({ ...r, results: r.results.filter(x => x.score >= MIN_SCORE), at: part.at });
         toast.loading(`Scanning ${Math.min(i + B, list.length)}/${list.length}…`, { id: tid });
       }
-      toast.success(`${r.results.length} bullish candidates found`);
+      toast.success(`${r.results.filter(x => x.score >= MIN_SCORE).length} setups with score ≥ ${MIN_SCORE}`);
     } catch (e) { toast.error(e instanceof Error ? e.message : "Scan failed"); }
     finally { toast.dismiss(tid); setBusy(false); }
   }
 
-  const shown = (res?.results ?? []).filter(r => r.score >= minScore
+  const shown = (res?.results ?? []).filter(r => r.score >= Math.max(MIN_SCORE, minScore)
+    && (tt === "all" || r.tradeType === tt)
     && (strategy === "all" || r.classes.includes(strategy as never))
     && (rsi.m === "" || (r.monthly.rsi ?? 0) >= Number(rsi.m))
     && (rsi.w === "" || (r.weekly.rsi ?? 0) >= Number(rsi.w))
@@ -84,12 +92,13 @@ export function InvestingIntelligence() {
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <CardTitle className="text-sm uppercase tracking-wide text-gold">Investing Intelligence</CardTitle>
-              <p className="mt-1 text-xs text-muted-foreground">High-strength bullish stocks for 3 months, 6 months, 1 year & long-term holding · Monthly + Weekly + Daily from Fyers · completed candles only</p>
+              <CardTitle className="text-sm uppercase tracking-wide text-gold">TIDE/WAVE Positional Setups</CardTitle>
+              <p className="mt-1 text-xs text-muted-foreground">High-strength bullish stocks for 3 months, 6 months, 1 year & long-term holding · Monthly + Weekly + Daily from Fyers · completed candles only · only score ≥ 70 shown · Momentum = Stoch ≥ 70 & RSI ≥ 60 (bull) or RSI ≤ 40 & Stoch ≤ 30 (bear), otherwise Swing</p>
             </div>
-            {connected ? <Badge className="bg-bull text-primary-foreground">Fyers connected</Badge> : (
-              <Button asChild variant="outline" size="sm"><a href="/api/public/fyers-login"><Plug className="mr-1.5 h-4 w-4" />Connect Fyers</a></Button>
-            )}
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className={connected ? "border-bull/30 bg-bull/15 text-bull" : "border-bear/30 bg-bear/15 text-bear"}>{connected ? "Fyers live" : "Fyers not connected"}</Badge>
+              <Button asChild variant="outline" size="sm"><a href="/api/public/fyers-login"><Plug className="mr-1.5 h-4 w-4" />{connected ? "Reconnect Fyers" : "Connect Fyers"}</a></Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -123,14 +132,19 @@ export function InvestingIntelligence() {
               <SelectTrigger className="h-8 w-64"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="all">All strategies</SelectItem>{II_CLASSES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
             </Select>
-            <label className="flex items-center gap-1.5">Min score<Input type="number" value={minScore} onChange={e => setMinScore(Number(e.target.value) || 0)} className="h-7 w-16 font-mono" /></label>
+            <label className="flex items-center gap-1.5">Min score<Input type="number" min={MIN_SCORE} value={minScore} onChange={e => setMinScore(Math.max(MIN_SCORE, Number(e.target.value) || MIN_SCORE))} className="h-7 w-16 font-mono" /></label>
+            <Select value={tt} onValueChange={setTt}>
+              <SelectTrigger className="h-8 w-48"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="all">Momentum + Swing</SelectItem><SelectItem value="MOMENTUM BULLISH">Momentum bullish</SelectItem><SelectItem value="MOMENTUM BEARISH">Momentum bearish</SelectItem><SelectItem value="SWING">Swing</SelectItem></SelectContent>
+            </Select>
             {(["m", "w", "d"] as const).map(k => (
               <label key={k} className="flex items-center gap-1.5">{k === "m" ? "Monthly" : k === "w" ? "Weekly" : "Daily"} RSI ≥
                 <Input type="number" value={rsi[k]} onChange={e => setRsi(p => ({ ...p, [k]: e.target.value }))} placeholder={k === "d" ? "50" : "60"} className="h-7 w-14 font-mono" />
               </label>
             ))}
             <Button size="sm" variant="ghost" className="h-7" onClick={() => setRsi({ m: "60", w: "60", d: "50" })}>Strong RSI alignment</Button>
-            <Button size="sm" variant="ghost" className="h-7" onClick={() => { setRsi({ m: "", w: "", d: "" }); setStrategy("all"); setMinScore(0); }}>Clear</Button>
+            <Button size="sm" variant="ghost" className="h-7" onClick={() => { setRsi({ m: "", w: "", d: "" }); setStrategy("all"); setTt("all"); setMinScore(MIN_SCORE); }}>Clear</Button>
+            {res && <Button size="sm" variant="ghost" className="h-7 text-bear" onClick={() => { saveRes(null); toast.success("Saved results cleared"); }}><Trash2 className="mr-1 h-3.5 w-3.5" />Clear saved results</Button>}
           </div>
           {res && <p className="font-mono text-[11px] text-muted-foreground">Last update {new Date(res.at).toLocaleString("en-IN")} · {res.results.length} bullish · {shown.length} after filters · {res.missing.length} data errors</p>}
         </CardContent>
@@ -144,7 +158,7 @@ export function InvestingIntelligence() {
               {shown.length === 0 ? <p className="text-xs text-muted-foreground">No bullish candidates match these filters yet.</p> : (
                 <Table>
                   <TableHeader><TableRow>
-                    {["", "#", "Stock", "Price", "Category", "RSI M/W/D", "Trend M/W/D", "3M / 6M / 1Y %", "RS 6M", "Vol acc.", "From 52W H", "Entry", "Invalidation", "Score"].map(h => <TableHead key={h}>{h}</TableHead>)}
+                    {["", "#", "Stock", "Price", "Category", "Trade type", "RSI M/W/D", "Trend M/W/D", "3M / 6M / 1Y %", "RS 6M", "Vol acc.", "From 52W H", "Entry", "Invalidation", "Score", ""].map(h => <TableHead key={h}>{h}</TableHead>)}
                   </TableRow></TableHeader>
                   <TableBody>
                     {shown.map((r, i) => (
@@ -154,6 +168,7 @@ export function InvestingIntelligence() {
                         <TableCell className="font-mono text-xs font-bold">{r.symbol}<div className="text-[10px] font-normal text-muted-foreground">{r.group === "fno" ? "F&O" : r.group === "other" ? "Nifty 500" : "NSE listed"}</div></TableCell>
                         <TableCell className="font-mono text-xs">₹{fmt(r.price)}<div className={`text-[10px] ${r.changePct >= 0 ? "text-bull" : "text-bear"}`}>{r.changePct}%</div></TableCell>
                         <TableCell className="text-xs">{r.primary}<div className="text-[10px] text-muted-foreground">{r.rsiCategory}</div></TableCell>
+                        <TableCell className={`text-xs font-semibold ${ttCls(r.tradeType)}`}>{r.tradeType ?? "—"}<div className="font-mono text-[10px] font-normal text-muted-foreground">Stoch {r.stochK ?? "—"} · RSI D {fmt(r.daily.rsi)}</div></TableCell>
                         <TableCell className="font-mono text-xs">{fmt(r.monthly.rsi)}/{fmt(r.weekly.rsi)}/{fmt(r.daily.rsi)}</TableCell>
                         <TableCell className="font-mono text-xs">{[r.monthly, r.weekly, r.daily].map((t, k) => <span key={k} className={t.trend === "Bullish" ? "text-bull" : t.trend === "Bearish" ? "text-bear" : "text-muted-foreground"}>{k ? " / " : ""}{t.trend === "Bullish" ? "▲" : t.trend === "Bearish" ? "▼" : "•"}</span>)}</TableCell>
                         <TableCell className="font-mono text-xs">{r.returns.m3?.toFixed(1) ?? "—"} / {r.returns.m6?.toFixed(1) ?? "—"} / {r.returns.y1?.toFixed(1) ?? "—"}</TableCell>
@@ -163,6 +178,7 @@ export function InvestingIntelligence() {
                         <TableCell className="font-mono text-xs">₹{fmt(r.entry)}</TableCell>
                         <TableCell className="font-mono text-xs text-bear">₹{fmt(r.invalidation)}</TableCell>
                         <TableCell className="font-mono text-sm font-bold text-gold">{r.score}<div className="text-[10px] font-normal text-muted-foreground">{r.grade}</div></TableCell>
+                        <TableCell onClick={e => e.stopPropagation()}><Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-bear" title="Delete stock" onClick={() => removeStock(r.symbol)}><Trash2 className="h-4 w-4" /></Button></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -180,15 +196,15 @@ export function InvestingIntelligence() {
       </div>
 
       {res && shown.length > 0 && (
-        <ExportButtons targetRef={ref} filename={`investing-${horizon}`} sheet="Investing Intelligence" rows={() => shown.map(r => ({
-          Stock: r.symbol, Group: r.group, Price: r.price, Category: r.primary, "All classes": r.classes.join(" | "), "RSI category": r.rsiCategory,
+        <ExportButtons targetRef={ref} filename={`tide-wave-${horizon}`} sheet="TIDE-WAVE Positional" rows={() => shown.map(r => ({
+          Stock: r.symbol, Group: r.group, Price: r.price, Category: r.primary, "Trade type": r.tradeType ?? "", "Stochastic %K (D)": r.stochK ?? "", "All classes": r.classes.join(" | "), "RSI category": r.rsiCategory,
           "RSI M": r.monthly.rsi ?? "—", "RSI W": r.weekly.rsi ?? "—", "RSI D": r.daily.rsi ?? "—",
           "Trend M": r.monthly.trend, "Trend W": r.weekly.trend, "Trend D": r.daily.trend,
           "Ret 3M %": r.returns.m3 ?? "—", "Ret 6M %": r.returns.m6 ?? "—", "Ret 1Y %": r.returns.y1 ?? "—",
           "RS 3M": r.rs.m3 ?? "—", "RS 6M": r.rs.m6 ?? "—", "RS 1Y": r.rs.y1 ?? "—", "Accumulation": r.accumRatio, "Vol 20/50": r.volRatio,
           "52W high": r.high52, "From 52W high %": r.distHighPct, "ATR %": r.atrPct, "Max DD 1Y %": r.maxDd1y,
           Entry: r.entry, "Entry type": r.entryType, Invalidation: r.invalidation, Targets: r.targets.map(t => `${t.label} ${t.value}`).join(" | "),
-          Score: r.score, Grade: r.grade, Why: r.why.join(" "), Risks: r.risks.join(" "),
+          Score: r.score, Grade: r.grade, Why: r.why.join(" "), Risks: r.risks.join(" "), "Entry note": r.entryNote, "Invalidation rule": r.invalidationNote, "Score breakdown": r.breakdown.map(b => `${b.k} ${b.pts}/${b.max} (${b.note})`).join(" | "), "Candle date": new Date(r.asOf).toLocaleDateString("en-IN"),
         }))} />
       )}
 
@@ -209,11 +225,11 @@ function Report({ r }: { r: IiResult }) {
     <>
       <DialogHeader><DialogTitle className="text-base">Investment Research Report — {r.symbol}</DialogTitle></DialogHeader>
       <TradePoster d={{
-        module: `Investing Intelligence · ${HORIZON_LABEL[r.horizon]}`, symbol: r.symbol, subtitle: `${r.primary} · ${r.rsiCategory}`,
+        module: `TIDE/WAVE Positional · ${HORIZON_LABEL[r.horizon]}`, symbol: r.symbol, subtitle: `${r.primary} · ${r.rsiCategory}`,
         direction: "bull", badge: r.primary, score: r.score, grade: r.grade,
         entry: r.entry, entryType: r.entryType, entryNote: r.entryNote, stop: r.invalidation, t1, t2, t3,
         risk: +risk.toFixed(2), rr1: rr(t1), rr2: rr(t2), current: r.price, trigger: null,
-        stats: [["RSI M", fmt(r.monthly.rsi)], ["RSI W", fmt(r.weekly.rsi)], ["RSI D", fmt(r.daily.rsi)], ["RS 6M", `${r.rs.m6 ?? "—"}%`]],
+        stats: [["RSI M", fmt(r.monthly.rsi)], ["RSI W", fmt(r.weekly.rsi)], ["RSI D", fmt(r.daily.rsi)], ["RS 6M", `${r.rs.m6 ?? "—"}%`], ["Trade type", r.tradeType ?? "—"], ["Stoch %K", fmt(r.stochK)]],
         invalidates: r.invalidationNote + ` (₹${fmt(r.invalidation)}).`, candleAt: r.asOf, filename: `${r.symbol}-investment-card`,
         analysisDetails: {
           summary: `${r.symbol} qualifies as ${r.primary} for a ${HORIZON_LABEL[r.horizon].toLowerCase()} horizon with a score of ${r.score}/100 (${r.grade}). Classes: ${r.classes.join(", ")}.`,

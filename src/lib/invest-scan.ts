@@ -1,6 +1,6 @@
 /** Investing Intelligence engine — bullish-only, multi-timeframe (Monthly / Weekly / Daily) investment scoring.
  *  Pure functions on real completed candles. No look-ahead: forming weekly/monthly bars are dropped. */
-import { ema, rsiSeries, resample, type Candle } from "./indicators";
+import { ema, rsiSeries, resample, stochastic, type Candle } from "./indicators";
 
 export type Horizon = "3m" | "6m" | "1y" | "lt";
 export const HORIZON_LABEL: Record<Horizon, string> = { "3m": "3 Month Momentum", "6m": "6 Month Momentum", "1y": "1 Year Investment", lt: "Long-Term Investment" };
@@ -38,7 +38,13 @@ export type IiResult = {
   why: string[]; risks: string[]; invalidation: number; invalidationNote: string;
   targets: { label: string; value: number }[]; entry: number; entryType: string; entryNote: string;
   closes: number[]; wRsi: number[];
+  stochK: number; tradeType: TradeType;
 };
+export type TradeType = "MOMENTUM BULLISH" | "MOMENTUM BEARISH" | "SWING";
+/** Momentum bullish: daily Stoch %K ≥ 70 and RSI ≥ 60; bearish: RSI ≤ 40 and Stoch ≤ 30; otherwise swing. */
+export function tradeTypeOf(rsi: number, k: number): TradeType {
+  return k >= 70 && rsi >= 60 ? "MOMENTUM BULLISH" : rsi <= 40 && k <= 30 ? "MOMENTUM BEARISH" : "SWING";
+}
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const last = (a: number[]) => { for (let i = a.length - 1; i >= 0; i--) if (Number.isFinite(a[i]!)) return a[i]!; return null; };
@@ -212,12 +218,14 @@ export function analyzeInvest(symbol: string, group: "fno" | "other" | "listed",
   if ((rs.m3 ?? 0) < 0) risks.push("Underperforming NIFTY over the last 3 months.");
   if (!bench) risks.push("Benchmark unavailable — relative strength not scored.");
 
+  const sk = stochastic(d).k, stochK = r2(sk[sk.length - 1] ?? 50);
+  const tradeType = tradeTypeOf(dR, stochK);
   const wRsi = rsiSeries(w.map(x => x.c), 14).slice(-60).map(v => (Number.isFinite(v) ? r2(v) : 50));
   return {
     symbol, group, horizon, price: r2(price), changePct: r2((price / cl[cl.length - 2]! - 1) * 100), asOf: d[d.length - 1]!.t,
     monthly: M, weekly: W, daily: D, ema: { e20: r2(e20), e50: r2(e50), e100: e100 != null ? r2(e100) : null, e200: e200 != null ? r2(e200) : null },
     rsiCategory, classes, primary, returns, rs, high52: r2(high52), low52: r2(low52), distHighPct, atrPct, maxDd1y: r2(maxDd),
     volRatio, accumRatio, breakouts, score, grade, breakdown, why, risks, invalidation, invalidationNote: inv.n, targets,
-    entry: r2(entry), entryType, entryNote, closes: cl.slice(-250).map(r2), wRsi,
+    entry: r2(entry), entryType, entryNote, closes: cl.slice(-250).map(r2), wRsi, stochK, tradeType,
   };
 }
