@@ -82,7 +82,7 @@ export async function downloadPdf(node: HTMLElement | null, filename: string) {
       ctx.fillStyle = bg; ctx.fillRect(0, 0, part.width, h);
       ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
       if (page > 0) pdf.addPage();
-      pdf.setFillColor(bg); pdf.rect(0, 0, pageW, pageH, "F");
+      { const m = bg.match(/\d+(\.\d+)?/g)?.map(Number) ?? [255, 255, 255]; pdf.setFillColor(m[0] ?? 255, m[1] ?? 255, m[2] ?? 255); } pdf.rect(0, 0, pageW, pageH, "F");
       pdf.addImage(part.toDataURL("image/jpeg", 0.92), "JPEG", margin, margin, usableW, h / pxPerMm);
     }
     const blob = pdf.output("blob");
