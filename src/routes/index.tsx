@@ -548,24 +548,11 @@ function Screener() {
               />
             </TabsContent>
 
-            <TabsContent value="setups" className="mt-4">
-              <PapaScanner onScreen={(sym) => { setSymbol(sym); void fetchLive(sym); }} />
-            </TabsContent>
 
             <TabsContent value="rsi" className="mt-4">
               <RsiScanner onScreen={(sym) => { setSymbol(sym); void fetchLive(sym); }} />
             </TabsContent>
 
-            <TabsContent value="options" className="mt-4">
-              <OptionTradeModule
-
-                symbol={live?.symbol ?? symbol}
-                spot={live?.price}
-                bias={live ? live.suggested.side : "unknown"}
-                rrTarget={rrTarget}
-                context={live ? `${live.viewTf} view · ${live.candlePattern} · RSI ${live.rsi} · ${live.tideTf} · ATR ${live.atr} · support ${live.support} · resistance ${live.resistance}` : undefined}
-              />
-            </TabsContent>
 
 
             <TabsContent value="obo" className="mt-4">
