@@ -202,6 +202,7 @@ export function analyzeInvest(symbol: string, group: "fno" | "other" | "listed",
   else if (classes.includes("BULLISH PULLBACK")) { entry = r2(Math.max(price, e50)); entryType = "Accumulate on pullback support"; entryNote = "Pullback within a bullish long-term trend — staggered buying near support."; }
 
   const why: string[] = [];
+  const risks0: string[] = [];
   if (mR > 60) why.push(`Monthly RSI ${mR} is above 60 — long-term momentum is strong.`);
   if (wR > 60) why.push(`Weekly RSI ${wR} is above 60.`);
   if (dR > 50) why.push(`Daily RSI ${dR} is above 50.`);
@@ -214,7 +215,7 @@ export function analyzeInvest(symbol: string, group: "fno" | "other" | "listed",
   else if (returns.m1 != null) risks0.push(`1-month momentum is negative at ${returns.m1.toFixed(1)}%.`);
   if (accumRatio >= 1.3) why.push(`Up-day volume is ${accumRatio}× down-day volume (accumulation).`);
   breakouts.forEach(b => why.push(`${b} on the daily chart.`));
-  const risks: string[] = [];
+  const risks: string[] = [...risks0];
   if (over) risks.push("Overextended versus moving averages — risk of a sharp pullback.");
   if (atrPct > 3.5) risks.push(`High volatility (ATR ${atrPct}%).`);
   if (maxDd > 30) risks.push(`Deep drawdown in the last year (${maxDd.toFixed(1)}%).`);
