@@ -15,10 +15,10 @@ import { NSE_ALL } from "@/lib/nse-all";
 import { fyersStatus } from "@/lib/obo.functions";
 import { DEFAULT_RSI_CONFIG, type RsiConfig, type RsiZone } from "@/lib/rsi-setups";
 import { toast } from "sonner";
-import { RefreshCw, Loader2, TrendingUp, TrendingDown, LineChart as LineIcon, Search, Plug, Download, Moon, Printer, Sun } from "lucide-react";
+import { RefreshCw, Loader2, TrendingUp, TrendingDown, LineChart as LineIcon, Search, Plug, Download, Moon, Printer, Sun, FileText } from "lucide-react";
 import { ExportButtons } from "@/components/ExportButtons";
 import { appendScanLog } from "@/lib/trade-log";
-import { downloadJpeg, stamp } from "@/lib/exporters";
+import { downloadJpeg, downloadPdf, stamp } from "@/lib/exporters";
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, ReferenceArea, ReferenceLine, Tooltip as RTooltip } from "recharts";
 
 type Bias = "both" | "bull" | "bear";
@@ -391,6 +391,9 @@ function RsiPoster({ hit, zones }: { hit: RsiHit; zones: ZoneSettings }) {
           <Button size="sm" variant="outline" onClick={printPoster}><Printer className="mr-1.5 h-4 w-4" />Print</Button>
           <Button size="sm" variant="outline" onClick={() => downloadJpeg(ref.current, `rsi-${hit.symbol}-${theme}-${stamp()}`).then(() => toast.success(`${theme === "light" ? "White" : "Dark"} RSI poster downloaded`)).catch(e => toast.error(String(e)))}>
             <Download className="mr-1.5 h-4 w-4" />Download poster
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => downloadPdf(ref.current, `rsi-${hit.symbol}-${theme}-${stamp()}`).then(() => toast.success("A4 PDF ready")).catch(e => toast.error(String(e)))}>
+            <FileText className="mr-1.5 h-4 w-4" />A4 PDF
           </Button>
         </div>
       </div>
