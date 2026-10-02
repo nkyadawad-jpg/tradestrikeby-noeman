@@ -158,7 +158,7 @@ export function InvestingIntelligence() {
               {shown.length === 0 ? <p className="text-xs text-muted-foreground">No bullish candidates match these filters yet.</p> : (
                 <Table>
                   <TableHeader><TableRow>
-                    {["", "#", "Stock", "Price", "Category", "Trade type", "RSI M/W/D", "Trend M/W/D", "3M / 6M / 1Y %", "RS 6M", "Vol acc.", "From 52W H", "Entry", "Invalidation", "Score", ""].map(h => <TableHead key={h}>{h}</TableHead>)}
+                    {["", "#", "Stock", "Price", "Category", "Trade type", "RSI M/W/D", "Trend M/W/D", "Mom 15D / 1M %", "3M / 6M / 1Y %", "RS 6M", "Vol acc.", "From 52W H", "Entry", "Invalidation", "Score", ""].map(h => <TableHead key={h}>{h}</TableHead>)}
                   </TableRow></TableHeader>
                   <TableBody>
                     {shown.map((r, i) => (
@@ -171,6 +171,7 @@ export function InvestingIntelligence() {
                         <TableCell className={`text-xs font-semibold ${ttCls(r.tradeType)}`}>{r.tradeType ?? "—"}<div className="font-mono text-[10px] font-normal text-muted-foreground">Stoch {r.stochK ?? "—"} · RSI D {fmt(r.daily.rsi)}</div></TableCell>
                         <TableCell className="font-mono text-xs">{fmt(r.monthly.rsi)}/{fmt(r.weekly.rsi)}/{fmt(r.daily.rsi)}</TableCell>
                         <TableCell className="font-mono text-xs">{[r.monthly, r.weekly, r.daily].map((t, k) => <span key={k} className={t.trend === "Bullish" ? "text-bull" : t.trend === "Bearish" ? "text-bear" : "text-muted-foreground"}>{k ? " / " : ""}{t.trend === "Bullish" ? "▲" : t.trend === "Bearish" ? "▼" : "•"}</span>)}</TableCell>
+                        <TableCell className="font-mono text-xs"><span className={(r.returns.d15 ?? 0) >= 0 ? "text-bull" : "text-bear"}>{r.returns.d15?.toFixed(1) ?? "—"}</span> / <span className={(r.returns.m1 ?? 0) >= 0 ? "text-bull" : "text-bear"}>{r.returns.m1?.toFixed(1) ?? "—"}</span></TableCell>
                         <TableCell className="font-mono text-xs">{r.returns.m3?.toFixed(1) ?? "—"} / {r.returns.m6?.toFixed(1) ?? "—"} / {r.returns.y1?.toFixed(1) ?? "—"}</TableCell>
                         <TableCell className={`font-mono text-xs ${(r.rs.m6 ?? 0) >= 0 ? "text-bull" : "text-bear"}`}>{r.rs.m6 ?? "—"}</TableCell>
                         <TableCell className="font-mono text-xs">{r.accumRatio}×</TableCell>
@@ -200,7 +201,7 @@ export function InvestingIntelligence() {
           Stock: r.symbol, Group: r.group, Price: r.price, Category: r.primary, "Trade type": r.tradeType ?? "", "Stochastic %K (D)": r.stochK ?? "", "All classes": r.classes.join(" | "), "RSI category": r.rsiCategory,
           "RSI M": r.monthly.rsi ?? "—", "RSI W": r.weekly.rsi ?? "—", "RSI D": r.daily.rsi ?? "—",
           "Trend M": r.monthly.trend, "Trend W": r.weekly.trend, "Trend D": r.daily.trend,
-          "Ret 3M %": r.returns.m3 ?? "—", "Ret 6M %": r.returns.m6 ?? "—", "Ret 1Y %": r.returns.y1 ?? "—",
+          "Ret 15D %": r.returns.d15 ?? "—", "Ret 1M %": r.returns.m1 ?? "—", "Ret 3M %": r.returns.m3 ?? "—", "Ret 6M %": r.returns.m6 ?? "—", "Ret 1Y %": r.returns.y1 ?? "—",
           "RS 3M": r.rs.m3 ?? "—", "RS 6M": r.rs.m6 ?? "—", "RS 1Y": r.rs.y1 ?? "—", "Accumulation": r.accumRatio, "Vol 20/50": r.volRatio,
           "52W high": r.high52, "From 52W high %": r.distHighPct, "ATR %": r.atrPct, "Max DD 1Y %": r.maxDd1y,
           Entry: r.entry, "Entry type": r.entryType, Invalidation: r.invalidation, Targets: r.targets.map(t => `${t.label} ${t.value}`).join(" | "),
@@ -229,7 +230,7 @@ function Report({ r }: { r: IiResult }) {
         direction: "bull", badge: r.primary, score: r.score, grade: r.grade,
         entry: r.entry, entryType: r.entryType, entryNote: r.entryNote, stop: r.invalidation, t1, t2, t3,
         risk: +risk.toFixed(2), rr1: rr(t1), rr2: rr(t2), current: r.price, trigger: null,
-        stats: [["RSI M", fmt(r.monthly.rsi)], ["RSI W", fmt(r.weekly.rsi)], ["RSI D", fmt(r.daily.rsi)], ["RS 6M", `${r.rs.m6 ?? "—"}%`], ["Trade type", r.tradeType ?? "—"], ["Stoch %K", fmt(r.stochK)]],
+        stats: [["RSI M", fmt(r.monthly.rsi)], ["RSI W", fmt(r.weekly.rsi)], ["RSI D", fmt(r.daily.rsi)], ["Mom 15D", `${r.returns.d15?.toFixed(1) ?? "—"}%`], ["Mom 1M", `${r.returns.m1?.toFixed(1) ?? "—"}%`], ["RS 6M", `${r.rs.m6 ?? "—"}%`], ["Trade type", r.tradeType ?? "—"], ["Stoch %K", fmt(r.stochK)]],
         invalidates: r.invalidationNote + ` (₹${fmt(r.invalidation)}).`, candleAt: r.asOf, filename: `${r.symbol}-investment-card`,
         analysisDetails: {
           summary: `${r.symbol} qualifies as ${r.primary} for a ${HORIZON_LABEL[r.horizon].toLowerCase()} horizon with a score of ${r.score}/100 (${r.grade}). Classes: ${r.classes.join(", ")}.`,
