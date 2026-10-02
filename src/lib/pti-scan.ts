@@ -280,9 +280,17 @@ export function analyzePti(symbol: string, fno: boolean, daily: Candle[], weekly
     : (en.resistance ? en.resistance[1] + 0.25 * A : Math.max(...h4.slice(-10).map(x => x.h)) + 0.25 * A);
   if (en.best && (en.best.type.includes("BREAK") || en.best.type.includes("RETEST"))) invalidation = lvl - sg * A;
   if (Math.abs(px - invalidation) < 0.6 * A) invalidation = px - sg * A;
-  const risk = Math.abs(px - invalidation);
-  const target = dirB ? (en.resistance && en.resistance[0] > px + 0.5 * risk ? en.resistance[0] : px + 2 * risk) : (en.support && en.support[1] < px - 0.5 * risk ? en.support[1] : px - 2 * risk);
-  const rr = Math.abs(target - px) / (risk || 1);
+  // Targets are measured from the actionable edge of the entry zone, not the
+  // latest candle close. T1 uses a nearby structural level only when it lies
+  // before 2R; T2 is always the farther 2R objective.
+  const entryRef = dirB ? entryHi : entryLo;
+  const risk = Math.abs(entryRef - invalidation);
+  const oneR = entryRef + sg * risk;
+  const twoR = entryRef + sg * 2 * risk;
+  const structural = dirB ? en.resistance?.[0] : en.support?.[1];
+  const structuralR = structural == null ? 0 : (structural - entryRef) * sg / (risk || 1);
+  const target = structural != null && structuralR >= 0.5 && structuralR < 2 ? structural : oneR;
+  const rr = Math.abs(target - entryRef) / (risk || 1);
 
   const confirmedEma = em.candleOk && (em.state.includes("CROSS") || em.state.includes("EXPANSION"));
   const brokeInval = dirB ? last(daily).c < invalidation && em.stack === "BEAR" : last(daily).c > invalidation && em.stack === "BULL";
@@ -315,7 +323,7 @@ export function analyzePti(symbol: string, fno: boolean, daily: Candle[], weekly
     entry: { type: en.best?.type ?? "NONE", tf: etf, support: en.support, resistance: en.resistance, candle: en.best?.candle ?? en.lastCandle ?? "—", volRatio: +vr.toFixed(2), highVol: vr >= cfg.volMult && !!en.best },
     emaS: { state: em.state, e5: em.e5, e13: em.e13, e26: em.e26, spreadPct: em.spreadPct, squeeze: em.squeeze, stack: em.stack },
     divergence: dv, pattern: pat, context, conflict, action, score, grade: gradeOf(score), breakdown,
-    plan: { entryLo: r2(entryLo), entryHi: r2(entryHi), invalidation: r2(invalidation), target: r2(target), t2: r2(px + sg * 2 * risk), rr: +rr.toFixed(2), confirmation },
+    plan: { entryLo: r2(entryLo), entryHi: r2(entryHi), invalidation: r2(invalidation), target: r2(target), t2: r2(twoR), rr: +rr.toFixed(2), confirmation },
     reasons, asOf: last(h4).t,
   };
 }
