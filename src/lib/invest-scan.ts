@@ -228,12 +228,25 @@ export function analyzeInvest(symbol: string, group: "fno" | "other" | "listed",
 
   const sk = stochastic(d).k, stochK = r2(sk[sk.length - 1] ?? 50);
   const tradeType = tradeTypeOf(dR, stochK);
-  const wRsi = rsiSeries(w.map(x => x.c), 14).slice(-60).map(v => (Number.isFinite(v) ? r2(v) : 50));
+  const wRsiFull = rsiSeries(w.map(x => x.c), 14).filter(v => Number.isFinite(v));
+  const wRsi = wRsiFull.slice(-60).map(r2);
+  // RSI trend quality: direction of weekly RSI over the last 4 completed weeks.
+  const w4 = wRsiFull.slice(-4);
+  const rsiTrendW: IiResult["rsiTrendW"] = w4.length < 4 ? "Flat" : w4[3]! - w4[0]! >= 2 ? "Rising" : w4[3]! - w4[0]! <= -2 ? "Falling" : "Flat";
+  if (rsiTrendW === "Rising") why.push(`Weekly RSI is accelerating (${w4.map(v => Math.round(v)).join(" → ")}).`);
+  if (rsiTrendW === "Falling" && wR > 60) risks.push(`Weekly RSI is cooling off (${w4.map(v => Math.round(v)).join(" → ")}) even though still above 60 — not fresh momentum.`);
+  const status: IiStatus = over ? "OVEREXTENDED"
+    : breakouts.length ? "BREAKOUT"
+    : classes.includes("BULLISH PULLBACK") ? "BULLISH PULLBACK"
+    : rsiCategory.startsWith("STRONG ACCUMULATION") ? "ACCUMULATION"
+    : (rsiCategory === "WEEKLY MOMENTUM REACCELERATION" || rsiCategory === "RSI BREAKOUT" || (rsiTrendW === "Rising" && (W.rsiPrev ?? 99) <= 60)) ? "NEW MOMENTUM"
+    : rsiTrendW === "Falling" ? "TREND WEAKENING"
+    : "CONTINUING MOMENTUM";
   return {
     symbol, group, horizon, price: r2(price), changePct: r2((price / cl[cl.length - 2]! - 1) * 100), asOf: d[d.length - 1]!.t,
     monthly: M, weekly: W, daily: D, ema: { e20: r2(e20), e50: r2(e50), e100: e100 != null ? r2(e100) : null, e200: e200 != null ? r2(e200) : null },
     rsiCategory, classes, primary, returns, rs, high52: r2(high52), low52: r2(low52), distHighPct, atrPct, maxDd1y: r2(maxDd),
     volRatio, accumRatio, breakouts, score, grade, breakdown, why, risks, invalidation, invalidationNote: inv.n, targets,
-    entry: r2(entry), entryType, entryNote, closes: cl.slice(-250).map(r2), wRsi, stochK, tradeType,
+    entry: r2(entry), entryType, entryNote, closes: cl.slice(-250).map(r2), wRsi, stochK, tradeType, rsiTrendW, status,
   };
 }
