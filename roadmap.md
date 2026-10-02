@@ -16,3 +16,4 @@
 - [x] Restrict RSI Positional Setups to F&O stocks and add a complete themed RSI chart poster.
 - [x] TIDE/WAVE: added 15-day and 1-month momentum (returns.d15/m1) — table column, poster stats/metrics, Excel columns, why/risk notes
 - [ ] Modify TIDE/WAVE module per newly attached prompt file (user message 15:17 UTC)
+- [x] TIDE/WAVE per spec: weekly RSI trend quality (Rising/Falling/Flat), status labels (NEW/CONTINUING MOMENTUM, BREAKOUT, ACCUMULATION, OVEREXTENDED, TREND WEAKENING), status filter, market overview counts, Excel + poster fields
