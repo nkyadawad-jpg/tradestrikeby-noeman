@@ -15,9 +15,7 @@ import { SMM_ITEMS, PAPA_SETUPS, type PapaSetup } from "@/lib/screener-data";
 import { getAnalysis, searchSymbols, type SearchHit } from "@/lib/market.functions";
 import { TF_LABEL, type Analysis, type Timeframe } from "@/lib/indicators";
 import { LiveAnalysis } from "@/components/LiveAnalysis";
-import { OptionTradeModule } from "@/components/OptionTradeModule";
 import { ChainScanner } from "@/components/ChainScanner";
-import { PapaScanner } from "@/components/PapaScanner";
 import { RsiScanner } from "@/components/RsiScanner";
 import { OptionBreakoutScanner } from "@/components/OptionBreakoutScanner";
 import { HighProbScanner } from "@/components/HighProbScanner";
@@ -28,9 +26,9 @@ import { FnoStrike } from "@/components/FnoStrike";
 import { PositionalIntelligence } from "@/components/PositionalIntelligence";
 import { ExportButtons } from "@/components/ExportButtons";
 import { INDEX_REFS } from "@/lib/index-data";
-import { appendScanLog, clearScanLog, deleteScanLog, readScanLog, subscribeScanLog, type ScanLogEntry } from "@/lib/trade-log";
+import { appendScanLog } from "@/lib/trade-log";
 import { toast, Toaster } from "sonner";
-import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, Trash2, LineChart, SlidersHorizontal, ChevronDown, ClipboardList, BookOpen, Search, Loader2, CandlestickChart, Layers, Radar } from "lucide-react";
+import { TrendingUp, TrendingDown, Activity, Target, ShieldAlert, LineChart, SlidersHorizontal, ChevronDown, ClipboardList, Search, Loader2, CandlestickChart, Layers, Radar } from "lucide-react";
 
 
 export const Route = createFileRoute("/")({
@@ -137,9 +135,7 @@ function Screener() {
   const [oscTf, setOscTf] = useState<Timeframe>("daily");
   const [rrTarget, setRrTarget] = useState<number>(3);
   const [tfOpen, setTfOpen] = useState(false);
-  const [scanLog, setScanLog] = useState<ScanLogEntry[]>([]);
   const smmRef = useRef<HTMLDivElement>(null);
-  const logRef = useRef<HTMLDivElement>(null);
   const [symbol, setSymbol] = useState("");
   const [smm, setSmm] = useLocal<SmmState>(LS_SMM, {});
   const [trades, setTrades] = useLocal<TradeEntry[]>(LS_TRADES, []);
@@ -160,10 +156,6 @@ function Screener() {
   const [loading, setLoading] = useState(false);
   const [hits, setHits] = useState<SearchHit[]>([]);
 
-  useEffect(() => {
-    setScanLog(readScanLog());
-    return subscribeScanLog(() => setScanLog(readScanLog()));
-  }, []);
 
   useEffect(() => {
     const requestedTab = new URLSearchParams(window.location.search).get("tab");
@@ -771,14 +763,6 @@ function NumField({ label, value, onChange }: { label: string; value: number | "
   );
 }
 
-function Metric({ label, value, tone }: { label: string; value: number; tone?: "bull" | "bear" }) {
-  return (
-    <div className="rounded border border-border p-2 bg-background/40">
-      <div className="text-[10px] uppercase text-muted-foreground">{label}</div>
-      <div className={`font-semibold ${tone === "bull" ? "text-bull" : tone === "bear" ? "text-bear" : ""}`}>{value}</div>
-    </div>
-  );
-}
 
 function PapaCard({ setup, selected, onSelect }: { setup: PapaSetup; selected: boolean; onSelect: () => void }) {
   const biasColor = setup.bias === "bull" ? "text-bull border-bull/40" : setup.bias === "bear" ? "text-bear border-bear/40" : "text-muted-foreground border-border";
