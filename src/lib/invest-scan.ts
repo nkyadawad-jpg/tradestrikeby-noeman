@@ -30,7 +30,7 @@ export type IiResult = {
   monthly: TfSnap; weekly: TfSnap; daily: TfSnap;
   ema: { e20: number; e50: number; e100: number | null; e200: number | null };
   rsiCategory: string; classes: IiClass[]; primary: IiClass;
-  returns: { m1: number | null; m3: number | null; m6: number | null; y1: number | null };
+  returns: { d15: number | null; m1: number | null; m3: number | null; m6: number | null; y1: number | null };
   rs: { m3: number | null; m6: number | null; y1: number | null };
   high52: number; low52: number; distHighPct: number; atrPct: number; maxDd1y: number;
   volRatio: number; accumRatio: number; breakouts: string[];
@@ -39,7 +39,10 @@ export type IiResult = {
   targets: { label: string; value: number }[]; entry: number; entryType: string; entryNote: string;
   closes: number[]; wRsi: number[];
   stochK: number; tradeType: TradeType;
+  rsiTrendW: "Rising" | "Falling" | "Flat"; status: IiStatus;
 };
+export type IiStatus = "NEW MOMENTUM" | "CONTINUING MOMENTUM" | "BULLISH PULLBACK" | "BREAKOUT" | "ACCUMULATION" | "OVEREXTENDED" | "TREND WEAKENING";
+export const II_STATUSES: IiStatus[] = ["NEW MOMENTUM", "CONTINUING MOMENTUM", "BULLISH PULLBACK", "BREAKOUT", "ACCUMULATION", "OVEREXTENDED", "TREND WEAKENING"];
 export type TradeType = "MOMENTUM BULLISH" | "MOMENTUM BEARISH" | "SWING";
 /** Momentum bullish: daily Stoch %K ≥ 70 and RSI ≥ 60; bearish: RSI ≤ 40 and Stoch ≤ 30; otherwise swing. */
 export function tradeTypeOf(rsi: number, k: number): TradeType {
@@ -128,7 +131,7 @@ export function analyzeInvest(symbol: string, group: "fno" | "other" | "listed",
     }
   }
 
-  const returns = { m1: ret(cl, 21), m3: ret(cl, 63), m6: ret(cl, 126), y1: ret(cl, 250) };
+  const returns = { d15: ret(cl, 15), m1: ret(cl, 21), m3: ret(cl, 63), m6: ret(cl, 126), y1: ret(cl, 250) };
   const bcl = bench?.map(x => x.c) ?? [];
   const rsd = (n: number) => { const a = ret(cl, n), b = ret(bcl, n); return a != null && b != null ? r2(a - b) : null; };
   const rs = { m3: rsd(63), m6: rsd(126), y1: rsd(250) };
@@ -158,7 +161,7 @@ export function analyzeInvest(symbol: string, group: "fno" | "other" | "listed",
     rs: { v: clamp01(((rs.m3 ?? 0) / 15) * 0.35 + ((rs.m6 ?? 0) / 25) * 0.35 + ((rs.y1 ?? 0) / 40) * 0.3), note: bench ? `vs NIFTY 3M ${rs.m3 ?? "—"}% · 6M ${rs.m6 ?? "—"}% · 1Y ${rs.y1 ?? "—"}%` : "NIFTY benchmark unavailable" },
     volume: { v: clamp01((accumRatio - 0.9) / 0.8) * 0.7 + clamp01((volRatio - 0.9) / 0.6) * 0.3, note: `Up/down volume ${accumRatio} · 20/50 vol ${volRatio}` },
     breakout: { v: clamp01(breakouts.length / 3) * 0.7 + clamp01(1 - distHighPct / 15) * 0.3, note: breakouts.length ? breakouts.join(", ") : `${distHighPct}% below 52-week high` },
-    persistence: { v: clamp01(((returns.m3 ?? 0) > 0 ? 0.3 : 0) + ((returns.m6 ?? 0) > 0 ? 0.3 : 0) + ((returns.y1 ?? 0) > 0 ? 0.2 : 0) + (m.slice(-12).filter((x, i, a) => i > 0 && x.c > a[i - 1]!.c).length / 11) * 0.2), note: `Returns 3M ${returns.m3?.toFixed(1) ?? "—"}% · 6M ${returns.m6?.toFixed(1) ?? "—"}% · 1Y ${returns.y1?.toFixed(1) ?? "—"}%` },
+    persistence: { v: clamp01(((returns.m3 ?? 0) > 0 ? 0.3 : 0) + ((returns.m6 ?? 0) > 0 ? 0.3 : 0) + ((returns.y1 ?? 0) > 0 ? 0.2 : 0) + (m.slice(-12).filter((x, i, a) => i > 0 && x.c > a[i - 1]!.c).length / 11) * 0.2), note: `Returns 15D ${returns.d15?.toFixed(1) ?? "—"}% · 1M ${returns.m1?.toFixed(1) ?? "—"}% · 3M ${returns.m3?.toFixed(1) ?? "—"}% · 6M ${returns.m6?.toFixed(1) ?? "—"}% · 1Y ${returns.y1?.toFixed(1) ?? "—"}%` },
     volatility: { v: clamp01(1 - (atrPct - 1.5) / 3) * 0.5 + clamp01(1 - (maxDd - 10) / 30) * 0.5, note: `ATR ${atrPct}% · max 1Y drawdown ${maxDd.toFixed(1)}%` },
     wave: { v: 0, note: "Elliott Wave not evaluated in this module (0 weight)" },
   };
@@ -202,15 +205,20 @@ export function analyzeInvest(symbol: string, group: "fno" | "other" | "listed",
   else if (classes.includes("BULLISH PULLBACK")) { entry = r2(Math.max(price, e50)); entryType = "Accumulate on pullback support"; entryNote = "Pullback within a bullish long-term trend — staggered buying near support."; }
 
   const why: string[] = [];
+  const risks0: string[] = [];
   if (mR > 60) why.push(`Monthly RSI ${mR} is above 60 — long-term momentum is strong.`);
   if (wR > 60) why.push(`Weekly RSI ${wR} is above 60.`);
   if (dR > 50) why.push(`Daily RSI ${dR} is above 50.`);
   if (maAlign) why.push("Price > 20 > 50 > 100 > 200 EMA — full bullish moving-average alignment.");
   if (W.hhhl) why.push("Weekly chart is making higher highs and higher lows.");
   if ((rs.m6 ?? 0) > 0) why.push(`Outperforming NIFTY by ${rs.m6}% over 6 months.`);
+  if ((returns.d15 ?? 0) > 0) why.push(`15-day momentum is positive at ${returns.d15!.toFixed(1)}%.`);
+  else if (returns.d15 != null) risks0.push(`15-day momentum is negative at ${returns.d15.toFixed(1)}%.`);
+  if ((returns.m1 ?? 0) > 0) why.push(`1-month momentum is positive at ${returns.m1!.toFixed(1)}%.`);
+  else if (returns.m1 != null) risks0.push(`1-month momentum is negative at ${returns.m1.toFixed(1)}%.`);
   if (accumRatio >= 1.3) why.push(`Up-day volume is ${accumRatio}× down-day volume (accumulation).`);
   breakouts.forEach(b => why.push(`${b} on the daily chart.`));
-  const risks: string[] = [];
+  const risks: string[] = [...risks0];
   if (over) risks.push("Overextended versus moving averages — risk of a sharp pullback.");
   if (atrPct > 3.5) risks.push(`High volatility (ATR ${atrPct}%).`);
   if (maxDd > 30) risks.push(`Deep drawdown in the last year (${maxDd.toFixed(1)}%).`);
@@ -220,12 +228,25 @@ export function analyzeInvest(symbol: string, group: "fno" | "other" | "listed",
 
   const sk = stochastic(d).k, stochK = r2(sk[sk.length - 1] ?? 50);
   const tradeType = tradeTypeOf(dR, stochK);
-  const wRsi = rsiSeries(w.map(x => x.c), 14).slice(-60).map(v => (Number.isFinite(v) ? r2(v) : 50));
+  const wRsiFull = rsiSeries(w.map(x => x.c), 14).filter(v => Number.isFinite(v));
+  const wRsi = wRsiFull.slice(-60).map(r2);
+  // RSI trend quality: direction of weekly RSI over the last 4 completed weeks.
+  const w4 = wRsiFull.slice(-4);
+  const rsiTrendW: IiResult["rsiTrendW"] = w4.length < 4 ? "Flat" : w4[3]! - w4[0]! >= 2 ? "Rising" : w4[3]! - w4[0]! <= -2 ? "Falling" : "Flat";
+  if (rsiTrendW === "Rising") why.push(`Weekly RSI is accelerating (${w4.map(v => Math.round(v)).join(" → ")}).`);
+  if (rsiTrendW === "Falling" && wR > 60) risks.push(`Weekly RSI is cooling off (${w4.map(v => Math.round(v)).join(" → ")}) even though still above 60 — not fresh momentum.`);
+  const status: IiStatus = over ? "OVEREXTENDED"
+    : breakouts.length ? "BREAKOUT"
+    : classes.includes("BULLISH PULLBACK") ? "BULLISH PULLBACK"
+    : rsiCategory.startsWith("STRONG ACCUMULATION") ? "ACCUMULATION"
+    : (rsiCategory === "WEEKLY MOMENTUM REACCELERATION" || rsiCategory === "RSI BREAKOUT" || (rsiTrendW === "Rising" && (W.rsiPrev ?? 99) <= 60)) ? "NEW MOMENTUM"
+    : rsiTrendW === "Falling" ? "TREND WEAKENING"
+    : "CONTINUING MOMENTUM";
   return {
     symbol, group, horizon, price: r2(price), changePct: r2((price / cl[cl.length - 2]! - 1) * 100), asOf: d[d.length - 1]!.t,
     monthly: M, weekly: W, daily: D, ema: { e20: r2(e20), e50: r2(e50), e100: e100 != null ? r2(e100) : null, e200: e200 != null ? r2(e200) : null },
     rsiCategory, classes, primary, returns, rs, high52: r2(high52), low52: r2(low52), distHighPct, atrPct, maxDd1y: r2(maxDd),
     volRatio, accumRatio, breakouts, score, grade, breakdown, why, risks, invalidation, invalidationNote: inv.n, targets,
-    entry: r2(entry), entryType, entryNote, closes: cl.slice(-250).map(r2), wRsi, stochK, tradeType,
+    entry: r2(entry), entryType, entryNote, closes: cl.slice(-250).map(r2), wRsi, stochK, tradeType, rsiTrendW, status,
   };
 }

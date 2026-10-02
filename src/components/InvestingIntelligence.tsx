@@ -11,7 +11,7 @@ import { Loader2, Plug, RefreshCw, Star, Square, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { fyersStatus } from "@/lib/obo.functions";
 import { scanInvest, II_UNIVERSE, II_ALL, type IiResult } from "@/lib/invest.functions";
-import { HORIZON_LABEL, II_CLASSES, type Horizon, type TfSnap } from "@/lib/invest-scan";
+import { HORIZON_LABEL, II_CLASSES, II_STATUSES, type Horizon, type TfSnap } from "@/lib/invest-scan";
 import { ExportButtons } from "@/components/ExportButtons";
 import { TradePoster } from "@/components/TradePoster";
 
@@ -30,6 +30,7 @@ export function InvestingIntelligence() {
   const [strategy, setStrategy] = useState<string>("all");
   const [minScore, setMinScore] = useState(MIN_SCORE);
   const [tt, setTt] = useState("all");
+  const [st, setSt] = useState("all");
   const [rsi, setRsi] = useState({ m: "", w: "", d: "" });
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
@@ -81,6 +82,7 @@ export function InvestingIntelligence() {
 
   const shown = (res?.results ?? []).filter(r => r.score >= Math.max(MIN_SCORE, minScore)
     && (tt === "all" || r.tradeType === tt)
+    && (st === "all" || r.status === st)
     && (strategy === "all" || r.classes.includes(strategy as never))
     && (rsi.m === "" || (r.monthly.rsi ?? 0) >= Number(rsi.m))
     && (rsi.w === "" || (r.weekly.rsi ?? 0) >= Number(rsi.w))
@@ -137,6 +139,10 @@ export function InvestingIntelligence() {
               <SelectTrigger className="h-8 w-48"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="all">Momentum + Swing</SelectItem><SelectItem value="MOMENTUM BULLISH">Momentum bullish</SelectItem><SelectItem value="MOMENTUM BEARISH">Momentum bearish</SelectItem><SelectItem value="SWING">Swing</SelectItem></SelectContent>
             </Select>
+            <Select value={st} onValueChange={setSt}>
+              <SelectTrigger className="h-8 w-52"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="all">All statuses</SelectItem>{II_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+            </Select>
             {(["m", "w", "d"] as const).map(k => (
               <label key={k} className="flex items-center gap-1.5">{k === "m" ? "Monthly" : k === "w" ? "Weekly" : "Daily"} RSI ≥
                 <Input type="number" value={rsi[k]} onChange={e => setRsi(p => ({ ...p, [k]: e.target.value }))} placeholder={k === "d" ? "50" : "60"} className="h-7 w-14 font-mono" />
@@ -147,6 +153,23 @@ export function InvestingIntelligence() {
             {res && <Button size="sm" variant="ghost" className="h-7 text-bear" onClick={() => { saveRes(null); toast.success("Saved results cleared"); }}><Trash2 className="mr-1 h-3.5 w-3.5" />Clear saved results</Button>}
           </div>
           {res && <p className="font-mono text-[11px] text-muted-foreground">Last update {new Date(res.at).toLocaleString("en-IN")} · {res.results.length} bullish · {shown.length} after filters · {res.missing.length} data errors</p>}
+          {res && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              {([
+                ["Scanned", res.results.length + res.missing.length, "text-foreground"],
+                ["Bullish candidates", res.results.length, "text-gold"],
+                ["Strong momentum", res.results.filter(r => r.classes.includes("STRONG MOMENTUM")).length, "text-bull"],
+                ["Breakout", res.results.filter(r => r.status === "BREAKOUT").length, "text-bull"],
+                ["Bullish pullback", res.results.filter(r => r.status === "BULLISH PULLBACK").length, "text-warn"],
+                ["Long-term leaders", res.results.filter(r => r.classes.includes("LONG-TERM TREND LEADER")).length, "text-bull"],
+              ] as [string, number, string][]).map(([l, v, c]) => (
+                <div key={l} className="rounded-md border border-border p-2 text-center">
+                  <div className={`font-mono text-lg font-bold ${c}`}>{v}</div>
+                  <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{l}</div>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -158,7 +181,7 @@ export function InvestingIntelligence() {
               {shown.length === 0 ? <p className="text-xs text-muted-foreground">No bullish candidates match these filters yet.</p> : (
                 <Table>
                   <TableHeader><TableRow>
-                    {["", "#", "Stock", "Price", "Category", "Trade type", "RSI M/W/D", "Trend M/W/D", "3M / 6M / 1Y %", "RS 6M", "Vol acc.", "From 52W H", "Entry", "Invalidation", "Score", ""].map(h => <TableHead key={h}>{h}</TableHead>)}
+                    {["", "#", "Stock", "Price", "Category", "Trade type", "RSI M/W/D", "Trend M/W/D", "Mom 15D / 1M %", "3M / 6M / 1Y %", "RS 6M", "Vol acc.", "From 52W H", "Entry", "Invalidation", "Score", ""].map(h => <TableHead key={h}>{h}</TableHead>)}
                   </TableRow></TableHeader>
                   <TableBody>
                     {shown.map((r, i) => (
@@ -167,10 +190,11 @@ export function InvestingIntelligence() {
                         <TableCell className="font-mono text-xs">{i + 1}</TableCell>
                         <TableCell className="font-mono text-xs font-bold">{r.symbol}<div className="text-[10px] font-normal text-muted-foreground">{r.group === "fno" ? "F&O" : r.group === "other" ? "Nifty 500" : "NSE listed"}</div></TableCell>
                         <TableCell className="font-mono text-xs">₹{fmt(r.price)}<div className={`text-[10px] ${r.changePct >= 0 ? "text-bull" : "text-bear"}`}>{r.changePct}%</div></TableCell>
-                        <TableCell className="text-xs">{r.primary}<div className="text-[10px] text-muted-foreground">{r.rsiCategory}</div></TableCell>
+                        <TableCell className="text-xs">{r.primary}<div className="text-[10px] text-muted-foreground">{r.rsiCategory}</div><Badge variant="outline" className={`mt-0.5 text-[9px] ${r.status === "OVEREXTENDED" || r.status === "TREND WEAKENING" ? "border-bear/30 text-bear" : r.status === "BULLISH PULLBACK" ? "border-warn/30 text-warn" : "border-bull/30 text-bull"}`}>{r.status}</Badge></TableCell>
                         <TableCell className={`text-xs font-semibold ${ttCls(r.tradeType)}`}>{r.tradeType ?? "—"}<div className="font-mono text-[10px] font-normal text-muted-foreground">Stoch {r.stochK ?? "—"} · RSI D {fmt(r.daily.rsi)}</div></TableCell>
                         <TableCell className="font-mono text-xs">{fmt(r.monthly.rsi)}/{fmt(r.weekly.rsi)}/{fmt(r.daily.rsi)}</TableCell>
                         <TableCell className="font-mono text-xs">{[r.monthly, r.weekly, r.daily].map((t, k) => <span key={k} className={t.trend === "Bullish" ? "text-bull" : t.trend === "Bearish" ? "text-bear" : "text-muted-foreground"}>{k ? " / " : ""}{t.trend === "Bullish" ? "▲" : t.trend === "Bearish" ? "▼" : "•"}</span>)}</TableCell>
+                        <TableCell className="font-mono text-xs"><span className={(r.returns.d15 ?? 0) >= 0 ? "text-bull" : "text-bear"}>{r.returns.d15?.toFixed(1) ?? "—"}</span> / <span className={(r.returns.m1 ?? 0) >= 0 ? "text-bull" : "text-bear"}>{r.returns.m1?.toFixed(1) ?? "—"}</span></TableCell>
                         <TableCell className="font-mono text-xs">{r.returns.m3?.toFixed(1) ?? "—"} / {r.returns.m6?.toFixed(1) ?? "—"} / {r.returns.y1?.toFixed(1) ?? "—"}</TableCell>
                         <TableCell className={`font-mono text-xs ${(r.rs.m6 ?? 0) >= 0 ? "text-bull" : "text-bear"}`}>{r.rs.m6 ?? "—"}</TableCell>
                         <TableCell className="font-mono text-xs">{r.accumRatio}×</TableCell>
@@ -197,10 +221,10 @@ export function InvestingIntelligence() {
 
       {res && shown.length > 0 && (
         <ExportButtons targetRef={ref} filename={`tide-wave-${horizon}`} sheet="TIDE-WAVE Positional" rows={() => shown.map(r => ({
-          Stock: r.symbol, Group: r.group, Price: r.price, Category: r.primary, "Trade type": r.tradeType ?? "", "Stochastic %K (D)": r.stochK ?? "", "All classes": r.classes.join(" | "), "RSI category": r.rsiCategory,
+          Stock: r.symbol, Group: r.group, Price: r.price, Category: r.primary, Status: r.status ?? "", "Trade type": r.tradeType ?? "", "Stochastic %K (D)": r.stochK ?? "", "All classes": r.classes.join(" | "), "RSI category": r.rsiCategory, "Weekly RSI trend": r.rsiTrendW ?? "",
           "RSI M": r.monthly.rsi ?? "—", "RSI W": r.weekly.rsi ?? "—", "RSI D": r.daily.rsi ?? "—",
           "Trend M": r.monthly.trend, "Trend W": r.weekly.trend, "Trend D": r.daily.trend,
-          "Ret 3M %": r.returns.m3 ?? "—", "Ret 6M %": r.returns.m6 ?? "—", "Ret 1Y %": r.returns.y1 ?? "—",
+          "Ret 15D %": r.returns.d15 ?? "—", "Ret 1M %": r.returns.m1 ?? "—", "Ret 3M %": r.returns.m3 ?? "—", "Ret 6M %": r.returns.m6 ?? "—", "Ret 1Y %": r.returns.y1 ?? "—",
           "RS 3M": r.rs.m3 ?? "—", "RS 6M": r.rs.m6 ?? "—", "RS 1Y": r.rs.y1 ?? "—", "Accumulation": r.accumRatio, "Vol 20/50": r.volRatio,
           "52W high": r.high52, "From 52W high %": r.distHighPct, "ATR %": r.atrPct, "Max DD 1Y %": r.maxDd1y,
           Entry: r.entry, "Entry type": r.entryType, Invalidation: r.invalidation, Targets: r.targets.map(t => `${t.label} ${t.value}`).join(" | "),
@@ -229,7 +253,7 @@ function Report({ r }: { r: IiResult }) {
         direction: "bull", badge: r.primary, score: r.score, grade: r.grade,
         entry: r.entry, entryType: r.entryType, entryNote: r.entryNote, stop: r.invalidation, t1, t2, t3,
         risk: +risk.toFixed(2), rr1: rr(t1), rr2: rr(t2), current: r.price, trigger: null,
-        stats: [["RSI M", fmt(r.monthly.rsi)], ["RSI W", fmt(r.weekly.rsi)], ["RSI D", fmt(r.daily.rsi)], ["RS 6M", `${r.rs.m6 ?? "—"}%`], ["Trade type", r.tradeType ?? "—"], ["Stoch %K", fmt(r.stochK)]],
+        stats: [["RSI M", fmt(r.monthly.rsi)], ["RSI W", fmt(r.weekly.rsi)], ["RSI D", fmt(r.daily.rsi)], ["Mom 15D", `${r.returns.d15?.toFixed(1) ?? "—"}%`], ["Mom 1M", `${r.returns.m1?.toFixed(1) ?? "—"}%`], ["RS 6M", `${r.rs.m6 ?? "—"}%`], ["Trade type", r.tradeType ?? "—"], ["Stoch %K", fmt(r.stochK)], ["Status", r.status ?? "—"], ["W RSI trend", r.rsiTrendW ?? "—"]],
         invalidates: r.invalidationNote + ` (₹${fmt(r.invalidation)}).`, candleAt: r.asOf, filename: `${r.symbol}-investment-card`,
         analysisDetails: {
           summary: `${r.symbol} qualifies as ${r.primary} for a ${HORIZON_LABEL[r.horizon].toLowerCase()} horizon with a score of ${r.score}/100 (${r.grade}). Classes: ${r.classes.join(", ")}.`,
@@ -237,7 +261,7 @@ function Report({ r }: { r: IiResult }) {
             label,
             lines: [`RSI ${fmt(t.rsi)} (prev ${fmt(t.rsiPrev)})`, `20 EMA ${fmt(t.e20)} · 50 EMA ${fmt(t.e50)}`, `Trend ${t.trend}`, `HH/HL ${t.hhhl ? "yes" : "no"}`],
           })),
-          metrics: [["Daily EMA 20", fmt(r.ema.e20)], ["Daily EMA 50", fmt(r.ema.e50)], ["Daily EMA 100", fmt(r.ema.e100)], ["Daily EMA 200", fmt(r.ema.e200)], ["52W high", fmt(r.high52)], ["52W low", fmt(r.low52)], ["ATR", `${r.atrPct}%`], ["Max DD 1Y", `${r.maxDd1y}%`]],
+          metrics: [["Momentum 15D", `${r.returns.d15?.toFixed(1) ?? "—"}%`], ["Momentum 1M", `${r.returns.m1?.toFixed(1) ?? "—"}%`], ["Daily EMA 20", fmt(r.ema.e20)], ["Daily EMA 50", fmt(r.ema.e50)], ["Daily EMA 100", fmt(r.ema.e100)], ["Daily EMA 200", fmt(r.ema.e200)], ["52W high", fmt(r.high52)], ["52W low", fmt(r.low52)], ["ATR", `${r.atrPct}%`], ["Max DD 1Y", `${r.maxDd1y}%`]],
           spark: { values: r.closes, label: "Daily close · last 1 year", level: r.invalidation, levelLabel: "INVALIDATION" },
           sections: [
             { title: "Why this stock qualifies", items: r.why },

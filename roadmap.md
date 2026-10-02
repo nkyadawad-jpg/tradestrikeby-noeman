@@ -14,3 +14,6 @@
 - High-Prob Setups: added "All NSE listed" universe toggle (2,327 symbols via NSE_ALL) with size selector (250/500/1000/all) and dedup against F&O/Non-F&O picks.
 - [x] EMA Confluence Setup module (tab ema)
 - [x] Restrict RSI Positional Setups to F&O stocks and add a complete themed RSI chart poster.
+- [x] TIDE/WAVE: added 15-day and 1-month momentum (returns.d15/m1) — table column, poster stats/metrics, Excel columns, why/risk notes
+- [ ] Modify TIDE/WAVE module per newly attached prompt file (user message 15:17 UTC)
+- [x] TIDE/WAVE per spec: weekly RSI trend quality (Rising/Falling/Flat), status labels (NEW/CONTINUING MOMENTUM, BREAKOUT, ACCUMULATION, OVEREXTENDED, TREND WEAKENING), status filter, market overview counts, Excel + poster fields
