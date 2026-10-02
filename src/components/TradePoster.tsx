@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Download, Moon, Printer, Sun } from "lucide-react";
+import { Download, FileText, Moon, Printer, Sun } from "lucide-react";
 import { toast } from "sonner";
-import { downloadJpeg, stamp } from "@/lib/exporters";
+import { downloadJpeg, downloadPdf, stamp } from "@/lib/exporters";
 import type { Candle } from "@/lib/indicators";
 
 const fmt = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("en-IN", { maximumFractionDigits: 2 }));
@@ -246,6 +246,9 @@ export function TradePoster({ d }: { d: PosterData }) {
           </Button>
           <Button size="sm" variant="outline" onClick={() => downloadJpeg(ref.current, `${d.filename}-${theme}-${stamp()}`).then(() => toast.success(`${theme === "light" ? "White" : "Dark"} poster downloaded`)).catch(e => toast.error(String(e)))}>
             <Download className="mr-1.5 h-4 w-4" />Download poster
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => downloadPdf(ref.current, `${d.filename}-${theme}-${stamp()}`).then(() => toast.success("A4 PDF ready")).catch(e => toast.error(String(e)))}>
+            <FileText className="mr-1.5 h-4 w-4" />A4 PDF
           </Button>
         </div>
       </div>
