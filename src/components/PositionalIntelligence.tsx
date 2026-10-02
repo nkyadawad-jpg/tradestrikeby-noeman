@@ -33,6 +33,14 @@ const actCls = (a: string) => a.startsWith("ENTER") ? "border-bull/30 bg-bull/15
 const dirCls = (d: string) => (d === "BULL" ? "text-bull" : "text-bear");
 const pctCls = (x: number | null | undefined) => (x == null ? "" : x >= 0 ? "text-bull" : "text-bear");
 const strategyOf = (r: PtiResult) => r.emaS.state.includes("EXPANSION") ? "EMA SQUEEZE" : r.emaS.state.includes("CROSS") ? "EMA CROSSOVER" : r.entry.type.includes("BREAK") && r.entry.highVol ? "BREAKOUT + VOLUME" : r.entry.type.includes("REVERSAL") ? "SUPPORT REVERSAL" : r.divergence.type !== "None" ? "DIVERGENCE" : r.pattern ? "CHART PATTERN" : "TIDE + WAVE";
+const cardPlan = (r: PtiResult) => {
+  const entry = r.direction === "BULL" ? r.plan.entryHi : r.plan.entryLo;
+  const risk = Math.abs(entry - r.plan.invalidation);
+  const sign = r.direction === "BULL" ? 1 : -1;
+  const structuralR = (r.plan.target - entry) * sign / (risk || 1);
+  const t1 = structuralR >= 0.5 && structuralR < 2 ? r.plan.target : entry + sign * risk;
+  return { entry, risk, t1, t2: entry + sign * 2 * risk, rr1: Math.abs(t1 - entry) / (risk || 1) };
+};
 
 const rowOf = (r: PtiResult) => ({
   Symbol: r.symbol, Segment: r.fno ? "F&O" : "Non-F&O", Direction: r.direction, "Setup score": r.score, Grade: r.grade, Action: r.action, "Final context": r.context, Conflict: r.conflict ?? "",
@@ -300,7 +308,7 @@ export function PositionalIntelligence() {
 
       <Dialog open={!!open} onOpenChange={o => !o && setOpen(null)}>
         <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
-          {open && (<>
+          {open && (() => { const card = cardPlan(open); return (<>
             <DialogHeader><DialogTitle>{open.symbol} · {open.fno ? "F&O" : "Non-F&O"} · {open.context} · {open.action}</DialogTitle></DialogHeader>
             {prev.length > 0 && (
               <div className="rounded border border-gold/30 p-2 text-xs">
@@ -311,8 +319,8 @@ export function PositionalIntelligence() {
             <TradePoster d={{
               module: "Positional Trade Intelligence", symbol: open.symbol, subtitle: `TIDE → WAVE → ENTRY → EMA · ${open.fno ? "F&O" : "Non-F&O"}`,
               direction: open.direction === "BULL" ? "bull" : "bear", badge: open.action, score: open.score, grade: open.grade,
-              entry: open.plan.entryHi, entryType: `Entry zone ${fmt(open.plan.entryLo)} – ${fmt(open.plan.entryHi)}`, entryNote: open.plan.confirmation,
-              stop: open.plan.invalidation, t1: open.plan.target, t2: open.plan.t2, risk: +Math.abs(open.price - open.plan.invalidation).toFixed(2), rr1: open.plan.rr, rr2: 2,
+               entry: card.entry, entryType: `Entry zone ${fmt(open.plan.entryLo)} – ${fmt(open.plan.entryHi)}`, entryNote: open.plan.confirmation,
+               stop: open.plan.invalidation, t1: +card.t1.toFixed(2), t2: +card.t2.toFixed(2), risk: +card.risk.toFixed(2), rr1: +card.rr1.toFixed(2), rr2: 2,
               current: open.ltp ?? open.price,
               stats: [["TIDE", open.tide.state.replace("TIDE ", "")], ["WAVE", `${open.wave.state} (K ${open.wave.k})`], ["Daily RSI", `${open.wave.rsi} · ${open.wave.rsiState}`], ["Entry", `${open.entry.tf} ${open.entry.type}`], ["EMA 4H", open.emaS.state], ["Volume", `${open.entry.volRatio}×`]],
               invalidates: `Close ${open.direction === "BULL" ? "below" : "above"} ${fmt(open.plan.invalidation)} (structural invalidation)`,
@@ -337,7 +345,7 @@ export function PositionalIntelligence() {
             }} />
             <div><p className="mb-1 text-xs font-semibold">Weekly MACD (TIDE) — last 40 weeks</p><MacdMini s={open.tide.series} /></div>
             <Button size="sm" variant="outline" onClick={() => void downloadXlsx([rowOf(open)], `pti-${open.symbol}-${stamp()}`, open.symbol)}>Download this result (Excel)</Button>
-          </>)}
+          </>); })()}
         </DialogContent>
       </Dialog>
     </div>
