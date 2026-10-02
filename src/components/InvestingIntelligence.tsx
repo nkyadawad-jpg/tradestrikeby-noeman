@@ -11,7 +11,7 @@ import { Loader2, Plug, RefreshCw, Star, Square, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { fyersStatus } from "@/lib/obo.functions";
 import { scanInvest, II_UNIVERSE, II_ALL, type IiResult } from "@/lib/invest.functions";
-import { HORIZON_LABEL, II_CLASSES, type Horizon, type TfSnap } from "@/lib/invest-scan";
+import { HORIZON_LABEL, II_CLASSES, II_STATUSES, type Horizon, type TfSnap } from "@/lib/invest-scan";
 import { ExportButtons } from "@/components/ExportButtons";
 import { TradePoster } from "@/components/TradePoster";
 
@@ -30,6 +30,7 @@ export function InvestingIntelligence() {
   const [strategy, setStrategy] = useState<string>("all");
   const [minScore, setMinScore] = useState(MIN_SCORE);
   const [tt, setTt] = useState("all");
+  const [st, setSt] = useState("all");
   const [rsi, setRsi] = useState({ m: "", w: "", d: "" });
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
@@ -81,6 +82,7 @@ export function InvestingIntelligence() {
 
   const shown = (res?.results ?? []).filter(r => r.score >= Math.max(MIN_SCORE, minScore)
     && (tt === "all" || r.tradeType === tt)
+    && (st === "all" || r.status === st)
     && (strategy === "all" || r.classes.includes(strategy as never))
     && (rsi.m === "" || (r.monthly.rsi ?? 0) >= Number(rsi.m))
     && (rsi.w === "" || (r.weekly.rsi ?? 0) >= Number(rsi.w))
