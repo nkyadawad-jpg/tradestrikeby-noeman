@@ -15,3 +15,4 @@
 - [x] EMA Confluence Setup module (tab ema)
 - [x] Restrict RSI Positional Setups to F&O stocks and add a complete themed RSI chart poster.
 - [x] TIDE/WAVE: added 15-day and 1-month momentum (returns.d15/m1) — table column, poster stats/metrics, Excel columns, why/risk notes
+- [ ] Modify TIDE/WAVE module per newly attached prompt file (user message 15:17 UTC)
