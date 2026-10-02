@@ -158,7 +158,7 @@ export function analyzeInvest(symbol: string, group: "fno" | "other" | "listed",
     rs: { v: clamp01(((rs.m3 ?? 0) / 15) * 0.35 + ((rs.m6 ?? 0) / 25) * 0.35 + ((rs.y1 ?? 0) / 40) * 0.3), note: bench ? `vs NIFTY 3M ${rs.m3 ?? "—"}% · 6M ${rs.m6 ?? "—"}% · 1Y ${rs.y1 ?? "—"}%` : "NIFTY benchmark unavailable" },
     volume: { v: clamp01((accumRatio - 0.9) / 0.8) * 0.7 + clamp01((volRatio - 0.9) / 0.6) * 0.3, note: `Up/down volume ${accumRatio} · 20/50 vol ${volRatio}` },
     breakout: { v: clamp01(breakouts.length / 3) * 0.7 + clamp01(1 - distHighPct / 15) * 0.3, note: breakouts.length ? breakouts.join(", ") : `${distHighPct}% below 52-week high` },
-    persistence: { v: clamp01(((returns.m3 ?? 0) > 0 ? 0.3 : 0) + ((returns.m6 ?? 0) > 0 ? 0.3 : 0) + ((returns.y1 ?? 0) > 0 ? 0.2 : 0) + (m.slice(-12).filter((x, i, a) => i > 0 && x.c > a[i - 1]!.c).length / 11) * 0.2), note: `Returns 3M ${returns.m3?.toFixed(1) ?? "—"}% · 6M ${returns.m6?.toFixed(1) ?? "—"}% · 1Y ${returns.y1?.toFixed(1) ?? "—"}%` },
+    persistence: { v: clamp01(((returns.m3 ?? 0) > 0 ? 0.3 : 0) + ((returns.m6 ?? 0) > 0 ? 0.3 : 0) + ((returns.y1 ?? 0) > 0 ? 0.2 : 0) + (m.slice(-12).filter((x, i, a) => i > 0 && x.c > a[i - 1]!.c).length / 11) * 0.2), note: `Returns 15D ${returns.d15?.toFixed(1) ?? "—"}% · 1M ${returns.m1?.toFixed(1) ?? "—"}% · 3M ${returns.m3?.toFixed(1) ?? "—"}% · 6M ${returns.m6?.toFixed(1) ?? "—"}% · 1Y ${returns.y1?.toFixed(1) ?? "—"}%` },
     volatility: { v: clamp01(1 - (atrPct - 1.5) / 3) * 0.5 + clamp01(1 - (maxDd - 10) / 30) * 0.5, note: `ATR ${atrPct}% · max 1Y drawdown ${maxDd.toFixed(1)}%` },
     wave: { v: 0, note: "Elliott Wave not evaluated in this module (0 weight)" },
   };
@@ -208,6 +208,10 @@ export function analyzeInvest(symbol: string, group: "fno" | "other" | "listed",
   if (maAlign) why.push("Price > 20 > 50 > 100 > 200 EMA — full bullish moving-average alignment.");
   if (W.hhhl) why.push("Weekly chart is making higher highs and higher lows.");
   if ((rs.m6 ?? 0) > 0) why.push(`Outperforming NIFTY by ${rs.m6}% over 6 months.`);
+  if ((returns.d15 ?? 0) > 0) why.push(`15-day momentum is positive at ${returns.d15!.toFixed(1)}%.`);
+  else if (returns.d15 != null) risks0.push(`15-day momentum is negative at ${returns.d15.toFixed(1)}%.`);
+  if ((returns.m1 ?? 0) > 0) why.push(`1-month momentum is positive at ${returns.m1!.toFixed(1)}%.`);
+  else if (returns.m1 != null) risks0.push(`1-month momentum is negative at ${returns.m1.toFixed(1)}%.`);
   if (accumRatio >= 1.3) why.push(`Up-day volume is ${accumRatio}× down-day volume (accumulation).`);
   breakouts.forEach(b => why.push(`${b} on the daily chart.`));
   const risks: string[] = [];
