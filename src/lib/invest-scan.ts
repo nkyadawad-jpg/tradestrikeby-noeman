@@ -39,7 +39,10 @@ export type IiResult = {
   targets: { label: string; value: number }[]; entry: number; entryType: string; entryNote: string;
   closes: number[]; wRsi: number[];
   stochK: number; tradeType: TradeType;
+  rsiTrendW: "Rising" | "Falling" | "Flat"; status: IiStatus;
 };
+export type IiStatus = "NEW MOMENTUM" | "CONTINUING MOMENTUM" | "BULLISH PULLBACK" | "BREAKOUT" | "ACCUMULATION" | "OVEREXTENDED" | "TREND WEAKENING";
+export const II_STATUSES: IiStatus[] = ["NEW MOMENTUM", "CONTINUING MOMENTUM", "BULLISH PULLBACK", "BREAKOUT", "ACCUMULATION", "OVEREXTENDED", "TREND WEAKENING"];
 export type TradeType = "MOMENTUM BULLISH" | "MOMENTUM BEARISH" | "SWING";
 /** Momentum bullish: daily Stoch %K ≥ 70 and RSI ≥ 60; bearish: RSI ≤ 40 and Stoch ≤ 30; otherwise swing. */
 export function tradeTypeOf(rsi: number, k: number): TradeType {
