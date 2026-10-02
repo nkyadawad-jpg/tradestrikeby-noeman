@@ -10,5 +10,6 @@
 <!-- LOVABLE:END -->
 
 - Elliott Wave results and posters use completed-candle pivots with auditable retracement, trigger, targets, and invalidation; future paths are labeled planning scenarios because no technical count can guarantee accuracy.
-- The shared poster system offers selectable light/dark themes for JPEG and print; Elliott, Investing Intelligence, Momentum Hunter, and RSI posters include their complete visible analysis and dynamically fit one A4 landscape sheet.
+- The shared poster system offers selectable light/dark themes for JPEG and print; Elliott, Positional Trade Intelligence, Momentum Hunter, and RSI posters include their complete visible analysis and dynamically fit one A4 landscape sheet.
 - RSI Positional Setups scans a 1,000-stock universe (F&O first, then Nifty 500, then other NSE) with 250/500/1,000 size choice; results labeled F&O or Non-F&O.
+- Positional Trade Intelligence (tab ii) replaces TIDE/WAVE: pure engine in src/lib/pti-scan.ts, Fyers server fns in pti.functions.ts; Setup Memory is stored on-device until a database is enabled.
