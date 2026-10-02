@@ -238,7 +238,7 @@ function Report({ r }: { r: IiResult }) {
             label,
             lines: [`RSI ${fmt(t.rsi)} (prev ${fmt(t.rsiPrev)})`, `20 EMA ${fmt(t.e20)} · 50 EMA ${fmt(t.e50)}`, `Trend ${t.trend}`, `HH/HL ${t.hhhl ? "yes" : "no"}`],
           })),
-          metrics: [["Daily EMA 20", fmt(r.ema.e20)], ["Daily EMA 50", fmt(r.ema.e50)], ["Daily EMA 100", fmt(r.ema.e100)], ["Daily EMA 200", fmt(r.ema.e200)], ["52W high", fmt(r.high52)], ["52W low", fmt(r.low52)], ["ATR", `${r.atrPct}%`], ["Max DD 1Y", `${r.maxDd1y}%`]],
+          metrics: [["Momentum 15D", `${r.returns.d15?.toFixed(1) ?? "—"}%`], ["Momentum 1M", `${r.returns.m1?.toFixed(1) ?? "—"}%`], ["Daily EMA 20", fmt(r.ema.e20)], ["Daily EMA 50", fmt(r.ema.e50)], ["Daily EMA 100", fmt(r.ema.e100)], ["Daily EMA 200", fmt(r.ema.e200)], ["52W high", fmt(r.high52)], ["52W low", fmt(r.low52)], ["ATR", `${r.atrPct}%`], ["Max DD 1Y", `${r.maxDd1y}%`]],
           spark: { values: r.closes, label: "Daily close · last 1 year", level: r.invalidation, levelLabel: "INVALIDATION" },
           sections: [
             { title: "Why this stock qualifies", items: r.why },
