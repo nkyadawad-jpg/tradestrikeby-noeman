@@ -190,7 +190,7 @@ export function InvestingIntelligence() {
                         <TableCell className="font-mono text-xs">{i + 1}</TableCell>
                         <TableCell className="font-mono text-xs font-bold">{r.symbol}<div className="text-[10px] font-normal text-muted-foreground">{r.group === "fno" ? "F&O" : r.group === "other" ? "Nifty 500" : "NSE listed"}</div></TableCell>
                         <TableCell className="font-mono text-xs">₹{fmt(r.price)}<div className={`text-[10px] ${r.changePct >= 0 ? "text-bull" : "text-bear"}`}>{r.changePct}%</div></TableCell>
-                        <TableCell className="text-xs">{r.primary}<div className="text-[10px] text-muted-foreground">{r.rsiCategory}</div></TableCell>
+                        <TableCell className="text-xs">{r.primary}<div className="text-[10px] text-muted-foreground">{r.rsiCategory}</div><Badge variant="outline" className={`mt-0.5 text-[9px] ${r.status === "OVEREXTENDED" || r.status === "TREND WEAKENING" ? "border-bear/30 text-bear" : r.status === "BULLISH PULLBACK" ? "border-warn/30 text-warn" : "border-bull/30 text-bull"}`}>{r.status}</Badge></TableCell>
                         <TableCell className={`text-xs font-semibold ${ttCls(r.tradeType)}`}>{r.tradeType ?? "—"}<div className="font-mono text-[10px] font-normal text-muted-foreground">Stoch {r.stochK ?? "—"} · RSI D {fmt(r.daily.rsi)}</div></TableCell>
                         <TableCell className="font-mono text-xs">{fmt(r.monthly.rsi)}/{fmt(r.weekly.rsi)}/{fmt(r.daily.rsi)}</TableCell>
                         <TableCell className="font-mono text-xs">{[r.monthly, r.weekly, r.daily].map((t, k) => <span key={k} className={t.trend === "Bullish" ? "text-bull" : t.trend === "Bearish" ? "text-bear" : "text-muted-foreground"}>{k ? " / " : ""}{t.trend === "Bullish" ? "▲" : t.trend === "Bearish" ? "▼" : "•"}</span>)}</TableCell>
@@ -221,7 +221,7 @@ export function InvestingIntelligence() {
 
       {res && shown.length > 0 && (
         <ExportButtons targetRef={ref} filename={`tide-wave-${horizon}`} sheet="TIDE-WAVE Positional" rows={() => shown.map(r => ({
-          Stock: r.symbol, Group: r.group, Price: r.price, Category: r.primary, "Trade type": r.tradeType ?? "", "Stochastic %K (D)": r.stochK ?? "", "All classes": r.classes.join(" | "), "RSI category": r.rsiCategory,
+          Stock: r.symbol, Group: r.group, Price: r.price, Category: r.primary, Status: r.status ?? "", "Trade type": r.tradeType ?? "", "Stochastic %K (D)": r.stochK ?? "", "All classes": r.classes.join(" | "), "RSI category": r.rsiCategory, "Weekly RSI trend": r.rsiTrendW ?? "",
           "RSI M": r.monthly.rsi ?? "—", "RSI W": r.weekly.rsi ?? "—", "RSI D": r.daily.rsi ?? "—",
           "Trend M": r.monthly.trend, "Trend W": r.weekly.trend, "Trend D": r.daily.trend,
           "Ret 15D %": r.returns.d15 ?? "—", "Ret 1M %": r.returns.m1 ?? "—", "Ret 3M %": r.returns.m3 ?? "—", "Ret 6M %": r.returns.m6 ?? "—", "Ret 1Y %": r.returns.y1 ?? "—",
@@ -253,7 +253,7 @@ function Report({ r }: { r: IiResult }) {
         direction: "bull", badge: r.primary, score: r.score, grade: r.grade,
         entry: r.entry, entryType: r.entryType, entryNote: r.entryNote, stop: r.invalidation, t1, t2, t3,
         risk: +risk.toFixed(2), rr1: rr(t1), rr2: rr(t2), current: r.price, trigger: null,
-        stats: [["RSI M", fmt(r.monthly.rsi)], ["RSI W", fmt(r.weekly.rsi)], ["RSI D", fmt(r.daily.rsi)], ["Mom 15D", `${r.returns.d15?.toFixed(1) ?? "—"}%`], ["Mom 1M", `${r.returns.m1?.toFixed(1) ?? "—"}%`], ["RS 6M", `${r.rs.m6 ?? "—"}%`], ["Trade type", r.tradeType ?? "—"], ["Stoch %K", fmt(r.stochK)]],
+        stats: [["RSI M", fmt(r.monthly.rsi)], ["RSI W", fmt(r.weekly.rsi)], ["RSI D", fmt(r.daily.rsi)], ["Mom 15D", `${r.returns.d15?.toFixed(1) ?? "—"}%`], ["Mom 1M", `${r.returns.m1?.toFixed(1) ?? "—"}%`], ["RS 6M", `${r.rs.m6 ?? "—"}%`], ["Trade type", r.tradeType ?? "—"], ["Stoch %K", fmt(r.stochK)], ["Status", r.status ?? "—"], ["W RSI trend", r.rsiTrendW ?? "—"]],
         invalidates: r.invalidationNote + ` (₹${fmt(r.invalidation)}).`, candleAt: r.asOf, filename: `${r.symbol}-investment-card`,
         analysisDetails: {
           summary: `${r.symbol} qualifies as ${r.primary} for a ${HORIZON_LABEL[r.horizon].toLowerCase()} horizon with a score of ${r.score}/100 (${r.grade}). Classes: ${r.classes.join(", ")}.`,
