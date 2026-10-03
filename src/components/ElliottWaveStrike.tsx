@@ -170,11 +170,33 @@ export function ElliottWaveStrike() {
     ["Wave 3 opportunities", res.filter(r => r.wave === 3).length], ["Wave 1 opportunities", res.filter(r => r.wave === 1).length], ["Wave 5 opportunities", res.filter(r => r.wave === 5).length], ["High confidence (≥80)", res.filter(r => r.confidence >= 80).length],
   ];
   const prevFound = open ? mem.filter(m => m.original.symbol === open.symbol && m.original.asOf !== open.asOf) : [];
-  const track = useMemo(() => {
-    const g: Record<string, MemRec[]> = {};
-    mem.forEach(m => { (g[`${m.original.direction} Wave ${m.original.wave}`] ??= []).push(m); });
-    return Object.entries(g).map(([k, a]) => ({ k, n: a.length, t1: a.filter(m => m.status.includes("HIT")).length, inv: a.filter(m => m.status === "INVALIDATED").length }));
+  /** Decision-first memory groups: ACT NOW first, then WAITING, then finished. */
+  const groups = useMemo(() => {
+    const g = { active: [] as MemRec[], waiting: [] as MemRec[], done: [] as MemRec[], closed: [] as MemRec[] };
+    for (const m of mem) {
+      if (m.status === "ACTIVE") g.active.push(m);
+      else if (m.status === "WAITING") g.waiting.push(m);
+      else if (m.status.includes("HIT")) g.done.push(m);
+      else g.closed.push(m);
+    }
+    const byRank = (a: MemRec, b: MemRec) => b.original.rank - a.original.rank;
+    g.active.sort(byRank); g.waiting.sort(byRank); g.done.sort(byRank); g.closed.sort(byRank);
+    return g;
   }, [mem]);
+  /** One plain-English decision line per remembered setup. */
+  const decide = (m: MemRec): string => {
+    const o = m.original, bull = o.direction === "BULL";
+    switch (m.status) {
+      case "ACTIVE": return `ACT NOW — entry is live. Enter ${fmt(o.entry[0])}–${fmt(o.entry[1])}, stop ₹${fmt(o.stop)}, first target ₹${fmt(o.t1)}.`;
+      case "WAITING": return `WAIT — do nothing yet. Enter only on a completed 4H close ${bull ? "above" : "below"} ₹${fmt(o.h4.trigger)}.`;
+      case "T1 HIT": return `BOOK PARTIAL — target 1 reached. Move stop to entry; next target ₹${fmt(o.t2)}.`;
+      case "T2 HIT": return `BOOK MORE — target 2 reached. Trail the rest toward ₹${fmt(o.t3)}.`;
+      case "T3 HIT": return `DONE — all targets reached. Trade complete, no action left.`;
+      case "INVALIDATED": return `EXIT — the wave count is broken. Do not re-enter on this count.`;
+      default: return `RECLASSIFIED — the wave structure changed. Review the new count before acting.`;
+    }
+  };
+  const decideCls = (s: MemStatus) => s === "ACTIVE" ? "border-bull/40 bg-bull/10" : s === "WAITING" ? "border-gold/40 bg-gold/10" : s.includes("HIT") ? "border-bull/30 bg-bull/5" : "border-bear/40 bg-bear/10";
 
   const sel = (v: string, on: (v: string) => void, opts: [string, string][], w = "w-36") => (
     <Select value={v} onValueChange={on}><SelectTrigger className={`h-8 ${w}`}><SelectValue /></SelectTrigger>
