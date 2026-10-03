@@ -26,6 +26,8 @@ export type TfWave = {
   rules: { rule: string; pass: boolean }[];
   alt: { label: string; conf: number; trigger: number } | null;
   ambiguous: boolean;
+  /** % of the projected wave length covered so far (start → typical target), from completed candles. */
+  progress: number | null;
 };
 
 export type EwsResult = {
@@ -51,7 +53,7 @@ function atr(c: Candle[], n = 14) {
 const flip = (c: Candle[]): Candle[] => c.map(x => ({ t: x.t, o: -x.o, h: -x.l, l: -x.h, c: -x.c, v: x.v }));
 const near = (x: number, ideals: number[], tol: number) => Math.max(0, 1 - Math.min(...ideals.map(v => Math.abs(x - v))) / tol);
 
-type Cand = Omit<TfWave, "tf" | "dir" | "alt" | "ambiguous" | "conf" | "parts"> & { score: Omit<Record<string, number>, never>; notes: Record<string, string> };
+type Cand = Omit<TfWave, "tf" | "dir" | "alt" | "ambiguous" | "conf" | "parts" | "progress"> & { score: Omit<Record<string, number>, never>; notes: Record<string, string> };
 
 /** Bullish-only detection; bearish is run on flipped candles. Returns best candidate or null. */
 function detectBull(c: Candle[], zz: Piv[], a: number): Cand | null {
@@ -158,7 +160,7 @@ const unflip = (k: Cand): Cand => ({
 const ALT: Record<WaveNo, string> = { 1: "Only a B-wave bounce inside a larger correction", 3: "Wave 2 correction still developing (deeper retrace)", 5: "Wave 4 extending sideways (flat / triangle)" };
 
 export function analyzeTf(tf: TfWave["tf"], c: Candle[], mult: number): TfWave {
-  const blank: TfWave = { tf, dir: null, wave: null, label: "No clear impulse — correction / ambiguous structure", category: "", maturity: null, impulse: false, conf: 0, parts: [], points: [], trigger: 0, stop: 0, invalidation: 0, targets: [0, 0, 0], fib: "", rules: [], alt: null, ambiguous: true };
+  const blank: TfWave = { tf, dir: null, wave: null, label: "No clear impulse — correction / ambiguous structure", category: "", maturity: null, impulse: false, conf: 0, parts: [], points: [], trigger: 0, stop: 0, invalidation: 0, targets: [0, 0, 0], fib: "", rules: [], alt: null, ambiguous: true, progress: null };
   if (c.length < 40) return { ...blank, label: "Insufficient history — no count forced" };
   const a = atr(c);
   const bull = detectBull(c, zigzag(c, a * mult), a);
@@ -184,7 +186,12 @@ export function analyzeTf(tf: TfWave["tf"], c: Candle[], mult: number): TfWave {
   const conf = Math.min(85, parts.reduce((x, p) => x + p.pts, 0)); // MTF agreement (15) added later
   const word = dir === "BULL" ? "Bullish" : "Bearish";
   const altConf = Math.max(20, Math.round(100 - conf * 0.7 - 10));
+  // Wave journey: from wave start (Point 0 for W1, Point 2 for W3, Point 4 for W5) to the typical target (middle target)
+  const startPt = pick.points[pick.points.length - 1]?.price;
+  const close = c[c.length - 1]!.c, end = pick.targets[1];
+  const progress = startPt != null && end !== startPt ? Math.round(Math.max(0, Math.min(200, ((close - startPt) / (end - startPt)) * 100))) : null;
   return {
+    progress,
     tf, dir, wave: pick.wave, label: `${word} ${pick.label}`, category: `${dir === "BULL" ? "BULLISH" : "BEARISH"} ${pick.category}`, maturity: pick.maturity, impulse: true,
     conf, parts, points: pick.points, trigger: pick.trigger, stop: pick.stop, invalidation: pick.invalidation, targets: pick.targets, fib: pick.fib, rules: pick.rules,
     alt: { label: ALT[pick.wave as WaveNo], conf: altConf, trigger: pick.stop }, ambiguous,
