@@ -15,6 +15,7 @@ import { PA_UNIVERSE_500 } from "@/lib/pa-universe";
 import { NSE_ALL } from "@/lib/nse-all";
 import { ExportButtons } from "@/components/ExportButtons";
 import { TradePoster } from "@/components/TradePoster";
+const pc = (w: { progress: number | null }) => (w.progress != null ? ` (${w.progress}%)` : "");
 import { downloadXlsx, stamp } from "@/lib/exporters";
 
 const BATCH = 10;
@@ -47,7 +48,7 @@ const rowOf = (r: EwsResult) => ({
   Symbol: r.symbol, Segment: r.fno ? "F&O" : "Non-F&O", Direction: r.direction, Wave: `Wave ${r.wave}`, Category: r.category, Maturity: r.maturity,
   "Wave confidence": r.confidence, "Rank score": r.rank, Action: r.action, Alignment: r.alignment.label, Conflict: r.conflict ?? "",
   "Live price": r.ltp ?? "", "4H close": r.price,
-  "Weekly wave": r.weekly.label, "Weekly conf": r.weekly.conf, "4H wave": r.h4.label, "4H conf": r.h4.conf, "1H wave": r.h1.label, "1H conf": r.h1.conf,
+  "Weekly wave": r.weekly.label, "Weekly done %": r.weekly.progress ?? "", "4H done %": r.h4.progress ?? "", "1H done %": r.h1.progress ?? "", "Weekly conf": r.weekly.conf, "4H wave": r.h4.label, "4H conf": r.h4.conf, "1H wave": r.h1.label, "1H conf": r.h1.conf,
   "Entry zone": `${fmt(r.entry[0])} – ${fmt(r.entry[1])}`, Trigger: r.h4.trigger, Stop: r.stop, "Wave invalidation": r.invalidation, T1: r.t1, T2: r.t2, T3: r.t3, "Higher-TF target": r.htfTarget ?? "", "R:R (T2)": r.rr,
   "Wave points (4H)": r.h4.points.map(p => `${p.label}: ${p.price}`).join(" | "), Fibonacci: r.h4.fib,
   "Alternate count": r.h4.alt ? `${r.h4.alt.label} (${r.h4.alt.conf}) beyond ${r.h4.alt.trigger}` : "",
@@ -74,7 +75,7 @@ function posterOf(r: EwsResult) {
     entry: ref, entryType: `${fmt(r.entry[0])} – ${fmt(r.entry[1])}`, entryNote: `Completed 4H close ${bull ? "above" : "below"} ₹${fmt(r.h4.trigger)} confirms; 1H refines entry.`,
     stop: r.stop, t1: r.t1, t2: r.t2, t3: r.t3, risk: +risk.toFixed(2), rr1: +(Math.abs(r.t1 - ref) / (risk || 1)).toFixed(2), rr2: +(Math.abs(r.t2 - ref) / (risk || 1)).toFixed(2),
     current: r.ltp ?? r.price, trigger: r.h4.trigger,
-    stats: [["Weekly", r.weekly.dir ?? "—"], ["4H", `W${r.wave}`], ["1H", r.h1.dir ?? "—"], ["HTF target", fmt(r.htfTarget)]] as [string, string][],
+    stats: [["Weekly", r.weekly.dir ? `W${r.weekly.wave}${pc(r.weekly)}` : "—"], ["4H", `W${r.wave}${pc(r.h4)}`], ["1H", r.h1.dir ? `W${r.h1.wave}${pc(r.h1)}` : "—"], ["HTF target", fmt(r.htfTarget)]] as [string, string][],
     invalidates: `Price ${bull ? "below" : "above"} ₹${fmt(r.invalidation)} breaks the Elliott count (stop ₹${fmt(r.stop)})`,
     candleAt: r.asOf, filename: `ews-${r.symbol}`,
     chart: { candles: r.chart.candles, timeframe: "4H", points: r.chart.points, nextWave: `Wave ${r.wave}`, confidence: r.confidence },
@@ -277,9 +278,9 @@ export function ElliottWaveStrike() {
                 <td className="px-2 py-1.5"><b>{r.symbol}</b> <Badge variant="outline" className={r.fno ? "border-gold/30 text-gold" : "text-muted-foreground"}>{r.fno ? "F&O" : "Non-F&O"}</Badge></td>
                 <td className="px-2 font-mono">{fmt(r.ltp ?? r.price)}{r.ltpChg != null && <div className={r.ltpChg >= 0 ? "text-bull" : "text-bear"}>{r.ltpChg >= 0 ? "+" : ""}{r.ltpChg}%</div>}</td>
                 <td className={`px-2 ${dirCls(r.direction)}`}><b>Wave {r.wave}</b><div className="text-[10px]">{r.category}</div></td>
-                <td className={`px-2 ${dirCls(r.weekly.dir)}`}>{r.weekly.dir ? `${r.weekly.dir} W${r.weekly.wave}` : "—"}</td>
-                <td className={`px-2 ${dirCls(r.h4.dir)}`}>{r.h4.dir} W{r.h4.wave}</td>
-                <td className={`px-2 ${dirCls(r.h1.dir)}`}>{r.h1.dir ? `${r.h1.dir} W${r.h1.wave}` : "—"}</td>
+                <td className={`px-2 ${dirCls(r.weekly.dir)}`}>{r.weekly.dir ? `${r.weekly.dir} W${r.weekly.wave}${pc(r.weekly)}` : "—"}</td>
+                <td className={`px-2 ${dirCls(r.h4.dir)}`}>{r.h4.dir} W{r.h4.wave}{pc(r.h4)}</td>
+                <td className={`px-2 ${dirCls(r.h1.dir)}`}>{r.h1.dir ? `${r.h1.dir} W${r.h1.wave}${pc(r.h1)}` : "—"}</td>
                 <td className="px-2"><Badge variant="outline" className={matCls(r.maturity)}>{r.maturity}</Badge></td>
                 <td className="px-2 font-mono font-bold">{r.confidence}</td>
                 <td className="px-2 font-mono">{fmt(r.entry[0])}–{fmt(r.entry[1])}</td>
