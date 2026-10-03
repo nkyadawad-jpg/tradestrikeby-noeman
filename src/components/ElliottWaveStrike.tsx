@@ -294,25 +294,39 @@ export function ElliottWaveStrike() {
         </div>
       </>)}
 
-      {view === "memory" && (<div className="space-y-3">
-        <p className="text-xs text-muted-foreground">Tradeable setups with confidence ≥70 are remembered on this device. Each new scan updates the current count, target status and wave journey.</p>
-        {track.length > 0 && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{track.map(t => <div key={t.k} className="rounded-md border border-border bg-panel p-2 text-xs">
-          <div className="uppercase text-gold">{t.k}</div><div>{t.n} setups · {t.t1} reached a target · {t.inv} invalidated</div></div>)}</div>}
-        <div className="overflow-x-auto rounded-md border border-border bg-panel">
-          <table className="w-full text-xs"><thead className="text-[10px] uppercase text-muted-foreground"><tr className="border-b border-border">
-            {["Stock", "Detected", "Original count", "Current count", "Status", "Journey", ""].map(h => <th key={h} className="px-2 py-2 text-left">{h}</th>)}</tr></thead>
-            <tbody>{mem.map(m => <tr key={m.id} className="border-b border-border/50 align-top">
-              <td className="px-2 py-1.5"><button className="font-bold underline-offset-2 hover:underline" onClick={() => setOpen(m.current)}>{m.original.symbol}</button></td>
-              <td className="px-2">{new Date(m.detectedAt).toLocaleDateString("en-IN")}</td>
-              <td className={`px-2 ${dirCls(m.original.direction)}`}>{m.original.h4.label}<div className="font-mono text-muted-foreground">E {fmt(m.original.entry[1])} · SL {fmt(m.original.stop)}</div></td>
-              <td className={`px-2 ${dirCls(m.current.direction)}`}>{m.current.h4.label}</td>
-              <td className="px-2"><Badge variant="outline" className={m.status === "INVALIDATED" ? "text-bear" : m.status.includes("HIT") ? "text-bull" : "text-gold"}>{m.status}</Badge></td>
-              <td className="px-2 text-[10px] text-muted-foreground">{m.journey.map(j => `${new Date(j.at).toLocaleDateString("en-IN")}: ${j.label} (${j.maturity})`).join(" → ")}</td>
-              <td className="px-2"><Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => saveMem(mem.filter(x => x.id !== m.id))} aria-label="Delete"><Trash2 className="h-4 w-4" /></Button></td>
-            </tr>)}
-              {!mem.length && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">No remembered setups yet.</td></tr>}
-            </tbody></table>
+      {view === "memory" && (<div className="space-y-4">
+        <p className="text-xs text-muted-foreground">Only high-conviction setups (confidence ≥80) are remembered on this device. Each new scan updates their status. Work top to bottom: act on ACT NOW first, wait on the rest.</p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {([["ACT NOW", groups.active.length, "text-bull"], ["WAITING FOR TRIGGER", groups.waiting.length, "text-gold"], ["TARGETS HIT", groups.done.length, "text-bull"], ["CLOSED / BROKEN", groups.closed.length, "text-bear"]] as [string, number, string][]).map(([l, n, c]) =>
+            <div key={l} className="rounded-md border border-border bg-panel p-2"><div className="text-[10px] uppercase text-muted-foreground">{l}</div><div className={`font-mono text-lg font-bold ${c}`}>{n}</div></div>)}
         </div>
+        {([
+          ["ACT NOW — entry is live", groups.active],
+          ["WAITING — enter only at the trigger", groups.waiting],
+          ["TARGETS HIT — book profits", groups.done],
+          ["CLOSED — invalidated or reclassified", groups.closed],
+        ] as [string, MemRec[]][]).map(([title, list]) => list.length > 0 && (
+          <div key={title} className="space-y-2">
+            <div className="text-[11px] uppercase text-gold">{title} ({list.length})</div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {list.map(m => { const o = m.original, bull = o.direction === "BULL"; return (
+                <div key={m.id} className={`rounded-md border p-3 text-xs ${decideCls(m.status)}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <button className="text-sm font-bold underline-offset-2 hover:underline" onClick={() => setOpen(m.current)}>{o.symbol}</button>
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant="outline" className={m.status === "INVALIDATED" || m.status === "RECLASSIFIED" ? "text-bear" : m.status.includes("HIT") || m.status === "ACTIVE" ? "text-bull" : "text-gold"}>{m.status}</Badge>
+                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => saveMem(mem.filter(x => x.id !== m.id))} aria-label="Delete"><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                  </div>
+                  <div className={dirCls(o.direction)}>{bull ? "Bullish" : "Bearish"} Wave {o.wave} · {o.maturity} · Confidence {o.confidence}/100</div>
+                  <div className="mt-1 font-semibold">{decide(m)}</div>
+                  <div className="mt-1 font-mono text-muted-foreground">Entry {fmt(o.entry[0])}–{fmt(o.entry[1])} · SL {fmt(o.stop)} · T1 {fmt(o.t1)} · T2 {fmt(o.t2)} · T3 {fmt(o.t3)}</div>
+                  <div className="mt-1 text-[10px] text-muted-foreground">Detected {new Date(m.detectedAt).toLocaleDateString("en-IN")} · Now: {m.current.h4.label}{m.journey.length > 1 ? ` · Journey: ${m.journey.map(j => j.maturity).join(" → ")}` : ""}</div>
+                </div>); })}
+            </div>
+          </div>
+        ))}
+        {!mem.length && <div className="rounded-md border border-border bg-panel p-6 text-center text-xs text-muted-foreground">No remembered setups yet. Run a scan — only confidence ≥80 tradeable setups are saved here.</div>}
         {mem.length > 0 && <Button size="sm" variant="outline" onClick={() => saveMem([])}>Clear memory</Button>}
       </div>)}
 
