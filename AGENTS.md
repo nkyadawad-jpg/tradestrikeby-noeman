@@ -13,3 +13,4 @@
 - The shared poster system offers selectable light/dark themes for JPEG and print; Elliott, Positional Trade Intelligence, Momentum Hunter, and RSI posters include their complete visible analysis and dynamically fit one A4 landscape sheet.
 - RSI Positional Setups scans a 1,000-stock universe (F&O first, then Nifty 500, then other NSE) with 250/500/1,000 size choice; results labeled F&O or Non-F&O.
 - Positional Trade Intelligence (tab ii) replaces TIDE/WAVE: pure engine in src/lib/pti-scan.ts, Fyers server fns in pti.functions.ts; Setup Memory is stored on-device until a database is enabled.
+- Elliott Wave Strike: pure engine src/lib/ews-scan.ts (bear = flipped-candle bull logic), Fyers server fn src/lib/ews.functions.ts with 15-min in-memory candle cache; memory on-device until a database is enabled.

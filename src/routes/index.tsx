@@ -24,6 +24,7 @@ import { EmaConfluence } from "@/components/EmaConfluence";
 import { IndexStrike } from "@/components/IndexStrike";
 import { FnoStrike } from "@/components/FnoStrike";
 import { PositionalIntelligence } from "@/components/PositionalIntelligence";
+import { ElliottWaveStrike } from "@/components/ElliottWaveStrike";
 import { ExportButtons } from "@/components/ExportButtons";
 import { INDEX_REFS } from "@/lib/index-data";
 import { appendScanLog } from "@/lib/trade-log";
@@ -466,6 +467,7 @@ function Screener() {
                 <TabsTrigger value="obo" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><CandlestickChart className="mr-1.5 h-3.5 w-3.5" />Option Breakouts</TabsTrigger>
                 <TabsTrigger value="mh" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />Momentum Hunter</TabsTrigger>
                 <TabsTrigger value="ii" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />Positional Trade Intelligence (TIDE)</TabsTrigger>
+                <TabsTrigger value="ews" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Radar className="mr-1.5 h-3.5 w-3.5" />Elliott Wave Strike</TabsTrigger>
                 <TabsTrigger value="hp" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Radar className="mr-1.5 h-3.5 w-3.5" />High-Prob Setups</TabsTrigger>
                 <TabsTrigger value="ema" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />EMA Confluence</TabsTrigger>
                 <TabsTrigger value="isi" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />IndexStrike Intraday</TabsTrigger>
@@ -565,6 +567,9 @@ function Screener() {
             </TabsContent>
             <TabsContent value="ii" className="mt-4">
               <PositionalIntelligence />
+            </TabsContent>
+            <TabsContent value="ews" className="mt-4">
+              <ElliottWaveStrike />
             </TabsContent>
 
             <TabsContent value="hp" className="mt-4">

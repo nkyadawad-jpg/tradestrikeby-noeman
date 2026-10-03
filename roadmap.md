@@ -17,3 +17,4 @@
 - [x] TIDE/WAVE: added 15-day and 1-month momentum (returns.d15/m1) — table column, poster stats/metrics, Excel columns, why/risk notes
 - [x] Replaced TIDE/WAVE with Positional Trade Intelligence (TIDE→WAVE→ENTRY→EMA, Setup Memory)
 - [x] TIDE/WAVE per spec: weekly RSI trend quality (Rising/Falling/Flat), status labels (NEW/CONTINUING MOMENTUM, BREAKOUT, ACCUMULATION, OVEREXTENDED, TREND WEAKENING), status filter, market overview counts, Excel + poster fields
+- [x] Elliott Wave Strike module (tab ews): Weekly→4H→1H impulse engine, memory, poster
