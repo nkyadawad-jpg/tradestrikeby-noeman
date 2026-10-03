@@ -133,7 +133,7 @@ export function ElliottWaveStrike() {
           ex.current = r; ex.status = statusOf(ex, r, price);
           const lastJ = ex.journey[ex.journey.length - 1];
           if (!lastJ || lastJ.label !== r.h4.label || lastJ.maturity !== r.maturity) ex.journey.push({ at: Date.now(), label: r.h4.label, maturity: r.maturity, price });
-        } else if (r.tradeable && r.confidence >= 70) {
+        } else if (r.tradeable && r.confidence >= 80) {
           const rec: MemRec = { id: `${r.symbol}-${r.direction}-${r.asOf}`, detectedAt: Date.now(), original: r, current: r, status: "WAITING", journey: [{ at: Date.now(), label: r.h4.label, maturity: r.maturity, price }] };
           rec.status = statusOf(rec, r, price); next.unshift(rec);
         }
