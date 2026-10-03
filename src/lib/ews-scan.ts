@@ -53,7 +53,7 @@ function atr(c: Candle[], n = 14) {
 const flip = (c: Candle[]): Candle[] => c.map(x => ({ t: x.t, o: -x.o, h: -x.l, l: -x.h, c: -x.c, v: x.v }));
 const near = (x: number, ideals: number[], tol: number) => Math.max(0, 1 - Math.min(...ideals.map(v => Math.abs(x - v))) / tol);
 
-type Cand = Omit<TfWave, "tf" | "dir" | "alt" | "ambiguous" | "conf" | "parts"> & { score: Omit<Record<string, number>, never>; notes: Record<string, string> };
+type Cand = Omit<TfWave, "tf" | "dir" | "alt" | "ambiguous" | "conf" | "parts" | "progress"> & { score: Omit<Record<string, number>, never>; notes: Record<string, string> };
 
 /** Bullish-only detection; bearish is run on flipped candles. Returns best candidate or null. */
 function detectBull(c: Candle[], zz: Piv[], a: number): Cand | null {
