@@ -108,7 +108,7 @@ export function analyzeStock(input: {
     const f = input.fut, basis = r2(f.ltp! - spot), oiChgPct = f.oi != null && f.pdoi ? r2(((f.oi - f.pdoi) / f.pdoi) * 100) : null;
     const pUp = (f.chp ?? input.chgPct ?? 0) > 0, oiUp = oiChgPct != null ? oiChgPct > 0 : null;
     const buildup = oiUp == null ? "OI change unavailable" : pUp && oiUp ? "Long build-up" : !pUp && oiUp ? "Short build-up" : pUp && !oiUp ? "Short covering" : "Long unwinding";
-    const read = { "Long build-up": "Fresh longs being added — supports the up-move.", "Short build-up": "Fresh shorts being added — supports the down-move.", "Short covering": "Shorts exiting — rally may be less durable than fresh buying.", "Long unwinding": "Longs exiting — weakness from profit-taking, not necessarily fresh shorts." }[buildup] ?? "No OI change data from Fyers.";
+    const read = ({ "Long build-up": "Fresh longs being added — supports the up-move.", "Short build-up": "Fresh shorts being added — supports the down-move.", "Short covering": "Shorts exiting — rally may be less durable than fresh buying.", "Long unwinding": "Longs exiting — weakness from profit-taking, not necessarily fresh shorts." } as Record<string, string>)[buildup] ?? "No OI change data from Fyers.";
     futures = { ...f, basis, basisPct: r2((basis / spot) * 100), oiChgPct, buildup, read };
   }
   // Options
