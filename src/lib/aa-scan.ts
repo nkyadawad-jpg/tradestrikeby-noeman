@@ -3,10 +3,11 @@
  * supplied FYERS data. Nothing here is a forecast guarantee — scenarios are conditional on stated levels.
  */
 import { ema, macd, rsiSeries, stochastic, type Candle } from "./indicators";
+import { optionBuildupSummary, type OptionBuildupInput } from "./aa-buildup";
 
 export type Bias = "BULLISH" | "BEARISH" | "NEUTRAL";
 export type Fut = { symbol: string; ltp: number | null; chp: number | null; oi: number | null; pdoi: number | null; volume: number | null; basis: number | null; basisPct: number | null; oiChgPct: number | null; buildup: string; read: string } | null;
-export type Opt = { expiry: string; pcr: number | null; callWall: number | null; putWall: number | null; callWriting: number | null; putWriting: number | null; read: string; rows: { strike: number; ceOi: number; peOi: number; ceChg: number; peChg: number }[] } | null;
+export type Opt = { expiry: string; pcr: number | null; callWall: number | null; putWall: number | null; callWriting: number | null; putWriting: number | null; read: string; rows: { strike: number; ceOi: number; peOi: number; ceChg: number; peChg: number }[]; buildup: ReturnType<typeof optionBuildupSummary> } | null;
 export type Level = { label: string; price: number; kind: "support" | "resistance" | "trigger" | "invalidation" | "target" };
 
 export type AaReport = {
@@ -65,7 +66,7 @@ export function analyzeStock(input: {
   symbol: string; name: string; daily: Candle[]; weekly: Candle[]; nifty: Candle[];
   ltp: number | null; chgPct: number | null;
   fut: { symbol: string; ltp: number | null; chp: number | null; oi: number | null; pdoi: number | null; volume: number | null } | null;
-  chain: { expiry: string; rows: { strike: number; type: "CE" | "PE"; oi: number | null; oiChg: number | null }[] } | null;
+  chain: { expiry: string; rows: OptionBuildupInput[] } | null;
 }): AaReport | null {
   const { daily: d, weekly: w } = input;
   if (d.length < 60 || w.length < 20) return null;
@@ -129,7 +130,7 @@ export function analyzeStock(input: {
     const putWriting = below.length ? below.reduce((m, r) => (r.peChg > m.peChg ? r : m)).strike : null;
     const pcr = ce > 0 ? r2(pe / ce) : null;
     const read = pcr == null ? "No OI data." : pcr >= 1.2 ? `Put writers dominate (PCR ${pcr}) — option sellers expect support near ${putWall}.` : pcr <= 0.7 ? `Call writers dominate (PCR ${pcr}) — option sellers expect a cap near ${callWall}.` : `Balanced positioning (PCR ${pcr}) — range between ${putWall} and ${callWall} likely respected by option sellers.`;
-    options = { expiry: input.chain.expiry, pcr, callWall, putWall, callWriting, putWriting, read, rows: rs };
+    options = { expiry: input.chain.expiry, pcr, callWall, putWall, callWriting, putWriting, read, rows: rs, buildup: optionBuildupSummary(input.chain.rows) };
   }
   // Relative strength
   const r20 = r2(((close - cl[cl.length - 21]!) / cl[cl.length - 21]!) * 100);

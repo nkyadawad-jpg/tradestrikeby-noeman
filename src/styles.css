@@ -97,11 +97,25 @@
   --muted: oklch(0.94 0.005 250);
   --muted-foreground: oklch(0.4 0.01 250);
   --border: oklch(0.72 0.01 250);
+  --bull: oklch(0.43 0.12 145);
+  --bear: oklch(0.49 0.19 25);
+  --gold: oklch(0.44 0.09 85);
+  --warn: oklch(0.48 0.11 65);
+  background-color: var(--background);
   color: var(--foreground);
   color-scheme: light;
 }
 
 .poster-theme-dark {
+  --background: oklch(0.14 0 0);
+  --panel: oklch(0.18 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.2 0 0);
+  --card-foreground: oklch(0.96 0 0);
+  --muted: oklch(0.24 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --border: oklch(0.34 0 0);
+  background-color: var(--background);
   color: var(--foreground);
   color-scheme: dark;
 }

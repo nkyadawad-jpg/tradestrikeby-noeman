@@ -71,6 +71,7 @@ async function fyersGet(token: string, path: string, query: Record<string, strin
 export type ChainRow = {
   symbol: string; strike: number; type: "CE" | "PE"; ltp: number; chgPct: number;
   bid: number; ask: number; volume: number; oi: number | null; oiChg: number | null;
+  priceChangePct?: number | null;
 };
 export type Chain = { spot: number; rows: ChainRow[]; expiries: { label: string; ts: string }[] };
 
@@ -83,6 +84,7 @@ export async function fetchChain(token: string, underlying: string, strikecount:
   const rows: ChainRow[] = list.filter((x) => x.option_type === "CE" || x.option_type === "PE").map((x) => ({
     symbol: x.symbol, strike: Number(x.strike_price), type: x.option_type, ltp: Number(x.ltp ?? 0),
     chgPct: Number(x.ltpchp ?? 0), bid: Number(x.bid ?? 0), ask: Number(x.ask ?? 0),
+    priceChangePct: x.ltpchp != null && Number.isFinite(Number(x.ltpchp)) ? Number(x.ltpchp) : null,
     volume: Number(x.volume ?? 0), oi: x.oi != null ? Number(x.oi) : null, oiChg: x.oich != null ? Number(x.oich) : null,
   }));
   const expiries = (j.data?.expiryData ?? []).map((e: any) => ({ label: String(e.date), ts: String(e.expiry) }));
