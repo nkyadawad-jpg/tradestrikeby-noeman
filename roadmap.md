@@ -19,3 +19,4 @@
 - [x] TIDE/WAVE per spec: weekly RSI trend quality (Rising/Falling/Flat), status labels (NEW/CONTINUING MOMENTUM, BREAKOUT, ACCUMULATION, OVEREXTENDED, TREND WEAKENING), status filter, market overview counts, Excel + poster fields
 - [x] Elliott Wave Strike module (tab ews): Weekly→4H→1H impulse engine, memory, poster
 - [x] EWS memory: decision-first grouped cards (ACT NOW / WAITING / TARGETS HIT / CLOSED), only confidence ≥80 saved, ACTIVE prioritized
+- [x] Ask Analyst module (tab aa): single-stock FYERS research report, futures/OI, news via headlines + AI, memory, chat, Excel/PDF
