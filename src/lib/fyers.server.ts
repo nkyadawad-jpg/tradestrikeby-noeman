@@ -139,3 +139,12 @@ export async function fetchQuotes(token: string, symbols: string[]): Promise<Rec
   }
   return out;
 }
+
+/** Market depth snapshot (includes OI for derivatives). Returns null fields when Fyers omits them. */
+export async function fetchDepth(token: string, symbol: string) {
+  const j = await fyersGet(token, "/data/depth", { symbol, ohlcv_flag: "1" });
+  const d = j.d?.[symbol];
+  if (!d) return null;
+  const n = (v: unknown) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+  return { ltp: n(d.ltp), chp: n(d.chp), ch: n(d.ch), oi: n(d.oi), pdoi: n(d.pdoi), volume: n(d.v ?? d.volume), buyQty: n(d.totalbuyqty), sellQty: n(d.totalsellqty), expiry: d.expiry ? String(d.expiry) : null };
+}
