@@ -56,7 +56,7 @@ export async function downloadJpeg(node: HTMLElement | null, filename: string) {
   a.click();
 }
 
-/** Renders the poster at a fixed desktop width and saves it as an A4 portrait PDF (1–2+ pages). */
+/** Render the full selected poster theme; convert CSS colors through canvas, never parse color-space numbers as RGB. */
 export async function downloadPdf(node: HTMLElement | null, filename: string) {
   if (!node) throw new Error("Nothing to capture yet");
   const [{ toCanvas }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
@@ -66,23 +66,34 @@ export async function downloadPdf(node: HTMLElement | null, filename: string) {
   try {
     const bgRaw = getComputedStyle(node).backgroundColor;
     const bg = bgRaw === "rgba(0, 0, 0, 0)" ? getComputedStyle(document.body).backgroundColor : bgRaw;
-    const opts = { pixelRatio: 2, width: node.scrollWidth, height: node.scrollHeight, backgroundColor: bg, cacheBust: true };
+    const area = Math.max(1, node.scrollWidth * node.scrollHeight);
+    const pixelRatio = isMobile() ? Math.max(0.5, Math.min(2, Math.sqrt(16_000_000 / area))) : 2;
+    const opts = { pixelRatio, width: node.scrollWidth, height: node.scrollHeight, backgroundColor: bg, cacheBust: true };
     if (isMobile()) await toCanvas(node, opts).catch(() => undefined);
     const canvas = await toCanvas(node, opts);
     const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
     const pageW = 210, pageH = 297, margin = 6;
     const usableW = pageW - margin * 2, usableH = pageH - margin * 2;
+    const swatch = document.createElement("canvas");
+    swatch.width = 1; swatch.height = 1;
+    const swatchCtx = swatch.getContext("2d");
+    if (!swatchCtx) throw new Error("Your browser could not prepare the PDF background");
+    swatchCtx.fillStyle = bg;
+    swatchCtx.fillRect(0, 0, 1, 1);
+    const rgb = swatchCtx.getImageData(0, 0, 1, 1).data;
     const pxPerMm = canvas.width / usableW;
     const sliceH = Math.floor(usableH * pxPerMm);
     for (let y = 0, page = 0; y < canvas.height; y += sliceH, page++) {
       const h = Math.min(sliceH, canvas.height - y);
       const part = document.createElement("canvas");
       part.width = canvas.width; part.height = h;
-      const ctx = part.getContext("2d")!;
+      const ctx = part.getContext("2d");
+      if (!ctx) throw new Error("Your browser could not prepare this PDF page");
       ctx.fillStyle = bg; ctx.fillRect(0, 0, part.width, h);
       ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
       if (page > 0) pdf.addPage();
-      { const m = bg.match(/\d+(\.\d+)?/g)?.map(Number) ?? [255, 255, 255]; pdf.setFillColor(m[0] ?? 255, m[1] ?? 255, m[2] ?? 255); } pdf.rect(0, 0, pageW, pageH, "F");
+      pdf.setFillColor(rgb[0] ?? 255, rgb[1] ?? 255, rgb[2] ?? 255);
+      pdf.rect(0, 0, pageW, pageH, "F");
       pdf.addImage(part.toDataURL("image/jpeg", 0.92), "JPEG", margin, margin, usableW, h / pxPerMm);
     }
     const blob = pdf.output("blob");

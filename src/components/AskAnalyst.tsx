@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Loader2, Plug, Search, Send, FileDown, FileSpreadsheet, Trash2 } from "lucide-react";
+import { Loader2, Plug, Search, Send, FileDown, FileSpreadsheet, Trash2, Sun, Moon } from "lucide-react";
 import { toast } from "sonner";
 import { fyersStatus } from "@/lib/obo.functions";
 import { analyzeAsk, askAnalystChat, type AaReport, type AaAi } from "@/lib/aa.functions";
@@ -50,6 +50,7 @@ function Sec({ title, children }: { title: string; children: React.ReactNode }) 
 export function AskAnalyst() {
   const status = useServerFn(fyersStatus), run = useServerFn(analyzeAsk), chat = useServerFn(askAnalystChat);
   const [connected, setConnected] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [q, setQ] = useState(""); const [busy, setBusy] = useState(false);
   const [rep, setRep] = useState<AaReport | null>(null); const [aiRes, setAi] = useState<AaAi>(null);
   const [prev, setPrev] = useState<Snap | null>(null); const [mem, setMem] = useState<Record<string, Snap[]>>({});
@@ -87,6 +88,7 @@ export function AskAnalyst() {
       ["Conflicts", rep.conflicts.join("; ")], ["Verdict", aiRes?.verdict ?? ""], ["News", (aiRes?.news ?? []).map(n => `[${n.impact}] ${n.title}`).join(" | ")], ["Watch", rep.watch.join("; ")]].map(([k, v]) => ({ Field: k, Value: v })),
     ...rep.tech.rows.map(r => ({ Field: r.name, Value: `${r.value} — ${r.signal}` })),
     ...rep.levels.map(l => ({ Field: `Level: ${l.label}`, Value: l.price })),
+    ...(rep.options?.buildup.contracts ?? []).map(c => ({ Field: `Option ${c.strike} ${c.type} · ${c.symbol}`, Value: `${c.state} · Premium change ${c.priceChangePct ?? "unavailable"}% · OI ${c.oi ?? "unavailable"} · OI addition ${c.oiChg ?? "unavailable"} · Expiry ${rep.options?.expiry}` })),
   ], `ask-analyst-${rep.symbol}-${stamp()}`, "Ask Analyst");
 
   const recent = Object.entries(mem).sort((a, b) => (b[1][0]?.at ?? 0) - (a[1][0]?.at ?? 0)).slice(0, 12);
@@ -118,10 +120,14 @@ export function AskAnalyst() {
 
       {r && <>
         <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex rounded-md border border-border p-0.5" aria-label="Report theme">
+            <Button size="sm" variant={theme === "light" ? "secondary" : "ghost"} aria-pressed={theme === "light"} onClick={() => setTheme("light")}><Sun className="h-4 w-4" />White</Button>
+            <Button size="sm" variant={theme === "dark" ? "secondary" : "ghost"} aria-pressed={theme === "dark"} onClick={() => setTheme("dark")}><Moon className="h-4 w-4" />Dark</Button>
+          </div>
           <Button size="sm" variant="outline" onClick={excel}><FileSpreadsheet className="mr-1.5 h-4 w-4" />Excel</Button>
-          <Button size="sm" variant="outline" onClick={() => downloadPdf(ref.current, `ask-analyst-${r.symbol}-${stamp()}`).then(() => toast.success("A4 PDF ready")).catch(e => toast.error(String(e)))}><FileDown className="mr-1.5 h-4 w-4" />A4 PDF</Button>
+          <Button size="sm" variant="outline" onClick={() => downloadPdf(ref.current, `ask-analyst-${r.symbol}-${theme}-${stamp()}`).then(() => toast.success("A4 PDF ready")).catch(e => toast.error(String(e)))}><FileDown className="mr-1.5 h-4 w-4" />A4 PDF</Button>
         </div>
-        <div ref={ref} className="space-y-3 bg-background p-1">
+        <div ref={ref} data-poster-theme={theme} className={`poster-theme-${theme} space-y-3 p-3`}>
           <section className="rounded-lg border border-gold/30 bg-panel p-4">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div><div className="text-xl font-bold">{r.name} <span className="text-sm text-muted-foreground">({r.symbol})</span></div>
@@ -163,11 +169,26 @@ export function AskAnalyst() {
             </> : <div className="text-muted-foreground">No futures contract found — stock is likely not in the F&O segment.</div>}</Sec>
             <Sec title="Options / OI positioning">{r.options ? <>
               <div>Expiry {r.options.expiry} · PCR {r.options.pcr ?? "—"}</div>
-              <div><span className="text-bear">Call resistance (highest CE OI): {fmt(r.options.callWall)}</span> · fresh call writing {fmt(r.options.callWriting)}</div>
-              <div><span className="text-bull">Put support (highest PE OI): {fmt(r.options.putWall)}</span> · fresh put writing {fmt(r.options.putWriting)}</div>
+              <div><span className="text-bear">Call resistance (highest CE OI): {fmt(r.options.callWall)}</span> · largest CE OI addition {fmt(r.options.callWriting)}</div>
+              <div><span className="text-bull">Put support (highest PE OI): {fmt(r.options.putWall)}</span> · largest PE OI addition {fmt(r.options.putWriting)}</div>
               <div className="text-muted-foreground">{r.options.read}</div>
             </> : <div className="text-muted-foreground">No option chain available.</div>}</Sec>
           </div>
+
+          {r.options && <Sec title="Strike-level buildup — nearest expiry">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {([['Highest long build-up', r.options.buildup.highestLong], ['Highest short build-up', r.options.buildup.highestShort]] as const).map(([label, contract]) => <div key={label}>
+                <div className="font-bold text-gold">{label}</div>
+                {contract ? <><div className="font-semibold">₹{fmt(contract.strike)} {contract.type} · OI added {fmt(contract.oiChg)}</div><div>Premium {fmt(contract.priceChangePct)}% · OI {fmt(contract.oi)}</div><div className="break-all text-muted-foreground">{contract.symbol}</div></> : <div className="text-muted-foreground">No qualifying contract with available premium and OI changes.</div>}
+              </div>)}
+            </div>
+            <div className="overflow-x-auto pt-2">
+              <table className="w-full text-left"><thead><tr className="text-muted-foreground"><th className="pr-2">Strike</th><th className="pr-2">Side</th><th className="pr-2">Premium Δ%</th><th className="pr-2">OI added</th><th>Buildup</th></tr></thead>
+                <tbody>{r.options.buildup.contracts.map(c => <tr key={c.symbol} className="border-t border-border"><td className="py-1 pr-2">₹{fmt(c.strike)}</td><td>{c.type}</td><td>{fmt(c.priceChangePct)}</td><td>{fmt(c.oiChg)}</td><td>{c.state}</td></tr>)}</tbody>
+              </table>
+            </div>
+            <p className="pt-2 text-muted-foreground">Expiry {r.options.expiry}. Ranked by largest OI addition among fetched strikes (10 around ATM per side), not the entire exchange chain. Long buildup = premium rises + OI rises; short buildup = premium falls + OI rises. CE/PE buildup describes the option premium, not a guaranteed stock direction.</p>
+          </Sec>}
 
           <Sec title={`News & deals — ${aiRes?.newsState ?? "unavailable"}`}>
             {aiRes?.news.length ? aiRes.news.map((n, i) => <div key={i} className="border-b border-border/40 pb-1">
