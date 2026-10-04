@@ -20,3 +20,5 @@
 - [x] Elliott Wave Strike module (tab ews): Weekly→4H→1H impulse engine, memory, poster
 - [x] EWS memory: decision-first grouped cards (ACT NOW / WAITING / TARGETS HIT / CLOSED), only confidence ≥80 saved, ACTIVE prioritized
 - [x] Ask Analyst module (tab aa): single-stock FYERS research report, futures/OI, news via headlines + AI, memory, chat, Excel/PDF
+- [ ] Fix white/dark A4 poster backgrounds across exports, including Ask Analyst.
+- [ ] Add auditable option-strike long/short buildup rankings to Ask Analyst and its exports.
