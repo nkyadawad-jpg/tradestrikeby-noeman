@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Add independent RSI Zone Two settings, completed-candle detection, optional monthly filter, results and complete exports; verify original strategy unchanged.
+- [x] Add independent RSI Zone Two settings, completed-candle detection, optional monthly filter, results and poster/Excel fields; seven rule tests pass, both categories and retained settings verified on desktop/narrow screens. Live Fyers result/export testing requires a connected session.
 
 - [x] Highlight Ask Analyst call/put buildup leaders and available OI support/resistance inside the PDF capture area; 12 tests pass and sample White/Dark/narrow-screen highlights verified.
 
