@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Add bottom-only checklist explanations to every active module, including subcategories, and verify their display.
+
 - [x] Carry structured Elliott Wave points, retracement, trigger, and rules into each result.
 - [x] Add beginner-friendly guidance and explicit confirmation/invalidation states.
 - [x] Annotate the chart and downloadable/exported result.
