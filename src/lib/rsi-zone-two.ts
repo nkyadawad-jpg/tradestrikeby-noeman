@@ -25,6 +25,7 @@ export function zoneTwoBars(daily: Candle[], now: number, tf: "weekly" | "monthl
 export function zoneTwoTest(values: number[], level: number, width: number, bias: "bull" | "bear", fresh: number, earlier?: number) {
   const n = values.length, latest = values[n - 1], prev = values[n - 2];
   if (latest == null || prev == null || !Number.isFinite(latest) || !Number.isFinite(prev)) return null;
+  let pending: { touch: number; extreme: number; turned: boolean; latest: number; prev: number; index: number } | null = null;
   for (let i = n - 1; i >= Math.max(1, n - fresh); i--) {
     const touch = values[i]; if (touch == null || !Number.isFinite(touch) || Math.abs(touch - level) > width) continue;
     const history = values.slice(Math.max(0, i - 30), i).filter(Number.isFinite);
@@ -34,9 +35,11 @@ export function zoneTwoTest(values: number[], level: number, width: number, bias
     const since = values.slice(i);
     if (bias === "bear" ? since.some(v => v > level + width) || latest < level - width - 5 : since.some(v => v < level - width) || latest > level + width + 5) continue;
     const turned = bias === "bear" ? latest < prev - 0.4 && latest < Math.max(...since, touch) - 0.4 : latest > prev + 0.4 && latest > Math.min(...since, touch) + 0.4;
-    return { touch, extreme, turned, latest, prev, index: i };
+    const result = { touch, extreme, turned, latest, prev, index: i };
+    if (turned) return result;
+    pending ??= result;
   }
-  return null;
+  return pending;
 }
 
 const points = (bars: Candle[], values: number[], take: number): RsiPoint[] => bars.flatMap((c, i) => Number.isFinite(values[i]) ? [{ t: c.t, v: +Number(values[i]).toFixed(1) }] : []).slice(-take);

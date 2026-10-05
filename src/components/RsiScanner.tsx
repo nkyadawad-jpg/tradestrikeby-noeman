@@ -159,8 +159,10 @@ function RsiStrategy({ onScreen, strategy }: { onScreen: (symbol: string) => voi
             <div className="min-w-0">
               <CardTitle className="text-sm uppercase tracking-wide text-gold">{strategy === "b" ? "RSI Setup · B — Zone Two" : "RSI Positional Setups"}</CardTitle>
               <p className="mt-1 text-xs text-muted-foreground">
+                {strategy === "b" ? "Custom RSI support/rejection sequence · Weekly + Daily · Monthly optional · F&O and Non-F&O." : <>
                 Weekly + Daily RSI (14). Bullish = strong stock pulling back to weekly RSI support with daily RSI bouncing from support.
                 Bearish = weak stock bouncing into weekly RSI resistance with daily RSI rejection. Live Fyers data, F&amp;O and non-F&amp;O stocks (F&amp;O scanned first).
+                </>}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
