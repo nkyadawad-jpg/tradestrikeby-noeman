@@ -29,7 +29,7 @@ export function OptionBreakoutScanner() {
   const [expiryIndex, setExpiryIndex] = useState(0);
   const [minVolume, setMinVolume] = useState(DEFAULT_OBO.minVolume);
   const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState<{ hits: OboHit[]; missing: OboMissing[]; ranAt: number } | null>(null);
+  const [res, setRes] = useState<{ hits: OboHit[]; missing: OboMissing[]; ranAt: number; checked: number; noSetup: number } | null>(null);
   const [open, setOpen] = useState<OboHit | null>(null);
   const [sortBy, setSortBy] = useState<"prob" | "volume" | "rr">("prob");
   const [f, setF] = useState({ ema20: false, ema50: false, ema200: false, rsiMin: "", rsiMax: "", bb5: false, bb15: false, bb60: false });
@@ -45,19 +45,30 @@ export function OptionBreakoutScanner() {
     setBusy(true);
     try {
       const list = symbols.split(/[\s,]+/).map(s => s.trim()).filter(Boolean).slice(0, 300);
-      const BATCH = 8;
-      const r = { hits: [] as OboHit[], missing: [] as OboMissing[], ranAt: Date.now() };
+      const BATCH = 2;
+      const r = { hits: [] as OboHit[], missing: [] as OboMissing[], ranAt: Date.now(), checked: 0, noSetup: 0 };
       const tid = toast.loading(`Scanning 0/${list.length}…`);
       for (let i = 0; i < list.length; i += BATCH) {
-        const part = await scan({ data: { symbols: list.slice(i, i + BATCH), nearby, expiryIndex, config: { mode, minVolume } } });
-        r.hits.push(...part.hits); r.missing.push(...part.missing);
+        const chunk = list.slice(i, i + BATCH);
+        let part;
+        try {
+          part = await scan({ data: { symbols: chunk, nearby, expiryIndex, config: { mode, minVolume } } });
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : "request failed";
+          if (/not connected|expired/i.test(msg)) { toast.dismiss(tid); setConnected(false); throw e; }
+          r.missing.push(...chunk.map(s => ({ underlying: s, symbol: "—", reason: `OPTION DATA UNAVAILABLE — ${msg.slice(0, 100)}` } as OboMissing)));
+          setRes({ ...r });
+          continue;
+        }
+        if (part.authError) { toast.dismiss(tid); setConnected(false); throw new Error(part.authError); }
+        r.hits.push(...part.hits); r.missing.push(...part.missing); r.checked += part.checked; r.noSetup += part.noSetup;
         r.hits.sort((a, b) => b.score - a.score);
         setRes({ ...r, ranAt: part.ranAt });
         toast.loading(`Scanning ${Math.min(i + BATCH, list.length)}/${list.length}…`, { id: tid });
       }
       toast.dismiss(tid);
       appendScanLog(r.hits.map(h => ({ kind: "options" as const, symbol: h.symbol, label: h.label, setup: h.stage, bias: h.side === "CE" ? "Bullish" : "Bearish", price: h.price, rsi: h.rsi15, score: h.score, notes: h.reason })));
-      toast.success(`${r.hits.length} option setups found`);
+      toast.success(r.hits.length ? `${r.hits.length} option setups found` : `Scan done — ${r.checked} contracts checked, no active breakout right now`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Scan failed");
     } finally { setBusy(false); }
@@ -153,7 +164,7 @@ export function OptionBreakoutScanner() {
               <Button size="sm" variant="ghost" className="h-7" onClick={() => setF({ ema20: false, ema50: false, ema200: false, rsiMin: "", rsiMax: "", bb5: false, bb15: false, bb60: false })}>Clear</Button>
             </div>
           </div>
-          {res && <p className="font-mono text-[11px] text-muted-foreground">Last run {new Date(res.ranAt).toLocaleTimeString("en-IN")} · {res.hits.length} setups · {shown.length} after filters · {res.missing.length} OPTION DATA UNAVAILABLE</p>}
+          {res && <p className="font-mono text-[11px] text-muted-foreground">Last run {new Date(res.ranAt).toLocaleTimeString("en-IN")} · {res.checked} contracts checked · {res.noSetup} without structure · {res.hits.length} setups · {shown.length} after filters · {res.missing.length} OPTION DATA UNAVAILABLE</p>}
         </CardContent>
       </Card>
 
