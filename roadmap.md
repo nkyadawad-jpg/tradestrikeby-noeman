@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add bottom-only checklist explanations to all 13 active modules, including EMA Squeeze and Elliott Daily; checked every tab, narrow-screen text fit, and clean page/build results.
+
 - [x] Carry structured Elliott Wave points, retracement, trigger, and rules into each result.
 - [x] Add beginner-friendly guidance and explicit confirmation/invalidation states.
 - [x] Annotate the chart and downloadable/exported result.
