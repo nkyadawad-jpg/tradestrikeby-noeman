@@ -16,3 +16,4 @@
 - Elliott Wave Strike: pure engine src/lib/ews-scan.ts (bear = flipped-candle bull logic), Fyers server fn src/lib/ews.functions.ts with 15-min in-memory candle cache; memory on-device until a database is enabled.
 - PDF backgrounds resolve CSS colors through a browser canvas before passing RGB to jsPDF; parsing modern color-space numbers as RGB corrupts page colors.
 - Ask Analyst option buildup is classified in a pure helper from matched daily premium/OI changes and ranked by OI additions within fetched strikes; missing values must not become neutral zeroes or invented leaders.
+- Module methodology guides use shared typed content and a presentational checklist at the end of each module tab; keep documentation separate from scan logic so explanations cannot alter signals.
