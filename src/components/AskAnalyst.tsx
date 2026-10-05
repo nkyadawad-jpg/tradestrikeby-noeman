@@ -10,6 +10,7 @@ import { fyersStatus } from "@/lib/obo.functions";
 import { analyzeAsk, askAnalystChat, type AaReport, type AaAi } from "@/lib/aa.functions";
 import { downloadPdf, downloadXlsx, stamp } from "@/lib/exporters";
 import type { Candle } from "@/lib/indicators";
+import { AskAnalystOi, oiHighlight } from "@/components/AskAnalystOi";
 
 type Snap = { at: number; price: number; regime: string; bias: string; tech: number; conf: number; buildup: string | null; pcr: number | null; rsiD: number };
 const MEM = "aa-memory";
@@ -169,24 +170,14 @@ export function AskAnalyst() {
             </> : <div className="text-muted-foreground">No futures contract found — stock is likely not in the F&O segment.</div>}</Sec>
             <Sec title="Options / OI positioning">{r.options ? <>
               <div>Expiry {r.options.expiry} · PCR {r.options.pcr ?? "—"}</div>
-              <div><span className="text-bear">Call resistance (highest CE OI): {fmt(r.options.callWall)}</span> · largest CE OI addition {fmt(r.options.callWriting)}</div>
-              <div><span className="text-bull">Put support (highest PE OI): {fmt(r.options.putWall)}</span> · largest PE OI addition {fmt(r.options.putWriting)}</div>
+              <div><mark className={r.options.callWall != null && r.options.buildup.contracts.some(c => c.type === "CE" && c.strike === r.options?.callWall && (c.oi ?? 0) > 0) ? `${oiHighlight} inline-block rounded px-1.5 py-0.5` : "bg-transparent text-bear"}>Call resistance (highest CE OI): {fmt(r.options.callWall)}</mark> · largest CE OI addition {fmt(r.options.callWriting)}</div>
+              <div><mark className={r.options.putWall != null && r.options.buildup.contracts.some(c => c.type === "PE" && c.strike === r.options?.putWall && (c.oi ?? 0) > 0) ? `${oiHighlight} inline-block rounded px-1.5 py-0.5` : "bg-transparent text-bull"}>Put support (highest PE OI): {fmt(r.options.putWall)}</mark> · largest PE OI addition {fmt(r.options.putWriting)}</div>
               <div className="text-muted-foreground">{r.options.read}</div>
             </> : <div className="text-muted-foreground">No option chain available.</div>}</Sec>
           </div>
 
           {r.options && <Sec title="Strike-level buildup — nearest expiry">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {([['Highest long build-up', r.options.buildup.highestLong], ['Highest short build-up', r.options.buildup.highestShort]] as const).map(([label, contract]) => <div key={label}>
-                <div className="font-bold text-gold">{label}</div>
-                {contract ? <><div className="font-semibold">₹{fmt(contract.strike)} {contract.type} · OI added {fmt(contract.oiChg)}</div><div>Premium {fmt(contract.priceChangePct)}% · OI {fmt(contract.oi)}</div><div className="break-all text-muted-foreground">{contract.symbol}</div></> : <div className="text-muted-foreground">No qualifying contract with available premium and OI changes.</div>}
-              </div>)}
-            </div>
-            <div className="overflow-x-auto pt-2">
-              <table className="w-full text-left"><thead><tr className="text-muted-foreground"><th className="pr-2">Strike</th><th className="pr-2">Side</th><th className="pr-2">Premium Δ%</th><th className="pr-2">OI added</th><th>Buildup</th></tr></thead>
-                <tbody>{r.options.buildup.contracts.map(c => <tr key={c.symbol} className="border-t border-border"><td className="py-1 pr-2">₹{fmt(c.strike)}</td><td>{c.type}</td><td>{fmt(c.priceChangePct)}</td><td>{fmt(c.oiChg)}</td><td>{c.state}</td></tr>)}</tbody>
-              </table>
-            </div>
+            <AskAnalystOi options={r.options} />
             <p className="pt-2 text-muted-foreground">Expiry {r.options.expiry}. Ranked by largest OI addition among fetched strikes (10 around ATM per side), not the entire exchange chain. Long buildup = premium rises + OI rises; short buildup = premium falls + OI rises. CE/PE buildup describes the option premium, not a guaranteed stock direction.</p>
           </Sec>}
 
