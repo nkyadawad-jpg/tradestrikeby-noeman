@@ -30,7 +30,8 @@ export function zoneTwoTest(values: number[], level: number, width: number, bias
     const touch = values[i]; if (touch == null || !Number.isFinite(touch) || Math.abs(touch - level) > width) continue;
     const history = values.slice(Math.max(0, i - 30), i).filter(Number.isFinite);
     const approach = bias === "bear" ? history.some(v => v < level - width) : history.some(v => v > level + width);
-    const approachIndex = history.findLastIndex(v => bias === "bear" ? v < level - width : v > level + width);
+    let approachIndex = -1;
+    history.forEach((v, index) => { if (bias === "bear" ? v < level - width : v > level + width) approachIndex = index; });
     const approachPath = history.slice(approachIndex + 1);
     if (bias === "bear" ? approachPath.some(v => v > level + width) : approachPath.some(v => v < level - width)) continue;
     const extreme = bias === "bear" ? Math.min(...history) : Math.max(...history);
