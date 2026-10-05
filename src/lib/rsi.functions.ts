@@ -3,6 +3,7 @@ import { getCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { DEFAULT_RSI_CONFIG, detectRsiSetup, type RsiConfig, type RsiHit } from "./rsi-setups";
 import type { Candle } from "./indicators";
+import { detectZoneTwo, DEFAULT_ZONE_TWO } from "./rsi-zone-two";
 
 export type { RsiHit };
 export type RsiScanResult = { hits: RsiHit[]; scanned: number; failed: number; ranAt: number; error?: string };
@@ -23,6 +24,8 @@ export const scanRsiSetups = createServerFn({ method: "POST" })
     z.object({
       symbols: z.array(z.string().min(1).max(20)).min(1).max(12),
       bias: z.enum(["bull", "bear", "both"]).default("both"),
+      strategy: z.enum(["a", "b"]).default("a"),
+      zoneTwo: z.object({ bullWeekly: z.number().min(0).max(100), bullDaily: z.number().min(0).max(100), bullMonthly: z.number().min(0).max(100), bullEarlier: z.number().min(0).max(100), bearWeekly: z.number().min(0).max(100), bearDaily: z.number().min(0).max(100), bearMonthly: z.number().min(0).max(100), bearEarlier: z.number().min(0).max(100), width: z.number().min(1).max(10), monthly: z.boolean() }).optional(),
       config: z.object({
         weekly60: zone, weekly40: zone, daily40: zone, daily50: zone, daily60: zone,
         weeklyPeakMin: z.number(), weeklyTroughMax: z.number(),
@@ -44,10 +47,10 @@ export const scanRsiSetups = createServerFn({ method: "POST" })
     try { quotes = await f.fetchQuotes(token, syms.map((s) => `NSE:${s}-EQ`)); } catch { quotes = {}; }
     for (const sym of syms) {
       try {
-        const candles = dropForming(await f.fetchDailyLong(token, `NSE:${sym}-EQ`, 720), now);
+        const candles = dropForming(await f.fetchDailyLong(token, `NSE:${sym}-EQ`, data.strategy === "b" && data.zoneTwo?.monthly ? 1500 : 720), now);
         if (candles.length < 160) { failed++; continue; }
         scanned++;
-        const hit = detectRsiSetup(sym, sym, candles, now, cfg);
+        const hit = data.strategy === "b" ? detectZoneTwo(sym, candles, now, data.zoneTwo ?? DEFAULT_ZONE_TWO, cfg.minScore, data.bias) : detectRsiSetup(sym, sym, candles, now, cfg);
         if (hit && (data.bias === "both" || hit.bias === data.bias)) {
           const q = quotes[`NSE:${sym}-EQ`];
           if (q?.lp) {

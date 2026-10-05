@@ -14,6 +14,8 @@ import { PA_UNIVERSE_500 } from "@/lib/pa-universe";
 import { NSE_ALL } from "@/lib/nse-all";
 import { fyersStatus } from "@/lib/obo.functions";
 import { DEFAULT_RSI_CONFIG, type RsiConfig, type RsiZone } from "@/lib/rsi-setups";
+import { DEFAULT_ZONE_TWO, type ZoneTwoConfig } from "@/lib/rsi-zone-two";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { RefreshCw, Loader2, TrendingUp, TrendingDown, LineChart as LineIcon, Search, Plug, Download, Moon, Printer, Sun, FileText } from "lucide-react";
 import { ExportButtons } from "@/components/ExportButtons";
@@ -63,6 +65,18 @@ const RSI_UNIVERSE: string[] = Array.from(new Set([...FNO_STOCKS, ...PA_UNIVERSE
 const isFno = (s: string) => FNO_SET.has(s);
 
 export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void }) {
+  const [strategy, setStrategy] = useState<"a" | "b">("a");
+  return <div className="space-y-3">
+    <div className="flex flex-wrap gap-2" aria-label="RSI strategy">
+      <Button variant={strategy === "a" ? "default" : "outline"} aria-pressed={strategy === "a"} onClick={() => setStrategy("a")}>A — Current Setup</Button>
+      <Button variant={strategy === "b" ? "default" : "outline"} aria-pressed={strategy === "b"} onClick={() => setStrategy("b")}>B — Zone Two</Button>
+    </div>
+    <div hidden={strategy !== "a"}><RsiStrategy onScreen={onScreen} strategy="a" /></div>
+    <div hidden={strategy !== "b"}><RsiStrategy onScreen={onScreen} strategy="b" /></div>
+  </div>;
+}
+
+function RsiStrategy({ onScreen, strategy }: { onScreen: (symbol: string) => void; strategy: "a" | "b" }) {
   const scan = useServerFn(scanRsiSetups);
   const status = useServerFn(fyersStatus);
   const [connected, setConnected] = useState(false);
@@ -75,6 +89,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
   const [minScore, setMinScore] = useState(DEFAULT_RSI_CONFIG.minScore);
   const [query, setQuery] = useState("");
   const [zones, setZones] = useState<ZoneSettings>(DEFAULT_ZONES);
+  const [zoneTwo, setZoneTwo] = useState<ZoneTwoConfig>(DEFAULT_ZONE_TWO);
   const [openHit, setOpenHit] = useState<RsiHit | null>(null);
   const [size, setSize] = useState(250);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -91,6 +106,9 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
       Stock: h.symbol,
       Segment: isFno(h.symbol) ? "F&O" : "Non-F&O",
       Setup: h.bias === "bull" ? "Bullish" : "Bearish",
+      Strategy: h.zoneTwo ? "B — Zone Two" : "A — Current Setup",
+      "Monthly RSI": h.monthlyRsi ?? "Unavailable",
+      "Monthly filter": h.zoneTwo?.monthly ? "On" : "Off",
       Classification: h.classification,
       "Weekly RSI": h.weeklyRsi,
       "Daily RSI": h.dailyRsi,
@@ -111,7 +129,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
     const list = RSI_UNIVERSE.slice(0, size);
     try {
       for (let i = 0; i < list.length && !stopRef.current; i += BATCH) {
-        const res = await scan({ data: { bias, config: cfg, symbols: list.slice(i, i + BATCH) } });
+        const res = await scan({ data: { bias, config: cfg, strategy, zoneTwo: strategy === "b" ? zoneTwo : undefined, symbols: list.slice(i, i + BATCH) } });
         if (res.error) { setConnected(false); toast.error(res.error); return; }
         all.push(...res.hits); scanned += res.scanned; failed += res.failed;
         all.sort((a, b) => b.score - a.score);
@@ -139,10 +157,12 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <CardTitle className="text-sm uppercase tracking-wide text-gold">RSI Positional Setups</CardTitle>
+              <CardTitle className="text-sm uppercase tracking-wide text-gold">{strategy === "b" ? "RSI Setup · B — Zone Two" : "RSI Positional Setups"}</CardTitle>
               <p className="mt-1 text-xs text-muted-foreground">
+                {strategy === "b" ? "Custom RSI support/rejection sequence · Weekly + Daily · Monthly optional · F&O and Non-F&O." : <>
                 Weekly + Daily RSI (14). Bullish = strong stock pulling back to weekly RSI support with daily RSI bouncing from support.
                 Bearish = weak stock bouncing into weekly RSI resistance with daily RSI rejection. Live Fyers data, F&amp;O and non-F&amp;O stocks (F&amp;O scanned first).
+                </>}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -191,7 +211,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
             )}
           </div>
 
-          <div className="grid gap-3 rounded-md border border-border bg-background/40 p-3 sm:grid-cols-3">
+          {strategy === "b" ? <ZoneTwoSettings value={zoneTwo} onChange={setZoneTwo} disabled={busy} /> : <div className="grid gap-3 rounded-md border border-border bg-background/40 p-3 sm:grid-cols-3">
             <div className="space-y-2">
               <div className="text-[11px] uppercase tracking-wide text-bull">Bullish zones — set your own levels</div>
               <ZoneNum label="Weekly RSI pulls back to" value={zones.bullWeekly} min={45} max={70}
@@ -226,7 +246,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
               </p>
               <Button size="sm" variant="ghost" className="mt-1 h-8 text-[11px]" onClick={() => setZones(DEFAULT_ZONES)}>Reset to defaults</Button>
             </div>
-          </div>
+          </div>}
 
           {meta && (
             <p className="font-mono text-[11px] text-muted-foreground">
@@ -261,6 +281,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
                     <TableHead>Setup</TableHead>
                     <TableHead className="text-right">Weekly RSI</TableHead>
                     <TableHead className="text-right">Daily RSI</TableHead>
+                    {strategy === "b" && <TableHead className="text-right">Monthly RSI / Filter</TableHead>}
                     <TableHead>RSI structure</TableHead>
                     <TableHead className="text-right">Score</TableHead>
                     <TableHead>Signal</TableHead>
@@ -284,6 +305,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
                       </TableCell>
                       <TableCell className="text-right font-mono text-xs">{h.weeklyRsi}</TableCell>
                       <TableCell className="text-right font-mono text-xs">{h.dailyRsi}</TableCell>
+                      {strategy === "b" && <TableCell className="text-right font-mono text-xs">{h.monthlyRsi ?? "—"}<div className="text-[10px] text-muted-foreground">{h.zoneTwo?.monthly ? "Required" : "Off"}</div></TableCell>}
                       <TableCell className="text-xs">{h.structure}</TableCell>
                       <TableCell className="text-right font-mono text-xs font-semibold">{h.score}</TableCell>
                       <TableCell>
@@ -331,6 +353,7 @@ export function RsiScanner({ onScreen }: { onScreen: (symbol: string) => void })
 
                 <RsiChart title="Weekly RSI (14)" data={openHit.weeklySeries} color="var(--gold)" />
                 <RsiChart title="Daily RSI (14)" data={openHit.dailySeries} color="var(--gold)" />
+                {openHit.zoneTwo?.monthly && <RsiChart title="Monthly RSI (14)" data={openHit.monthlySeries ?? []} color="var(--gold)" />}
                 <PriceChart data={openHit.priceSeries} bias={openHit.bias} />
 
                 <Block title="Setup explanation">{openHit.explanation}</Block>
@@ -362,7 +385,9 @@ function RsiPoster({ hit, zones }: { hit: RsiHit; zones: ZoneSettings }) {
   const testedLevel = bull
     ? (hit.zoneTested.includes("Daily 40") ? zones.bullDaily - 5 : zones.bullDaily)
     : (hit.zoneTested.includes("Daily 60") ? zones.bearDaily : zones.bearDaily - 5);
-  const weeklyLevel = bull ? zones.bullWeekly : zones.bearWeekly;
+  const weeklyLevel = hit.zoneTwo ? bull ? hit.zoneTwo.bullWeekly : hit.zoneTwo.bearWeekly : bull ? zones.bullWeekly : zones.bearWeekly;
+  const dailyLevel = hit.zoneTwo ? bull ? hit.zoneTwo.bullDaily : hit.zoneTwo.bearDaily : testedLevel;
+  const zoneWidth = hit.zoneTwo?.width ?? zones.width;
   const status = hit.signal === "Confirmed"
     ? `${hit.structure} completed — ${bull ? "RSI has turned up from support" : "RSI has turned down from resistance"}.`
     : `${hit.structure} is on watch — wait for ${bull ? "RSI to turn up and hold support" : "RSI to turn down and remain below resistance"}.`;
@@ -400,7 +425,7 @@ function RsiPoster({ hit, zones }: { hit: RsiHit; zones: ZoneSettings }) {
       <div ref={ref} data-poster-theme={theme} className={`trade-poster-print poster-theme-${theme} space-y-3 rounded-lg border-2 border-gold bg-panel p-5`}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="text-[10px] uppercase text-gold">TradeStrike AI · RSI Positional Setup · {isFno(hit.symbol) ? "F&O" : "Non-F&O"}</div>
+            <div className="text-[10px] uppercase text-gold">TradeStrike AI · {hit.zoneTwo ? "B — Zone Two" : "RSI Positional Setup"} · {isFno(hit.symbol) ? "F&O" : "Non-F&O"}</div>
             <div className="text-2xl font-black">{hit.name || hit.symbol}</div>
             <div className="font-mono text-xs text-muted-foreground">{hit.symbol} · Completed weekly and daily candles</div>
           </div>
@@ -415,12 +440,14 @@ function RsiPoster({ hit, zones }: { hit: RsiHit; zones: ZoneSettings }) {
           <PosterStat label="Day change" value={`${hit.changePct >= 0 ? "+" : ""}${hit.changePct}%`} tone={hit.changePct >= 0 ? "text-bull" : "text-bear"} />
           <PosterStat label="Weekly RSI" value={String(hit.weeklyRsi)} />
           <PosterStat label="Daily RSI" value={String(hit.dailyRsi)} />
+          {hit.zoneTwo && <PosterStat label={`Monthly RSI · ${hit.zoneTwo.monthly ? "Required" : "Filter off"}`} value={String(hit.monthlyRsi ?? "—")} />}
           <PosterStat label="Zone tested" value={hit.zoneTested} />
         </div>
 
         <div className="grid grid-cols-3 gap-2">
-          <PosterRsiChart title="Weekly RSI 14" data={hit.weeklySeries} level={weeklyLevel} width={zones.width} mode={bull ? "support" : "resistance"} />
-          <PosterRsiChart title="Daily RSI 14" data={hit.dailySeries} level={testedLevel} width={zones.width} mode={bull ? "support" : "resistance"} />
+          <PosterRsiChart title="Weekly RSI 14" data={hit.weeklySeries} level={weeklyLevel} width={zoneWidth} mode={bull ? "support" : "resistance"} />
+          <PosterRsiChart title="Daily RSI 14" data={hit.dailySeries} level={dailyLevel} width={zoneWidth} mode={bull ? "support" : "resistance"} />
+          {hit.zoneTwo?.monthly && <PosterRsiChart title="Monthly RSI 14" data={hit.monthlySeries ?? []} level={bull ? hit.zoneTwo.bullMonthly : hit.zoneTwo.bearMonthly} width={zoneWidth} mode={bull ? "support" : "resistance"} />}
           <PosterPriceChart data={hit.priceSeries} bias={hit.bias} />
         </div>
 
@@ -501,6 +528,26 @@ function ZoneNum({ label, value, min, max, onChange }: { label: string; value: n
       </div>
     </div>
   );
+}
+
+function ZoneTwoSettings({ value, onChange, disabled }: { value: ZoneTwoConfig; onChange: (v: ZoneTwoConfig) => void; disabled: boolean }) {
+  return <fieldset disabled={disabled} className="space-y-3 border-t border-border pt-3">
+    <div className="grid gap-4 sm:grid-cols-2">
+      {(["bull", "bear"] as const).map(side => <div key={side} className="space-y-2">
+        <h3 className={`text-xs font-bold ${side === "bull" ? "text-bull" : "text-bear"}`}>{side === "bull" ? "Bullish — fall into support, turn up" : "Bearish — rise into resistance, turn down"}</h3>
+        {(["Weekly", "Daily", "Monthly"] as const).map(tf => {
+          const key = `${side}${tf}` as keyof ZoneTwoConfig;
+          return <div key={tf} className={tf === "Monthly" && !value.monthly ? "opacity-50" : ""}><ZoneNum label={`${tf} RSI ${side === "bull" ? "support" : "resistance"}${tf === "Monthly" && !value.monthly ? " (filter off)" : ""}`} value={Number(value[key])} min={5} max={95} onChange={v => onChange({ ...value, [key]: v })} /></div>;
+        })}
+        <ZoneNum label={`Daily RSI ${side === "bull" ? "was at least (before fall)" : "was at most (before rise)"}`} value={side === "bull" ? value.bullEarlier : value.bearEarlier} min={0} max={100} onChange={v => onChange({ ...value, [side === "bull" ? "bullEarlier" : "bearEarlier"]: v })} />
+      </div>)}
+    </div>
+    <div className="flex flex-wrap items-center gap-4">
+      <label className="flex items-center gap-2 text-xs"><Switch checked={value.monthly} onCheckedChange={v => onChange({ ...value, monthly: v })} aria-label="Require monthly RSI zone" />Require monthly RSI zone</label>
+      <div className="flex items-center gap-1 text-xs"><span className="mr-1">Zone width</span>{[2, 3, 4, 5].map(w => <Button key={w} type="button" size="sm" variant={value.width === w ? "default" : "outline"} onClick={() => onChange({ ...value, width: w })}>±{w}</Button>)}</div>
+      <Button size="sm" variant="ghost" onClick={() => onChange(DEFAULT_ZONE_TWO)}>Reset Zone Two</Button>
+    </div>
+  </fieldset>;
 }
 
 function Cell({ label, value }: { label: string; value: string }) {
