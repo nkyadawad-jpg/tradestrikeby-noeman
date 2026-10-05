@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Add independent RSI Zone Two settings, completed-candle detection, optional monthly filter, results and complete exports; verify original strategy unchanged.
+
 - [x] Highlight Ask Analyst call/put buildup leaders and available OI support/resistance inside the PDF capture area; 12 tests pass and sample White/Dark/narrow-screen highlights verified.
 
 - [x] Add bottom-only checklist explanations to all 13 active modules, including EMA Squeeze and Elliott Daily; checked every tab, narrow-screen text fit, and clean page/build results.

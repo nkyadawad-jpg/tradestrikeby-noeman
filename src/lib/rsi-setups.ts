@@ -52,6 +52,9 @@ export type RsiClass =
 export type RsiPoint = { t: number; v: number };
 
 export type RsiHit = {
+  zoneTwo?: import("./rsi-zone-two").ZoneTwoConfig;
+  monthlyRsi?: number;
+  monthlySeries?: RsiPoint[];
   symbol: string;
   name: string;
   price: number;
