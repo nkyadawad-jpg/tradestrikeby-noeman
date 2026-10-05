@@ -26,6 +26,8 @@ import { FnoStrike } from "@/components/FnoStrike";
 import { PositionalIntelligence } from "@/components/PositionalIntelligence";
 import { ElliottWaveStrike } from "@/components/ElliottWaveStrike";
 import { AskAnalyst } from "@/components/AskAnalyst";
+import { ModuleExplanation } from "@/components/ModuleExplanation";
+import { MODULE_GUIDES, ELLIOTT_DAILY_GUIDE } from "@/lib/module-guides";
 import { ExportButtons } from "@/components/ExportButtons";
 import { INDEX_REFS } from "@/lib/index-data";
 import { appendScanLog } from "@/lib/trade-log";
@@ -582,6 +584,8 @@ function Screener() {
             </TabsContent>
 
           </Tabs>
+          {MODULE_GUIDES[activeTab] && <ModuleExplanation guide={MODULE_GUIDES[activeTab]} />}
+          {activeTab === "hp" && <ModuleExplanation guide={ELLIOTT_DAILY_GUIDE} />}
         </div>
 
         {/* Sidebar */}

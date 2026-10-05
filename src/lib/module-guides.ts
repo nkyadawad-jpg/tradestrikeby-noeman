@@ -1,0 +1,211 @@
+import type { ModuleExplanationContent } from "@/components/ModuleExplanation";
+
+const researchNote = "Research only — no orders are placed. A score measures how well the setup matches the rules, not the probability of profit. Confirm the data time, entry condition and invalidation before making a decision; no module guarantees returns.";
+const fyersNote = `${researchNote} These scans need a valid Fyers session and sufficient candle history. Live prices can differ from the completed candle used for a signal; unavailable data or no qualifying setup may produce no results.`;
+
+function guide(title: string, purpose: string[], inputs: string[], checks: string[], outputs: string[], note = fyersNote): ModuleExplanationContent {
+  return { title, sections: [
+    { title: "What this module does", items: purpose },
+    { title: "Inputs and data", items: inputs },
+    { title: "How the checks work", items: checks },
+    { title: "What the result means", items: outputs },
+  ], note };
+}
+
+export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
+  smm: guide("Double Screen", [
+    "Combines a larger-timeframe trend (Tide) with a shorter-timeframe momentum signal (Wave), then checks supporting technical evidence.",
+    "The checklist can be filled from the stock analysis or adjusted manually; the verdict reflects the boxes currently selected.",
+  ], [
+    "Enter a symbol and choose Positional or Intraday, the chart timeframe, Tide MACD timeframe, Wave oscillator timeframe and risk:reward.",
+    "This screen currently requests Yahoo Finance candle/quote data, not the Fyers feed used by the newer scanners.",
+  ], [
+    "Tide reads MACD direction; Wave reads stochastic momentum. Supporting checks include candle patterns, volume, EMA crossovers/structure, RSI, divergences, chart patterns and Fibonacci retracement.",
+    "Buy and sell checks have weights. Their net balance and Tide/Wave agreement produce the signal and Bull/Bear Hat; a suggested plan uses price structure and risk distance.",
+  ], [
+    "Shows the selected checks, buy/sell scores, directional verdict and, when analysis is available, suggested entry, stop and target.",
+    "Changing a checkbox changes the assessment, not the market data. A neutral result means there is no clear agreement under these checks.",
+  ], `${researchNote} Yahoo Finance may rate-limit or delay data. This is a weighted checklist, not a verified historical win-rate model.`),
+
+  papa: guide("Price Sheet", [
+    "A reference sheet of 15 price-action setups, rather than an automatic scanner or a Trade Log.",
+    "Covers double tops/bottoms, soldiers/crows, counter attacks, sandwich patterns, rounding formations, genuine/fake breaks and gaps.",
+  ], [
+    "Uses the predefined setup descriptions displayed on this page; no separate live-data request is made by the sheet.",
+    "Select a setup card to choose its label for the trade context. The selection alone does not prove the pattern is present.",
+  ], [
+    "Each setup lists what to observe, the trigger, supporting evidence, a stop-loss rule and a target rule.",
+    "Compare these conditions with the actual chart: support/resistance, follow-through, candle shape and any listed volume or divergence evidence.",
+  ], [
+    "Bullish, bearish or neutral labels indicate the reference setup's bias, not a fresh buy or sell signal.",
+    "Stops and targets are descriptive rules here; verify exact prices on the chart rather than treating the reference text as a computed trade plan.",
+  ], researchNote),
+
+  scanner: guide("Chain Scanner", [
+    "Compares option-chain positioning across stocks and expiries, then ranks candidates with any available technical score.",
+    "Produces buy-call or buy-put research plans from the supplied option-chain snapshots.",
+  ], [
+    "Upload option-chain screenshots or CSV files. The source is your uploaded snapshot, not a continuously refreshed live chain.",
+    "Uses available spot, strikes, premiums, open interest (OI), OI changes, implied volatility (IV), expiry and lot-size fields. Technical scores come from stocks already screened in Double Screen.",
+  ], [
+    "Reads the chain, groups a stock's nearer/further expiries, and evaluates put/call ratio (PCR), OI positioning, max pain and ATM volatility where available.",
+    "Separates the chain score from the technical score and combines the available evidence for ranking; uses the selected risk:reward for the option plan.",
+  ], [
+    "Shows direction, ranking reasons, expiry comparisons and warnings, with strike, premium entry, stop, target and holding estimate when enough data exists.",
+    "Not screened means no technical score is available. Missing values and image-reading warnings need review before relying on a plan.",
+  ], `${researchNote} Screenshots can be misread or stale. Option premium targets and timing are estimates, not guaranteed outcomes; check the original chain.`),
+
+  obo: guide("Option Breakouts", [
+    "Looks for resistance breakouts on a call or put contract's own premium chart — not just a breakout in the underlying stock.",
+    "A rising CE premium supports a call idea; a rising PE premium supports a put idea. Both are analysed as option-premium strength.",
+  ], [
+    "Uses Fyers F&O option chains, the nearest available expiry, selected near-ATM/ITM/OTM contracts, option candles and liquidity data.",
+    "The main trigger is on 15-minute candles with 1-hour context. Choose Early/Confirmed mode, universe and the displayed RSI, volume, freshness, spread and technical filters.",
+  ], [
+    "Confirmed swing highs define range resistance or a descending trendline. The engine checks the premium's break, RSI, volume expansion, 1-hour structure and distance from the trigger.",
+    "Scores structure, confirmation and freshness with liquidity/spread checks. Default premium RSI confirmation is 60 for both calls and puts; optional EMA and Bollinger checks further narrow results.",
+  ], [
+    "Shows contract/strike/expiry, stage, score, breakout level, invalidation, target when available and the reasons behind the setup.",
+    "Early or Developing is not the same as confirmed. The scan summary separates contracts checked, non-qualifying contracts and data failures; zero setups can be a valid result.",
+  ]),
+
+  mh: guide("Momentum Hunter", [
+    "Finds stocks preparing for a move, breaking out, retesting or continuing an existing move in either direction.",
+    "Next Move Radar is a conditional watchlist of approaching setups, not a promise that a breakout will occur.",
+  ], [
+    "Uses Fyers completed stock candles and NIFTY comparison data. Intraday combines 15-minute and 1-hour analysis; Positional combines Daily and Weekly.",
+    "Choose the universe, style/preset, category, direction, minimum score and any displayed filters.",
+  ], [
+    "Evaluates EMA 20/50/200, RSI 14, ATR and ATR%, Bollinger width, relative volume, range breaks, candle strength and higher-timeframe agreement.",
+    "Compares strength with NIFTY where available and scores the evidence. Compression and proximity to a range boundary help identify pre-breakout candidates.",
+  ], [
+    "Shows stage/category, quality score, why it qualifies, trigger, stop/invalidation, three targets and risk:reward.",
+    "The detail view and poster explain supporting evidence and risks; list exports preserve the scan information. A high score does not remove false-breakout risk.",
+  ]),
+
+  ii: guide("Positional Trade Intelligence (TIDE)", [
+    "Connects the larger trend to the shorter momentum cycle and a specific entry: TIDE → WAVE → ENTRY → EMA → trade context.",
+    "Separates confirmed opportunities from developing, waiting, conflicting or invalidated setups.",
+  ], [
+    "Fyers Weekly MACD 12/26/9 sets TIDE; Daily stochastic 14/3/3 and RSI 14 set WAVE; 4-hour structure sets ENTRY with a 1-hour fallback.",
+    "Choose 250, 500 or 1,000 stocks, then direction, score, action, TIDE/EMA state, entry type and F&O/Non-F&O filters. Settings expose scoring weights and squeeze/volume thresholds.",
+  ], [
+    "Classifies weekly MACD strength/turns and daily momentum. Stochastic at least 70 is bullish and at most 30 bearish; RSI provides additional agreement or conflict.",
+    "Tests structural breakouts/retests, support/resistance reversals, EMA 5/13/26 squeeze/cross/expansion, candle quality, volume, divergences and chart patterns.",
+  ], [
+    "Returns direction, conviction, action, entry zone, invalidation, targets, risk:reward and an auditable score breakdown. Conflicting timeframes are explicitly flagged.",
+    "Setup Memory stores qualifying 80+ setups on this device, with editable lifecycle and deletion. Update outcomes reads subsequent prices; its track record describes stored setups, not an independent backtest.",
+  ]),
+
+  ews: guide("Elliott Wave Strike", [
+    "Finds rules-based bullish/bearish impulse opportunities in Wave 1, Wave 3 or Wave 5 and aligns three timeframes.",
+    "Avoids forcing an impulse count onto an unclear or corrective price shape.",
+  ], [
+    "Uses Fyers completed Weekly → 4-hour → 1-hour candles, volatility-sized swing pivots and Fibonacci measurements.",
+    "Choose universe size and filter by direction, wave, timeframe, stage, F&O status, confidence and symbol.",
+  ], [
+    "Checks the relevant Elliott structure, retracement/extension rules, confirmation trigger and invalidation. Higher-timeframe opposition becomes a conflict rather than automatic permission to enter.",
+    "Wave progress measures travelled price distance against a reference target: Wave 3 uses 1.618× Wave 1, Wave 5 uses 1× Wave 1, and Wave 1 uses recovery of the preceding fall.",
+  ], [
+    "Shows wave/count, maturity, completion estimate per timeframe, alignment, confidence, entry zone, stop, targets, alternate count and the level that breaks the view.",
+    "Memory prioritises active setups in ACT NOW, then WAITING, TARGETS HIT and CLOSED; qualifying tradeable 80+ confidence setups are saved on this device and can be deleted.",
+  ], `${fyersNote} Wave completion is distance towards a reference, not elapsed time or certainty that the wave has ended. Confidence is count quality, not a measured chance of profit.`),
+
+  aa: guide("Ask Analyst", [
+    "Builds a single-stock research report combining price structure, technicals, derivatives positioning, market comparison and recent headlines.",
+    "Offers conditional bullish and bearish scenarios, plus follow-up questions grounded in that report.",
+  ], [
+    "Enter an NSE stock symbol. Uses Fyers live quotes, completed Daily/Weekly candles, available futures/option data and NIFTY history.",
+    "Recent Google News headlines supply the news review. AI summarises those headlines and the report; it is not a separate official company-announcement feed.",
+  ], [
+    "Reads trends, support/resistance, EMA/RSI/MACD/stochastic, volume/volatility, relative strength, futures premium/OI change, option PCR and highest-OI walls.",
+    "Option long buildup means premium rises with OI; short buildup means premium falls with rising OI. Highest long/short strikes are ranked by OI additions among fetched strikes, using matched daily changes and no invented missing values.",
+  ], [
+    "Shows regime, bias, technical score, confidence, risk, conflicts, news, key levels, bullish/bearish triggers/targets/invalidation and tradeability.",
+    "Device memory compares recent analysis snapshots. Excel and White/Dark A4 PDF include the report; option buildup describes premium positioning, not guaranteed stock direction.",
+  ], `${fyersNote} Sector context currently compares with NIFTY, not a separate sector index. Options leaders cover fetched near-ATM strikes, not the entire exchange chain. News can be unavailable.`),
+
+  hp: guide("High-Prob Setups", [
+    "Screens for chart-pattern and Elliott setups, then ranks them by confirmation, technical agreement and risk:reward.",
+    "A — Chart patterns focuses on geometric price structures; B — Elliott waves focuses on measured wave pivots and continuation triggers.",
+  ], [
+    "Uses Fyers completed candles across relevant 5-minute, 15-minute, 1-hour, 4-hour, Daily and Weekly views. Choose Intraday, Swing, Positional or All styles.",
+    "Choose Indices, F&O, Non-F&O or All NSE listed with size controls; set minimum risk:reward and optional direction, EMA 20/50/200, RSI, Bollinger, score and quality filters.",
+  ], [
+    "Detects price formations and Wave 3/5 opportunities using confirmed pivots, retracement rules, breakout/early triggers and protective invalidation.",
+    "Evaluates freshness, entry distance, higher-timeframe context and reward room. Quality labels distinguish high confluence, confirmed, developing, watchlist and rejected candidates.",
+  ], [
+    "Shows ranked setups with timeframe, direction, score, entry, stop, three targets, risk:reward, reasons and conditional guidance. Posters annotate relevant Elliott points and planning paths.",
+    "Rejected or filtered-out setups are not actionable under the chosen rules. Enlarging the universe takes longer and does not guarantee more valid signals.",
+  ]),
+
+  ema: guide("EMA Confluence", [
+    "Finds bullish/bearish opportunities where fast EMA momentum agrees with broader EMA structure and supporting technical evidence.",
+    "The EMA Squeeze subcategory separately searches compressed EMA 5/13/26 ribbons with Bollinger contraction and breakout confirmation.",
+  ], [
+    "Confluence uses Fyers Weekly, Daily or 1-hour candles, selected Indices/F&O/Non-F&O universes, direction, minimum score and symbol filters.",
+    "EMA Squeeze supports 5-minute, 15-minute, 1-hour, 4-hour, Daily and Weekly views, with 250/500/1,000-stock scans and F&O/Non-F&O filtering.",
+  ], [
+    "Confluence checks EMA 5/13/26 momentum, EMA 20/50/200 structure, fresh crossovers, retests, RSI/MACD and divergence, confirming candles, volume and higher-timeframe direction.",
+    "Weekly + Daily confluence checks weekly EMA 50/200 testing or a completed bounce, together with daily EMA 20 testing/bounce or daily EMA 5/13/26 alignment.",
+    "Squeeze checks several candles of tight EMA spread plus narrow Bollinger width relative to recent history; a completed close outside the band distinguishes confirmed breakout from an about-to-break watch.",
+  ], [
+    "Confluence returns Strong/Good/Watch, score, checks, entry, stop and 2R/3R targets. Live Fyers price is separate from the completed signal close.",
+    "Squeeze returns direction/lean, status, squeeze duration, Bollinger measures, trigger, stop and targets. Compression alone cannot establish which direction will break.",
+  ]),
+
+  isi: guide("IndexStrike Intraday", [
+    "Builds intraday Buy Call/Buy Put research plans for exactly four indices: NIFTY 50, SENSEX, NIFTY MIDCAP SELECT and NIFTY NEXT 50.",
+    "The 15-minute chart gives direction; the 5-minute chart supplies the entry trigger.",
+  ], [
+    "Uses existing Fyers quotes and completed intraday candles, previous-day levels and available nearest-expiry option chains.",
+    "Select the index and refresh the analysis; the module also refreshes periodically. It does not scan individual stocks or BANKNIFTY.",
+  ], [
+    "Checks EMA 5/13/26 and 20/50 structure, retests/crosses, RSI/MACD and divergence, opening range, previous-day high/low, candle strength and VWAP/volume where usable.",
+    "Combines direction, trigger and available reward room. Index volume is not supplied like stock volume, so the scoring adjusts for unavailable volume evidence.",
+  ], [
+    "Shows grade/score, Watch/Developing/Triggered/Invalidated/No Trade state, underlying entry/stop and 1R/2R/3R exits where structure allows.",
+    "Available ITM/ATM/OTM option ideas show premium, volume, OI and spread with liquidity labels. Underlying trigger prices are not the same as option-premium entry prices; a missing chain means no contract suggestion.",
+  ]),
+
+  fsi: guide("FNO Strike Intraday", [
+    "Applies the intraday confluence approach to the available F&O stock universe rather than the four indices.",
+    "Uses 15-minute direction and 5-minute triggers for bullish Buy Call and bearish Buy Put research ideas.",
+  ], [
+    "Uses your existing Fyers session, stock quotes, completed intraday candles and optional nearest-expiry contracts.",
+    "Choose the displayed stock-count selection or all F&O stocks, enable/disable contract lookup, and filter results by direction, grade or symbol.",
+  ], [
+    "Scores EMA momentum/structure, RSI/MACD, divergences, VWAP, opening range, previous-day levels, volume and candle strength with direction/trigger agreement.",
+    "Scans in batches; optional ITM/ATM/OTM lookups concentrate on higher-grade ideas to reduce requests. Entry/stop and reward room determine the available exit levels.",
+  ], [
+    "Shows live stock price, action, grade, score, state, underlying entry/stop, targets and supporting checks, plus option details where fetched.",
+    "Re-run Scan to update the full list; it does not continuously refresh every stock. Each stock can be opened for its chart, poster and detailed export.",
+  ]),
+
+  rsi: guide("RSI Setups", [
+    "Finds positional pullbacks where weekly RSI support/resistance agrees with a daily RSI bounce or rejection.",
+    "Returns both F&O and Non-F&O stocks when they match the selected conditions.",
+  ], [
+    "Uses Fyers completed Daily and Weekly candles and real 14-period RSI; the latest quote is shown separately when available.",
+    "Choose 250, 500 or 1,000 stocks (F&O first, then Nifty 500, then other NSE), bullish/bearish custom zones, earlier-strength/weakness levels, zone width and minimum score.",
+  ], [
+    "Bullish logic looks for earlier RSI strength, a weekly pullback into support and a daily support test followed by recovery. Bearish logic mirrors this with earlier weakness and resistance rejection.",
+    "Earlier reached/fell-to values describe the prior momentum move, not today's RSI. Scoring adds evidence from RSI turns/reclaims, the latest candle and price relative to recent swing levels.",
+  ], [
+    "Shows Strong/Watch, Confirmed/Watch signal, weekly/daily RSI, tested zone, earlier extremes, reasons and RSI/price invalidation.",
+    "The White/Dark poster includes weekly RSI, daily RSI, price action and explanations. A zone touch alone is not confirmation; read the recovery/rejection status and candle date.",
+  ]),
+};
+
+export const ELLIOTT_DAILY_GUIDE = guide("Elliott Daily (subcategory C)", [
+  "Analyses completed daily swings for bullish/bearish positional wave scenarios, including impulse, ending diagonal, zigzag, flat and triangle families.",
+], [
+  "Uses Fyers Daily candles for selected stock/index universes. Filters include direction, family, degree, score and the displayed table criteria.",
+  "Minor means finer Daily swings; Intermediate uses a Daily → Weekly perspective; Primary is a Weekly → Monthly perspective. These are swing scales read from the daily engine, not separate guarantees about holding duration.",
+], [
+  "Checks numbered pivots, Elliott rule compliance and Fibonacci retracement/extension measurements at multiple swing sizes, with explicit invalidation.",
+  "Time projections apply Fibonacci time ratios to completed wave lengths and estimate session/date windows; their displayed likelihood values are heuristic planning estimates, not backtested win probabilities.",
+], [
+  "Shows current/next wave, pivot prices/dates, rule checks, price targets, time windows, analyst view and conditional planning paths in results and the poster.",
+  "Use the trigger and invalidation to reassess the count. A projected date, target or percentage is not a guaranteed wave completion or return.",
+]);
