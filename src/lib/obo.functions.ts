@@ -17,7 +17,7 @@ export const fyersStatus = createServerFn({ method: "GET" }).handler(async () =>
 export const scanOptionBreakouts = createServerFn({ method: "POST" })
   .inputValidator((i) =>
     z.object({
-      symbols: z.array(z.string().min(1).max(20)).min(1).max(300),
+      symbols: z.array(z.string().min(1).max(20)).min(1).max(20),
       nearby: z.boolean().default(true),
       expiryIndex: z.number().int().min(0).max(3).default(0),
       config: z.object({
@@ -34,9 +34,10 @@ export const scanOptionBreakouts = createServerFn({ method: "POST" })
     if (!token) throw new Error("Fyers not connected — click Connect Fyers and log in (daily).");
     const cfg: OboConfig = { ...DEFAULT_OBO, ...(data.config ?? {}) };
     const hits: OboHit[] = [], missing: OboMissing[] = [];
+    let checked = 0, noSetup = 0, authError: string | null = null;
     let cursor = 0;
     const work = async () => {
-      while (cursor < data.symbols.length) {
+      while (cursor < data.symbols.length && !authError) {
         const sym = data.symbols[cursor++]!.toUpperCase().trim();
         const under = f.toFyersUnderlying(sym);
         try {
@@ -70,21 +71,26 @@ export const scanOptionBreakouts = createServerFn({ method: "POST" })
                     r.bb["5m"] = bbCheck(done);
                   } catch { /* 5M BB stays unavailable */ }
                   hits.push(r);
-                } else if (r.reason.startsWith("OPTION DATA")) missing.push(r);
+                } else if (r.reason.startsWith("OPTION DATA")) missing.push(r); else noSetup++;
+                checked++;
               } catch (e) {
+                if (isAuth(e)) { authError = "Fyers session expired — reconnect Fyers."; return; }
                 missing.push({ ...k, status: "unavailable", reason: `OPTION DATA UNAVAILABLE — ${e instanceof Error ? e.message : "fetch failed"}` });
               }
             }
           }
         } catch (e) {
+          if (isAuth(e)) { authError = "Fyers session expired — reconnect Fyers."; return; }
           missing.push({ ...blank(sym, 0), reason: `OPTION DATA UNAVAILABLE — ${e instanceof Error ? e.message : "chain failed"}` });
         }
       }
     };
     await Promise.all(Array.from({ length: Math.min(3, data.symbols.length) }, work));
     hits.sort((a, b) => b.score - a.score);
-    return { hits, missing, ranAt: Date.now() };
+    return { hits, missing, checked, noSetup, authError, ranAt: Date.now() };
   });
+
+const isAuth = (e: unknown) => /token|auth|-16\b|-15\b|-8\b|401|403/i.test(e instanceof Error ? e.message : String(e));
 
 function blank(sym: string, spot: number): Omit<OboMissing, "reason"> {
   return { underlying: sym, spot, atm: 0, symbol: "—", strike: 0, side: "CE", expiry: "—", ltp: 0, chgPct: 0, bid: 0, ask: 0, volume: 0, oi: null, oiChg: null, moneyness: "ATM", status: "unavailable" };
