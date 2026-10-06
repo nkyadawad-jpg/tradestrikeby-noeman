@@ -182,6 +182,21 @@ export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
     "Re-run Scan to update the full list; it does not continuously refresh every stock. Each stock can be opened for its chart, poster and detailed export.",
   ]),
 
+  adx: guide("ADX Setup", [
+    "Screens stocks purely on trend strength (ADX) and direction (+DI / −DI), confirmed by price structure and volume.",
+    "Separates trends starting, continuing, extreme (do not fade), exhausting, potential reversals, transition and choppy stocks.",
+  ], [
+    "Uses Fyers completed Daily and 1-Hour candles only, plus the latest quote for display. Universe: 250 F&O, 500, 1,000, 2,000 or all available stocks.",
+    "ADX period defaults to 14 (Wilder method) and can be changed in the advanced box.",
+  ], [
+    "ADX below 20 is choppy, 20–22 transition, 22–50 trending, above 50 extreme. ADX slope is read from the last four values as strongly rising to strongly falling.",
+    "+DI above −DI means bullish dominance, the reverse bearish; crossovers and DI separation are supporting evidence only.",
+    "Reversal ladder: ADX above 50 → ADX turns down → DI dominance weakens → opposite DI strengthens/crosses → price structure break.",
+  ], [
+    "Shows Daily and 1H ADX/DI, state, setup, Daily/1H alignment case, alignment score and trend strength score, with candle times.",
+    "Never go against a rising ADX. A reversal stage is a watch condition, not a guaranteed turn; scores are analytical, not probabilities.",
+  ]),
+
   rsi: guide("RSI Setups", [
     "A — Current Setup keeps the original rules. B — Zone Two independently searches a rise from below into RSI resistance then a daily turn down, or a fall from above into support then a daily turn up.",
     "Finds positional pullbacks where weekly RSI support/resistance agrees with a daily RSI bounce or rejection.",

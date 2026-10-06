@@ -17,6 +17,7 @@ import { TF_LABEL, type Analysis, type Timeframe } from "@/lib/indicators";
 import { LiveAnalysis } from "@/components/LiveAnalysis";
 import { ChainScanner } from "@/components/ChainScanner";
 import { RsiScanner } from "@/components/RsiScanner";
+import { AdxSetup } from "@/components/AdxSetup";
 import { OptionBreakoutScanner } from "@/components/OptionBreakoutScanner";
 import { HighProbScanner } from "@/components/HighProbScanner";
 import { MomentumHunter } from "@/components/MomentumHunter";
@@ -477,6 +478,7 @@ function Screener() {
                 <TabsTrigger value="isi" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />IndexStrike Intraday</TabsTrigger>
                 <TabsTrigger value="fsi" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />FNO Strike Intraday</TabsTrigger>
                 <TabsTrigger value="rsi" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />RSI Setups</TabsTrigger>
+                <TabsTrigger value="adx" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />ADX Setup</TabsTrigger>
               </TabsList>
             </div>
 
@@ -546,6 +548,10 @@ function Screener() {
               />
             </TabsContent>
 
+
+            <TabsContent value="adx" className="mt-4">
+              <AdxSetup />
+            </TabsContent>
 
             <TabsContent value="rsi" className="mt-4">
               <RsiScanner onScreen={(sym) => { setSymbol(sym); void fetchLive(sym); }} />
