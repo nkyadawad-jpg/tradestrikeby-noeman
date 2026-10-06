@@ -1,4 +1,6 @@
 # Roadmap
+- [ ] Add Chart pattern sheet immediately after Home with annotated pattern lessons, Fibonacci, volume and breadth study.
+- [ ] Verify pattern navigation, chart levels, Fibonacci controls and White/Dark display on wide and narrow screens.
 - [x] Remove only Chain Scanner and Double Screen from the application.
 - [x] Add whole-application White/Dark themes and a market-graphics welcome page with disclaimer and Noeman Y creator/founder credit.
 - [x] Verify all 12 remaining modules open, theme switching persists across reload, welcome action works, and no browser/build errors occur.
