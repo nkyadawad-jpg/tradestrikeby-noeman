@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { RefreshCw, Loader2, TrendingUp, TrendingDown, LineChart as LineIcon, Search, Plug, Download, Moon, Printer, Sun, FileText } from "lucide-react";
 import { ExportButtons } from "@/components/ExportButtons";
+import { SaveToSticky } from "@/components/SaveToSticky";
 import { appendScanLog } from "@/lib/trade-log";
 import { downloadJpeg, downloadPdf, stamp } from "@/lib/exporters";
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, ReferenceArea, ReferenceLine, Tooltip as RTooltip } from "recharts";
@@ -420,6 +421,7 @@ function RsiPoster({ hit, zones }: { hit: RsiHit; zones: ZoneSettings }) {
           <Button size="sm" variant="outline" onClick={() => downloadPdf(ref.current, `rsi-${hit.symbol}-${theme}-${stamp()}`).then(() => toast.success("A4 PDF ready")).catch(e => toast.error(String(e)))}>
             <FileText className="mr-1.5 h-4 w-4" />A4 PDF
           </Button>
+          <SaveToSticky snapshot={() => ({ module: hit.zoneTwo ? "RSI Setups · B — Zone Two" : "RSI Setups", symbol: hit.symbol, subtitle: `${hit.structure} · ${hit.zoneTested}`, direction: bull ? "bull" : "bear", badge: hit.signal, score: hit.score, grade: hit.classification, current: hit.price, targets: [], invalidates: hit.invalidation, stats: [["Weekly RSI", String(hit.weeklyRsi)], ["Daily RSI", String(hit.dailyRsi)], ["Day change", `${hit.changePct}%`]] })} />
         </div>
       </div>
       <div ref={ref} data-poster-theme={theme} className={`trade-poster-print poster-theme-${theme} space-y-3 rounded-lg border-2 border-gold bg-panel p-5`}>

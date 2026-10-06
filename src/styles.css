@@ -215,3 +215,56 @@
 .study-volume-break { fill: var(--gold); }
 .study-fib-focus { fill: var(--gold); stroke: var(--gold); }
 text.study-fib-focus { stroke: none; }
+
+/* Sticky notes board */
+:root {
+  --cork: oklch(0.2 0.02 60);
+  --cork-dot: oklch(0.3 0.03 60);
+  --note-ink: oklch(0.22 0.02 60);
+  --note-ink-muted: oklch(0.38 0.02 60);
+  --note-sun: oklch(0.9 0.13 95);
+  --note-rose: oklch(0.86 0.09 15);
+  --note-mint: oklch(0.88 0.1 160);
+  --note-sky: oklch(0.86 0.08 230);
+  --note-lilac: oklch(0.85 0.08 300);
+  --note-pin: oklch(0.6 0.2 25);
+}
+.light { --cork: oklch(0.93 0.02 75); --cork-dot: oklch(0.85 0.03 75); }
+.sticky-board {
+  background-color: var(--cork);
+  background-image: radial-gradient(var(--cork-dot) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+}
+.sticky-note {
+  color: var(--note-ink);
+  box-shadow: 0 1px 1px oklch(0 0 0 / 0.15), 0 12px 24px -10px oklch(0 0 0 / 0.45);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.sticky-note:hover, .sticky-note:focus-within {
+  transform: rotate(0deg) translateY(-4px) scale(1.02);
+  box-shadow: 0 2px 2px oklch(0 0 0 / 0.15), 0 22px 36px -12px oklch(0 0 0 / 0.55);
+  z-index: 2;
+}
+.sticky-note::after {
+  content: ""; position: absolute; right: 0; bottom: 0; width: 22px; height: 22px;
+  background: linear-gradient(135deg, oklch(0 0 0 / 0.14) 50%, var(--cork) 50%);
+}
+.sticky-tape {
+  background: oklch(1 0 0 / 0.45);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.12);
+}
+.sticky-pin { background: radial-gradient(circle at 35% 35%, oklch(0.85 0.1 25), var(--note-pin) 60%); box-shadow: 0 3px 4px oklch(0 0 0 / 0.4); }
+.note-sun { background: var(--note-sun); }
+.note-rose { background: var(--note-rose); }
+.note-mint { background: var(--note-mint); }
+.note-sky { background: var(--note-sky); }
+.note-lilac { background: var(--note-lilac); }
+.note-ink { color: var(--note-ink); }
+.note-ink-muted { color: var(--note-ink-muted); }
+.note-field { background: transparent; color: var(--note-ink); outline: none; }
+.note-field::placeholder { color: var(--note-ink-muted); }
+.note-chip { background: oklch(1 0 0 / 0.5); color: var(--note-ink); }
+.note-line { border-color: oklch(0 0 0 / 0.15); }
+.note-bull { color: oklch(0.42 0.14 150); }
+.note-bear { color: oklch(0.5 0.2 25); }

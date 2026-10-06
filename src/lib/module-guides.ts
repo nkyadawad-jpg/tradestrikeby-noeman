@@ -13,6 +13,20 @@ function guide(title: string, purpose: string[], inputs: string[], checks: strin
 }
 
 export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
+  notes: guide("Sticky Notes", [
+    "Gives you a personal board of colourful notes for ideas, rules and levels to watch.",
+    "Keeps poster cards you save from any module as reference notes.",
+  ], [
+    "Your own typed title and text.",
+    "“Save to sticky notes” on any poster card copies its module, stock, direction, score, price, entry, stop, targets and fail condition.",
+  ], [
+    "Notes are saved on this device and stay until you delete each one yourself.",
+    "Pin moves a note to the top; search finds notes by text, stock or module; filters split your notes from poster notes.",
+    "Delete asks for a tick confirmation so nothing is removed by accident.",
+  ], [
+    "Each poster note shows exactly which module it came from and when it was saved.",
+    "Poster levels are a snapshot at save time — they do not update with live prices.",
+  ], "Notes live in this browser only; clearing browser data or switching devices will not carry them over."),
   smm: guide("Double Screen", [
     "Combines a larger-timeframe trend (Tide) with a shorter-timeframe momentum signal (Wave), then checks supporting technical evidence.",
     "The checklist can be filled from the stock analysis or adjusted manually; the verdict reflects the boxes currently selected.",
