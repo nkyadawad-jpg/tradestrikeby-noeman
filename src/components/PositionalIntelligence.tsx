@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Plug, RefreshCw, Trash2 } from "lucide-react";
+import { Loader2, Plug, RefreshCw, SquareCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { scanPti, trackPtiOutcomes, type PtiResult, type Outcome } from "@/lib/pti.functions";
 import { ACTIONS, DEFAULT_PTI_CONFIG, type PtiConfig, type PtiWeights } from "@/lib/pti-scan";
