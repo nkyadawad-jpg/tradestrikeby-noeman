@@ -539,7 +539,7 @@ function ZoneTwoSettings({ value, onChange, disabled }: { value: ZoneTwoConfig; 
           const key = `${side}${tf}` as keyof ZoneTwoConfig;
           return <div key={tf} className={tf === "Monthly" && !value.monthly ? "opacity-50" : ""}><ZoneNum label={`${tf} RSI ${side === "bull" ? "support" : "resistance"}${tf === "Monthly" && !value.monthly ? " (filter off)" : ""}`} value={Number(value[key])} min={5} max={95} onChange={v => onChange({ ...value, [key]: v })} /></div>;
         })}
-        <ZoneNum label={`Daily RSI ${side === "bull" ? "was at least (before fall)" : "was at most (before rise)"}`} value={side === "bull" ? value.bullEarlier : value.bearEarlier} min={0} max={100} onChange={v => onChange({ ...value, [side === "bull" ? "bullEarlier" : "bearEarlier"]: v })} />
+        <div className={!value.earlier ? "opacity-50" : ""}><ZoneNum label={`Daily RSI ${side === "bull" ? "was at least (before fall)" : "was at most (before rise)"}${!value.earlier ? " (filter off)" : ""}`} value={side === "bull" ? value.bullEarlier : value.bearEarlier} min={0} max={100} onChange={v => onChange({ ...value, [side === "bull" ? "bullEarlier" : "bearEarlier"]: v })} /></div>
       </div>)}
     </div>
     <div className="flex flex-wrap items-center gap-4">
