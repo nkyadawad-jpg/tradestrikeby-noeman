@@ -50,7 +50,7 @@ export const scanRsiSetups = createServerFn({ method: "POST" })
         const candles = dropForming(await f.fetchDailyLong(token, `NSE:${sym}-EQ`, data.strategy === "b" && data.zoneTwo?.monthly ? 1500 : 720), now);
         if (candles.length < 160) { failed++; continue; }
         scanned++;
-        const hit = data.strategy === "b" ? detectZoneTwo(sym, candles, now, data.zoneTwo ?? DEFAULT_ZONE_TWO, cfg.minScore, data.bias) : detectRsiSetup(sym, sym, candles, now, cfg);
+        const hit = data.strategy === "b" ? detectZoneTwo(sym, candles, now, data.zoneTwo ? { ...DEFAULT_ZONE_TWO, ...data.zoneTwo } : DEFAULT_ZONE_TWO, cfg.minScore, data.bias) : detectRsiSetup(sym, sym, candles, now, cfg);
         if (hit && (data.bias === "both" || hit.bias === data.bias)) {
           const q = quotes[`NSE:${sym}-EQ`];
           if (q?.lp) {
