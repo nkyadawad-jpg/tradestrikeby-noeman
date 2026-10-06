@@ -4,6 +4,7 @@ import { Download, FileText, Moon, Printer, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { downloadJpeg, downloadPdf, stamp } from "@/lib/exporters";
 import type { Candle } from "@/lib/indicators";
+import { SaveToSticky } from "@/components/SaveToSticky";
 
 const fmt = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("en-IN", { maximumFractionDigits: 2 }));
 
@@ -250,6 +251,7 @@ export function TradePoster({ d }: { d: PosterData }) {
           <Button size="sm" variant="outline" onClick={() => downloadPdf(ref.current, `${d.filename}-${theme}-${stamp()}`).then(() => toast.success("A4 PDF ready")).catch(e => toast.error(String(e)))}>
             <FileText className="mr-1.5 h-4 w-4" />A4 PDF
           </Button>
+          <SaveToSticky snapshot={() => ({ module: d.module, symbol: d.symbol, subtitle: d.subtitle, direction: d.direction, badge: d.badge, score: d.score, grade: d.grade, current: d.current, entry: d.entry, stop: d.stop, targets, rr1: d.rr1, invalidates: d.invalidates, stats: d.stats })} />
         </div>
       </div>
       <div ref={ref} data-poster-theme={theme} className={`trade-poster-print poster-theme-${theme} space-y-3 rounded-xl border-2 border-gold bg-panel p-5`}>
