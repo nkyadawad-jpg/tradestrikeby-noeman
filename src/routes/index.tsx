@@ -11,6 +11,7 @@ import { type Analysis } from "@/lib/indicators";
 import { LiveAnalysis } from "@/components/LiveAnalysis";
 import { AppThemeSelect, useAppTheme } from "@/components/AppTheme";
 import { MarketWelcome } from "@/components/MarketWelcome";
+import { ChartPatternSheet } from "@/components/ChartPatternSheet";
 import { RsiScanner } from "@/components/RsiScanner";
 import { AdxSetup } from "@/components/AdxSetup";
 import { OptionBreakoutScanner } from "@/components/OptionBreakoutScanner";
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/")({
   ] }),
 });
 
-const MODULE_IDS = ["home", "papa", "obo", "mh", "ii", "ews", "aa", "hp", "ema", "isi", "fsi", "rsi", "adx"];
+const MODULE_IDS = ["home", "patterns", "papa", "obo", "mh", "ii", "ews", "aa", "hp", "ema", "isi", "fsi", "rsi", "adx"];
 
 function Screener() {
   const { theme } = useAppTheme();
@@ -79,6 +80,7 @@ function Screener() {
           <div className="module-rail w-full rounded-md border border-border bg-panel">
             <TabsList className="flex h-auto flex-wrap justify-start gap-0.5 rounded-none bg-transparent p-1">
               <TabsTrigger value="home" className="h-9 px-3 text-xs"><Home className="mr-1.5 h-3.5 w-3.5" />Home</TabsTrigger>
+              <TabsTrigger value="patterns" className="h-9 px-3 text-xs"><LineChart className="mr-1.5 h-3.5 w-3.5" />Chart pattern sheet</TabsTrigger>
                 <TabsTrigger value="papa" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />Price Sheet</TabsTrigger>
                 <TabsTrigger value="obo" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><CandlestickChart className="mr-1.5 h-3.5 w-3.5" />Option Breakouts</TabsTrigger>
                 <TabsTrigger value="mh" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />Momentum Hunter</TabsTrigger>
@@ -94,6 +96,7 @@ function Screener() {
             </TabsList>
           </div>
 
+          <TabsContent value="patterns" className="mt-4"><ChartPatternSheet /></TabsContent>
           <TabsContent value="papa" className="mt-4 grid gap-3 md:grid-cols-2">
             {PAPA_SETUPS.map(setup => <PapaCard key={setup.id} setup={setup} selected={papa === setup.name} onSelect={() => setPapa(papa === setup.name ? "" : setup.name)} />)}
           </TabsContent>

@@ -39,7 +39,7 @@ export function ChartPatternSheet() {
         <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
           <div className="min-w-0">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-semibold">{p.name}</h2><span className={`text-xs font-medium ${p.direction==='bull'?'text-bull':'text-bear'}`}>{p.family} · {p.direction==='bull'?'Bullish example':'Bearish example'}</span></div>
-            <div className="border-y border-border bg-panel py-3 sm:px-2"><StudyPatternChart pattern={p} stage={stage}/></div>
+            <div className="overflow-x-auto border-y border-border bg-panel py-3 sm:px-2"><StudyPatternChart pattern={p} stage={stage}/></div>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">{p.marks.map((m,i)=><span key={m.label} className="flex items-center gap-2"><span className="grid h-5 w-5 place-items-center rounded-full border border-gold text-gold">{i+1}</span>{m.label}</span>)}</div>
             <div className="mt-5 grid grid-cols-2 gap-4 border-y border-border py-4 sm:grid-cols-4">
               {[['Entry',p.entry,'text-gold'],['Stop loss',p.stop,'text-bear'],['Target',p.target,'text-bull']].map(([label,value,tone])=><div key={String(label)}><p className="text-xs text-muted-foreground">{label}</p><p className={`mt-1 text-xl font-semibold font-mono ${tone}`}>₹{value}</p></div>)}

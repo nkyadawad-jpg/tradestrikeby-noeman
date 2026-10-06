@@ -14,7 +14,7 @@ export function StudyPatternChart({pattern:p, compact=false, stage='scenario'}:{
   const projection:StudyPoint[]=[[last[0],last[1]],[80,p.entry+sign*5],[84,p.entry],[94,p.target]];
   const levels=[{value:p.target,name:'TARGET',role:'bull'},{value:p.entry,name:'ENTRY',role:'gold'},{value:p.stop,name:'STOP LOSS',role:'bear'}];
   const title=`${p.name}: hypothetical entry ₹${p.entry}, stop loss ₹${p.stop}, target ₹${p.target}`;
-  return <svg viewBox={compact?'25 20 590 300':'0 0 760 410'} role="img" aria-label={title} className="study-chart w-full overflow-visible">
+  return <svg viewBox={compact?'25 20 590 300':'0 0 760 410'} role="img" aria-label={title} className={`study-chart !h-auto !w-full overflow-visible ${compact?'':'min-w-[600px]'}`}>
     <title>{title}</title>
     <defs><clipPath id={uid}><rect x="35" y="25" width="710" height="285" /></clipPath></defs>
     {!compact && <><text x="40" y="20" className="study-chart-muted" fontSize="11">PRICE · ₹ · HYPOTHETICAL EXAMPLE</text><text x="735" y="20" textAnchor="end" className="study-chart-muted" fontSize="10">NOT LIVE DATA</text></>}
