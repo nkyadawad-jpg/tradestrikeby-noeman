@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { RefreshCw, Loader2, TrendingUp, TrendingDown, LineChart as LineIcon, Search, Plug, Download, Moon, Printer, Sun, FileText } from "lucide-react";
 import { ExportButtons } from "@/components/ExportButtons";
+import { SaveToSticky } from "@/components/SaveToSticky";
 import { appendScanLog } from "@/lib/trade-log";
 import { downloadJpeg, downloadPdf, stamp } from "@/lib/exporters";
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, ReferenceArea, ReferenceLine, Tooltip as RTooltip } from "recharts";
