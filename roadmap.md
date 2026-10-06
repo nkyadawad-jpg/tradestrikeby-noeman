@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Add Elliott Wave study under Chart pattern sheet with annotated cycles, identification rules, Fibonacci targets, worked plans and beginner checklists; verify calculations and display.
 - [x] Add Chart pattern sheet immediately after Home with 26 annotated pattern examples, Fibonacci, volume and breadth study.
 - [x] Verify all 26 pattern selections, directional levels and Fibonacci calculations (three tests), stage controls, and White/Dark display on wide and narrow screens; corrected duplicate selections, narrow selector clipping and Fibonacci label spacing. No browser errors; build OK.
 - [x] Remove only Chain Scanner and Double Screen from the application.
