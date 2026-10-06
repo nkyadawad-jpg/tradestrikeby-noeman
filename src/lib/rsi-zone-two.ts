@@ -1,8 +1,8 @@
 import { rsiSeries, type Candle } from "./indicators";
 import type { RsiHit, RsiPoint } from "./rsi-setups";
 
-export type ZoneTwoConfig = { bullWeekly: number; bullDaily: number; bullMonthly: number; bullEarlier: number; bearWeekly: number; bearDaily: number; bearMonthly: number; bearEarlier: number; width: number; monthly: boolean };
-export const DEFAULT_ZONE_TWO: ZoneTwoConfig = { bullWeekly: 40, bullDaily: 60, bullMonthly: 40, bullEarlier: 70, bearWeekly: 60, bearDaily: 40, bearMonthly: 60, bearEarlier: 30, width: 3, monthly: false };
+export type ZoneTwoConfig = { bullWeekly: number; bullDaily: number; bullMonthly: number; bullEarlier: number; bearWeekly: number; bearDaily: number; bearMonthly: number; bearEarlier: number; width: number; monthly: boolean; earlier: boolean };
+export const DEFAULT_ZONE_TWO: ZoneTwoConfig = { bullWeekly: 40, bullDaily: 60, bullMonthly: 40, bullEarlier: 70, bearWeekly: 60, bearDaily: 40, bearMonthly: 60, bearEarlier: 30, width: 3, monthly: false, earlier: true };
 
 /** IST calendar aggregation. The current week/month is built from completed daily candles
  *  (callers drop today's forming candle), so RSI reflects the latest closed session. */
@@ -56,7 +56,7 @@ export function detectZoneTwo(symbol: string, daily: Candle[], now: number, cfg:
   for (const side of ["bull", "bear"] as const) {
     if (bias !== "both" && bias !== side) continue;
     const bull = side === "bull", wl = bull ? cfg.bullWeekly : cfg.bearWeekly, dl = bull ? cfg.bullDaily : cfg.bearDaily, ml = bull ? cfg.bullMonthly : cfg.bearMonthly;
-    const wt = zoneTwoTest(w, wl, cfg.width, side, 3), dt = zoneTwoTest(d, dl, cfg.width, side, 6, bull ? cfg.bullEarlier : cfg.bearEarlier);
+    const wt = zoneTwoTest(w, wl, cfg.width, side, 3), dt = zoneTwoTest(d, dl, cfg.width, side, 6, cfg.earlier ? bull ? cfg.bullEarlier : cfg.bearEarlier : undefined);
     const mt = cfg.monthly ? zoneTwoTest(m, ml, cfg.width, side, 3) : null;
     if (!wt || !dt?.turned || (cfg.monthly && !mt)) continue;
     const priceConfirms = bull ? last.c > previous.c && last.c > last.o : last.c < previous.c && last.c < last.o;
@@ -64,7 +64,7 @@ export function detectZoneTwo(symbol: string, daily: Candle[], now: number, cfg:
     if (score < minScore) continue;
     const confirmed = wt.turned && (!cfg.monthly || mt?.turned === true);
     const description = (tf: string, t: NonNullable<typeof wt>, lvl: number) => `${tf} RSI approached ${lvl} ${bull ? "support from above" : "resistance from below"}, touched ${t.touch.toFixed(1)} and is now ${t.latest.toFixed(1)} (${t.turned ? bull ? "turned up" : "turned down" : "turn not yet confirmed"}).`;
-    const confirmation = [description("Weekly", wt, wl), description("Daily", dt, dl), `Daily earlier ${bull ? "high" : "low"} ${dt.extreme.toFixed(1)} meets ${bull ? "≥" : "≤"}${bull ? cfg.bullEarlier : cfg.bearEarlier}.`, cfg.monthly && mt ? description("Monthly", mt, ml) : "Monthly filter off — not required.", priceConfirms ? "Latest daily price candle confirms direction." : "Price candle confirmation still pending."];
+    const confirmation = [description("Weekly", wt, wl), description("Daily", dt, dl), cfg.earlier ? `Daily earlier ${bull ? "high" : "low"} ${dt.extreme.toFixed(1)} meets ${bull ? "≥" : "≤"}${bull ? cfg.bullEarlier : cfg.bearEarlier}.` : `Daily earlier ${bull ? "high" : "low"} check off — not required (was ${dt.extreme.toFixed(1)}).`, cfg.monthly && mt ? description("Monthly", mt, ml) : "Monthly filter off — not required.", priceConfirms ? "Latest daily price candle confirms direction." : "Price candle confirmation still pending."];
     const round = (v: number) => +v.toFixed(1);
     return { symbol, name: symbol, bias: side, price: last.c, changePct: (last.c / previous.c - 1) * 100, classification: confirmed ? bull ? "Strong Bullish" : "Strong Bearish" : bull ? "Bullish Watch" : "Bearish Watch", structure: bull ? "Support" : "Rejection", score, signal: confirmed ? "Confirmed" : "Watch", weeklyRsi: round(wt.latest), dailyRsi: round(dt.latest), weeklyPrevExtreme: round(wt.extreme), dailyPrevExtreme: round(dt.extreme), weeklyTurning: wt.turned ? bull ? "up" : "down" : "flat", dailyTurning: bull ? "up" : "down", zoneTested: `Zone Two · W ${wl} / D ${dl}${cfg.monthly ? ` / M ${ml}` : ""} ±${cfg.width}`, explanation: confirmation.join(" "), confirmation, invalidation: `RSI closing ${bull ? "below" : "above"} weekly ${wl + (bull ? -cfg.width : cfg.width)} or daily ${dl + (bull ? -cfg.width : cfg.width)}${cfg.monthly ? ` or monthly ${ml + (bull ? -cfg.width : cfg.width)}` : ""} breaks the zone thesis; price ${bull ? "below" : "above"} ₹${(bull ? Math.min(...daily.slice(-20).map(c => c.l)) : Math.max(...daily.slice(-20).map(c => c.h))).toFixed(2)} breaks recent structure.`, asOf: last.t, weeklySeries: points(weekly, w, 60), dailySeries: points(daily, d, 140), priceSeries: daily.slice(-140).map(c => ({ t: c.t, v: c.c })), zoneTwo: { ...cfg }, monthlyRsi: m.at(-1) != null && Number.isFinite(m.at(-1)) ? round(Number(m.at(-1))) : undefined, monthlySeries: points(monthly, m, 36) };
   }
