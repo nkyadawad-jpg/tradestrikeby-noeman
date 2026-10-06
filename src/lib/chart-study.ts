@@ -8,7 +8,7 @@ export type StudyPattern = {
   targetRule: string; volume: string; trap: string;
 };
 type Seed = Omit<StudyPattern, 'id'>;
-function pattern(id: string, seed: Seed): StudyPattern { return { id, ...seed }; }
+function pattern(id: string, seed: Seed): StudyPattern { return { ...seed, id }; }
 function mirror(source: StudyPattern, id: string, changes: Partial<Seed>): StudyPattern {
   return { ...source, id, direction: source.direction === 'bull' ? 'bear' : 'bull',
     points: source.points.map(([x,y]) => [x, 220-y]),
