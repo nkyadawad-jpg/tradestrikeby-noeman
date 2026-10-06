@@ -544,6 +544,7 @@ function ZoneTwoSettings({ value, onChange, disabled }: { value: ZoneTwoConfig; 
     </div>
     <div className="flex flex-wrap items-center gap-4">
       <label className="flex items-center gap-2 text-xs"><Switch checked={value.monthly} onCheckedChange={v => onChange({ ...value, monthly: v })} aria-label="Require monthly RSI zone" />Require monthly RSI zone</label>
+      <label className="flex items-center gap-2 text-xs"><Switch checked={value.earlier} onCheckedChange={v => onChange({ ...value, earlier: v })} aria-label="Require daily RSI earlier high/low" />Require daily RSI earlier high/low</label>
       <div className="flex items-center gap-1 text-xs"><span className="mr-1">Zone width</span>{[2, 3, 4, 5].map(w => <Button key={w} type="button" size="sm" variant={value.width === w ? "default" : "outline"} onClick={() => onChange({ ...value, width: w })}>±{w}</Button>)}</div>
       <Button size="sm" variant="ghost" onClick={() => onChange(DEFAULT_ZONE_TWO)}>Reset Zone Two</Button>
     </div>
