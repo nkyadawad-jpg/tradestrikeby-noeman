@@ -19,3 +19,4 @@
 - Ask Analyst OI emphasis is derived in its presentation component from existing classified contracts, separately by side and buildup state, preserving ties and leaving the research engine unchanged.
 - Module methodology guides use shared typed content and a presentational checklist at the end of each module tab; keep documentation separate from scan logic so explanations cannot alter signals.
 - RSI Zone Two uses an independent pure engine and separately mounted strategy state; its IST weekly/monthly aggregation includes the current period built only from completed daily candles, and report snapshots carry their own zone settings for accurate exports without changing Strategy A.
+- ADX Setup: pure engine src/lib/adx-scan.ts, Fyers server fn src/lib/adx.functions.ts; uses only completed Daily + 1H candles so states stay non-repainting.
