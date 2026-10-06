@@ -15,7 +15,7 @@ export type TfRead = {
 };
 
 export type AdxResult = {
-  symbol: string; fno: boolean; ltp: number | null; ltpChg: number | null; close: number;
+  symbol: string; fno: boolean; isIndex?: boolean; ltp: number | null; ltpChg: number | null; close: number;
   daily: TfRead; h1: TfRead; direction: "BULL" | "BEAR" | "NEUTRAL";
   state: AdxState; setup: Setup; alignment: string; reversalStage: number; reversalLabel: string;
   alignmentScore: number; strengthScore: number; doNotFade: boolean; exhaustion: boolean;

@@ -186,7 +186,7 @@ export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
     "Screens stocks purely on trend strength (ADX) and direction (+DI / −DI), confirmed by price structure and volume.",
     "Separates trends starting, continuing, extreme (do not fade), exhausting, potential reversals, transition and choppy stocks.",
   ], [
-    "Uses Fyers completed Daily and 1-Hour candles only, plus the latest quote for display. Universe: 250 F&O, 500, 1,000, 2,000 or all available stocks.",
+    "Uses Fyers completed Daily and 1-Hour candles only, plus the latest quote for display. Universe: all 16 indices (NIFTY 50, BANK NIFTY, SENSEX, sectoral and more), 250 F&O, 500, 1,000, 2,000 or all available stocks. Index volume is not supplied, so index volume reads as normal.",
     "ADX period defaults to 14 (Wilder method) and can be changed in the advanced box.",
   ], [
     "ADX below 20 is choppy, 20–22 transition, 22–50 trending, above 50 extreme. ADX slope is read from the last four values as strongly rising to strongly falling.",

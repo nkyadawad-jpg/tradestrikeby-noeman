@@ -14,11 +14,13 @@ import { fyersStatus } from "@/lib/obo.functions";
 import { FNO_STOCKS } from "@/lib/fno-universe";
 import { PA_UNIVERSE_500 } from "@/lib/pa-universe";
 import { NSE_ALL } from "@/lib/nse-all";
+import { HP_INDICES } from "@/lib/hp.functions";
 import { ExportButtons } from "@/components/ExportButtons";
 
 const FNO_SET = new Set<string>(FNO_STOCKS);
 const UNIVERSE = Array.from(new Set([...FNO_STOCKS, ...PA_UNIVERSE_500, ...NSE_ALL]));
 const SIZES = [
+  { v: "idx", l: `All Indices (${HP_INDICES.length})`, n: HP_INDICES.length },
   { v: "fno", l: "250 F&O Stocks", n: FNO_SET.size },
   { v: "500", l: "500 Stocks", n: 500 }, { v: "1000", l: "1000 Stocks", n: 1000 },
   { v: "2000", l: "2000 Stocks", n: 2000 }, { v: "all", l: `All Available (${UNIVERSE.length})`, n: UNIVERSE.length },
@@ -50,11 +52,12 @@ export function AdxSetup() {
   useEffect(() => { status().then(r => setConnected(r.connected)).catch(() => {}); }, [status]);
 
   async function run() {
-    const list = size === "fno" ? FNO_STOCKS.filter((s, i, a) => a.indexOf(s) === i) : UNIVERSE.slice(0, SIZES.find(s => s.v === size)!.n);
+    const list: { symbol: string; fno: boolean; fy?: string }[] = size === "idx" ? HP_INDICES.map(x => ({ symbol: x.label, fno: true, fy: x.fy }))
+      : (size === "fno" ? FNO_STOCKS.filter((s, i, a) => a.indexOf(s) === i) : UNIVERSE.slice(0, SIZES.find(s => s.v === size)!.n)).map(symbol => ({ symbol, fno: FNO_SET.has(symbol) }));
     stop.current = false; setBusy(true); setResults([]); setProgress({ done: 0, total: list.length, failed: 0 });
     let failed = 0; const acc: AdxResult[] = [];
     for (let i = 0; i < list.length && !stop.current; i += 8) {
-      const items = list.slice(i, i + 8).map(symbol => ({ symbol, fno: FNO_SET.has(symbol) }));
+      const items = list.slice(i, i + 8);
       try {
         const r = await scan({ data: { items, period } });
         if (r.error) { toast.error(r.error); if (/connect/i.test(r.error)) setConnected(false); acc.push(...r.results); break; }
@@ -75,7 +78,7 @@ export function AdxSetup() {
 
   const counts = useMemo(() => Object.fromEntries(STATES.map(s => [s, results.filter(r => r.state === s).length])), [results]);
   const rows = () => view.map(r => ({
-    Stock: r.symbol, Segment: r.fno ? "F&O" : "Non-F&O", LTP: r.ltp ?? r.close, "Day %": r.ltpChg,
+    Stock: r.symbol, Segment: r.isIndex ? "Index" : r.fno ? "F&O" : "Non-F&O", LTP: r.ltp ?? r.close, "Day %": r.ltpChg,
     "Daily ADX": r.daily.adx, "Daily ADX slope": r.daily.slope, "Daily +DI": r.daily.plusDi, "Daily −DI": r.daily.minusDi, "Daily DI sep": r.daily.sep,
     "1H ADX": r.h1.adx, "1H slope": r.h1.slope, "1H +DI": r.h1.plusDi, "1H −DI": r.h1.minusDi,
     State: r.state, Setup: r.setup, Alignment: r.alignment, "Reversal stage": r.reversalLabel,
@@ -149,7 +152,7 @@ export function AdxSetup() {
                 <TableBody>
                   {view.map(r => (
                     <TableRow key={r.symbol} className="cursor-pointer" onClick={() => setOpen(r)}>
-                      <TableCell className="font-medium">{r.symbol} <Badge variant="outline" className="ml-1 text-[10px]">{r.fno ? "F&O" : "Non-F&O"}</Badge></TableCell>
+                      <TableCell className="font-medium">{r.symbol} <Badge variant="outline" className="ml-1 text-[10px]">{r.isIndex ? "Index" : r.fno ? "F&O" : "Non-F&O"}</Badge></TableCell>
                       <TableCell className="text-right">{(r.ltp ?? r.close).toFixed(2)}{r.ltpChg != null && <span className={`ml-1 text-xs ${r.ltpChg >= 0 ? "text-bull" : "text-bear"}`}>{r.ltpChg.toFixed(2)}%</span>}</TableCell>
                       <TableCell className="text-right">{r.daily.adx}{arrow(r.daily.adx, r.daily.adxPrev)}</TableCell>
                       <TableCell className={r.daily.dir === "BULL" ? "text-bull" : "text-bear"}>{r.daily.dir === "BULL" ? "+DI" : "−DI"} {r.daily.plusDi}/{r.daily.minusDi}</TableCell>
