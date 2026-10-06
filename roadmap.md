@@ -1,7 +1,7 @@
 # Roadmap
-- [ ] Remove only Chain Scanner and Double Screen from the application.
-- [ ] Add whole-application White/Dark themes and a market-graphics welcome page with disclaimer and Noeman Y creator/founder credit.
-- [ ] Verify remaining modules, theme switching, and welcome page.
+- [x] Remove only Chain Scanner and Double Screen from the application.
+- [x] Add whole-application White/Dark themes and a market-graphics welcome page with disclaimer and Noeman Y creator/founder credit.
+- [x] Verify all 12 remaining modules open, theme switching persists across reload, welcome action works, and no browser/build errors occur.
 
 - [x] Add independent RSI Zone Two settings, completed-candle detection, optional monthly filter, results and poster/Excel fields; seven rule tests pass, both categories and retained settings verified on desktop/narrow screens. Live Fyers result/export testing requires a connected session.
 
