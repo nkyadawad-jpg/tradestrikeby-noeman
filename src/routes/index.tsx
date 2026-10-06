@@ -30,9 +30,9 @@ import { TrendingUp, Activity, LineChart, Search, CandlestickChart, Radar, Home,
 export const Route = createFileRoute("/")({
   component: Screener,
   head: () => ({ meta: [
-    { title: "TradeStrike.Ai — Market Research | Founded by Noeman Y" },
-    { name: "description", content: "TradeStrike.Ai, created and founded by Noeman Y: Indian stock and index research, momentum, Elliott Wave, EMA, RSI and ADX setups. Educational analysis, not investment advice." },
-    { property: "og:title", content: "TradeStrike.Ai — Created & Founded by Noeman Y" },
+    { title: "TradeStrike.Ai — Market Research | Founded by Noeman Yadawad" },
+    { name: "description", content: "TradeStrike.Ai, created and founded by Noeman Yadawad: Indian stock and index research, momentum, Elliott Wave, EMA, RSI and ADX setups. Educational analysis, not investment advice." },
+    { property: "og:title", content: "TradeStrike.Ai — Created & Founded by Noeman Yadawad" },
     { property: "og:description", content: "Indian market research and technical setups with clear risk levels. Educational use only; trading involves risk and outcomes are not guaranteed." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
@@ -68,7 +68,7 @@ function Screener() {
         <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-5">
           <Button variant="ghost" className="h-auto justify-start gap-3 px-0 hover:bg-transparent" onClick={() => setActiveTab("home")} aria-label="TradeStrike.Ai home">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-gold"><LineChart className="h-5 w-5 text-primary-foreground" /></span>
-            <span className="text-left"><span className="block text-base font-semibold sm:text-lg">TradeStrike.Ai</span><span className="block text-[10px] font-normal text-muted-foreground sm:text-xs">Created & founded by Noeman Y</span></span>
+            <span className="text-left"><span className="block text-base font-semibold sm:text-lg">TradeStrike.Ai</span><span className="block text-[10px] font-normal text-muted-foreground sm:text-xs">Created & founded by Noeman Yadawad</span></span>
           </Button>
           <AppThemeSelect />
         </div>
@@ -144,7 +144,7 @@ function Screener() {
         {activeTab === "hp" && <ModuleExplanation guide={ELLIOTT_DAILY_GUIDE} />}
       </main>
       <footer className="border-t border-border px-4 py-6 text-center text-xs leading-relaxed text-muted-foreground">
-        <p>TradeStrike.Ai · Created & founded by Noeman Y</p>
+        <p>TradeStrike.Ai · Created & founded by Noeman Yadawad</p>
         <p className="mt-1">Educational research only · Not investment advice · Capital at risk · No guaranteed returns</p>
       </footer>
     </div>
