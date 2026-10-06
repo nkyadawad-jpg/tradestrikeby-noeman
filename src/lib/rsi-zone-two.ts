@@ -56,7 +56,7 @@ export function detectZoneTwo(symbol: string, daily: Candle[], now: number, cfg:
   for (const side of ["bull", "bear"] as const) {
     if (bias !== "both" && bias !== side) continue;
     const bull = side === "bull", wl = bull ? cfg.bullWeekly : cfg.bearWeekly, dl = bull ? cfg.bullDaily : cfg.bearDaily, ml = bull ? cfg.bullMonthly : cfg.bearMonthly;
-    const wt = zoneTwoTest(w, wl, cfg.width, side, 3), dt = zoneTwoTest(d, dl, cfg.width, side, 6, cfg.earlier ? bull ? cfg.bullEarlier : cfg.bearEarlier : null);
+    const wt = zoneTwoTest(w, wl, cfg.width, side, 3), dt = zoneTwoTest(d, dl, cfg.width, side, 6, cfg.earlier ? bull ? cfg.bullEarlier : cfg.bearEarlier : undefined);
     const mt = cfg.monthly ? zoneTwoTest(m, ml, cfg.width, side, 3) : null;
     if (!wt || !dt?.turned || (cfg.monthly && !mt)) continue;
     const priceConfirms = bull ? last.c > previous.c && last.c > last.o : last.c < previous.c && last.c < last.o;
