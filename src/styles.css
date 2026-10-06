@@ -193,3 +193,25 @@
   .trade-poster-print.poster-theme-light { background: white !important; }
   .trade-poster-print svg { max-height: 67mm !important; }
 }
+
+/* Educational atlas: chart colors follow the application theme. */
+.study-chart { font-family: var(--font-mono); }
+.study-chart-muted { fill: var(--muted-foreground); }
+.study-grid { stroke: var(--border); }
+.study-boundary { stroke: var(--gold); }
+.study-price-line { stroke: var(--foreground); }
+.study-bull-candle { fill: var(--bull); stroke: var(--bull); }
+.study-bear-candle { fill: var(--bear); stroke: var(--bear); }
+.study-point { fill: var(--panel); stroke: var(--gold); stroke-width: 1.5; }
+.study-point-text { fill: var(--gold); }
+.study-projection-bull { stroke: var(--bull); }
+.study-projection-bear { stroke: var(--bear); }
+.study-level-bull { fill: var(--bull); stroke: var(--bull); }
+.study-level-bear { fill: var(--bear); stroke: var(--bear); }
+.study-level-gold { fill: var(--gold); stroke: var(--gold); }
+.study-level-bull text, .study-level-bear text, .study-level-gold text { stroke: none; }
+.study-label-bg { fill: var(--panel); stroke: none; }
+.study-volume-base { fill: var(--muted-foreground); opacity: .4; }
+.study-volume-break { fill: var(--gold); }
+.study-fib-focus { fill: var(--gold); stroke: var(--gold); }
+text.study-fib-focus { stroke: none; }
