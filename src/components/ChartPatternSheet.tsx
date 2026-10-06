@@ -6,11 +6,12 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { STUDY_PATTERNS, STUDY_FAMILIES, fibonacciLevels, fibonacciExtensions, riskReward } from '@/lib/chart-study';
 import { StudyPatternChart, type ChartStage } from './StudyPatternChart';
 import { ModuleExplanation, type ModuleExplanationContent } from './ModuleExplanation';
+import { ElliottWaveStudy } from './ElliottWaveStudy';
 const guide:ModuleExplanationContent={title:'Chart pattern sheet',sections:[
   {title:'Purpose & inputs',items:['Visual education using deliberately schematic, hypothetical prices in rupees; not a stock scanner or Fyers feed.','26 common pattern examples, Fibonacci swing anchors, illustrative volume and market breadth. No catalogue can cover every market variation.']},
   {title:'Pattern checks',items:['Identify the preceding trend, repeated swings and valid boundaries before naming the pattern.','Use a completed breakout or rejection candle; compare volume and nearby higher-timeframe levels. A projected path is only one possibility.']},
   {title:'Outputs & risk',items:['Each lesson includes a chart with example entry, protective stop, target, measured objective and reward-to-risk.','Position size = rupee risk budget ÷ distance from entry to stop; costs, gaps and slippage can increase actual losses.']},
-  {title:'Fibonacci, volume & breadth',items:['Fibonacci lessons separate two-anchor retracements from three-anchor A–B–C projections and explain sideways limitations.','Volume and breadth are contextual evidence, not independent entry signals. Their diagrams are invented teaching examples, not current market readings.']}
+  {title:'Fibonacci, Elliott Wave, volume & breadth',items:['Fibonacci lessons separate two-anchor retracements from three-anchor A–B–C projections and explain sideways limitations.','Elliott Wave study explains standard impulse rules, corrections, Fibonacci anchors, hypothetical wave targets and separate trade/count invalidation. Counts remain provisional; ratios are guidelines, not promises.','Volume and breadth are contextual evidence, not independent entry signals. Their diagrams are invented teaching examples, not current market readings.']}
 ],note:'Educational study only, not investment advice. Real patterns are irregular and can fail. No success rate, probability or guaranteed return is implied. Short-side examples require an instrument and trading method that permit short exposure; cash-market overnight shorting is not assumed. Created & founded by Noeman Yadawad.'};
 function Checklist({title,items}:{title:string;items:string[]}) { return <div className="min-w-0"><h3 className="mb-3 text-sm font-semibold">{title}</h3><ul className="space-y-3">{items.map(item=><li key={item} className="flex gap-2 text-sm leading-relaxed text-muted-foreground"><SquareCheck className="mt-1 h-4 w-4 shrink-0 text-gold"/><span>{item}</span></li>)}</ul></div>; }
 const rupees=(n:number)=>`₹${n.toFixed(2)}`;
@@ -29,6 +30,7 @@ export function ChartPatternSheet() {
       <TabsList className="h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
         <TabsTrigger value="patterns" className="gap-2 border border-border px-4 py-2"><Triangle className="h-4 w-4"/>Pattern atlas</TabsTrigger>
         <TabsTrigger value="fibonacci" className="gap-2 border border-border px-4 py-2"><TrendingUp className="h-4 w-4"/>Fibonacci study</TabsTrigger>
+        <TabsTrigger value="elliott" className="gap-2 border border-border px-4 py-2"><Activity className="h-4 w-4"/>Elliott Wave study</TabsTrigger>
         <TabsTrigger value="volume" className="gap-2 border border-border px-4 py-2"><Activity className="h-4 w-4"/>Volume & breadth</TabsTrigger>
       </TabsList>
       <TabsContent value="patterns" className="mt-6">
@@ -68,6 +70,7 @@ export function ChartPatternSheet() {
         {filtered.length===0&&<p className="border-y border-border py-10 text-center text-muted-foreground">No matching patterns.</p>}
       </TabsContent>
       <TabsContent value="fibonacci" className="mt-6"><FibonacciStudy/></TabsContent>
+      <TabsContent value="elliott" className="mt-6"><ElliottWaveStudy/></TabsContent>
       <TabsContent value="volume" className="mt-6"><VolumeBreadthStudy/></TabsContent>
     </Tabs>
     <ModuleExplanation guide={guide}/>
