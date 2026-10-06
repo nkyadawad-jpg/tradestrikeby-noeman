@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Plug, RefreshCw, Trash2 } from "lucide-react";
+import { Loader2, Plug, RefreshCw, SquareCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { scanPti, trackPtiOutcomes, type PtiResult, type Outcome } from "@/lib/pti.functions";
 import { ACTIONS, DEFAULT_PTI_CONFIG, type PtiConfig, type PtiWeights } from "@/lib/pti-scan";
@@ -303,6 +303,46 @@ export function PositionalIntelligence() {
             </table>
             {!memShown.length && <p className="py-6 text-center text-xs text-muted-foreground">No saved setups yet — scans save every 80+ setup automatically.</p>}
           </div>
+          <section aria-label="MFE and MAE explained" className="rounded-lg border border-border bg-panel p-4 print:hidden">
+            <h3 className="text-sm font-semibold text-gold">What MFE and MAE mean in this memory</h3>
+            <div className="mt-3 grid min-w-0 gap-x-6 gap-y-4 md:grid-cols-2">
+              <div>
+                <h4 className="mb-1.5 text-sm font-semibold text-foreground">MFE — Maximum Favorable Excursion</h4>
+                <ul className="space-y-2">
+                  {[
+                    "The largest percentage gain the stock moved in your setup's direction after the signal was detected, before any pullback.",
+                    "Bullish setup: highest price after detection vs price then. Bearish setup: lowest price after detection vs price then.",
+                    "Also shown: the MFE price itself and how many days it took to reach — tells you how quickly the trade worked at its best.",
+                    "Green in the table: higher MFE means the setup captured a strong run in your favour at its best point.",
+                  ].map(t => (
+                    <li key={t} className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
+                      <SquareCheck aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-gold" />
+                      <span className="min-w-0 break-words">{t}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h4 className="mb-1.5 text-sm font-semibold text-foreground">MAE — Maximum Adverse Excursion</h4>
+                <ul className="space-y-2">
+                  {[
+                    "The deepest percentage move against your setup's direction after the signal was detected — the worst drawdown you would have faced.",
+                    "Bullish setup: lowest price after detection vs price then. Bearish setup: highest price after detection vs price then.",
+                    "Red in the table: compare MAE with your stop distance. Stops tighter than the typical MAE get shaken out; stops beyond ~3% survive routine noise.",
+                    "Reading both together: large MFE with small MAE means a clean move; small MFE with large MAE means the setup rarely worked.",
+                  ].map(t => (
+                    <li key={t} className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
+                      <SquareCheck aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-gold" />
+                      <span className="min-w-0 break-words">{t}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <p className="mt-3 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
+              These values appear only after you press "Update outcomes", which reads subsequent prices for each saved setup. MFE/MAE describe stored setups on this device, not a verified backtest, and past behaviour does not guarantee future results.
+            </p>
+          </section>
         </div>
       )}
 
