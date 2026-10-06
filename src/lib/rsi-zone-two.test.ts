@@ -27,12 +27,13 @@ describe("completed higher-timeframe candles", () => {
   const bar = (date: string, c: number): Candle => ({t: Date.parse(date), o: c, h: c+1, l: c-1, c, v: 10});
   const now = Date.parse("2026-10-05T14:00:00Z");
   const daily = [bar("2026-09-28",100),bar("2026-09-30",102),bar("2026-10-02",103),bar("2026-10-05",105)];
-  it("excludes the current IST week", () => {
-    expect(zoneTwoBars(daily,now,"weekly").map(c=>c.c)).toEqual([103]);
+  it("includes the current IST week from completed daily candles", () => {
+    expect(zoneTwoBars(daily,now,"weekly").map(c=>c.c)).toEqual([103,105]);
   });
-  it("excludes the current month and aggregates completed OHLCV", () => {
+  it("includes the current month and aggregates OHLCV", () => {
     const monthly = zoneTwoBars(daily,now,"monthly");
-    expect(monthly).toHaveLength(1);
+    expect(monthly).toHaveLength(2);
     expect(monthly[0]).toMatchObject({o:100,c:102,h:103,l:99,v:20});
+    expect(monthly[1]).toMatchObject({c:105});
   });
 });

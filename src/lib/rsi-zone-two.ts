@@ -4,17 +4,18 @@ import type { RsiHit, RsiPoint } from "./rsi-setups";
 export type ZoneTwoConfig = { bullWeekly: number; bullDaily: number; bullMonthly: number; bullEarlier: number; bearWeekly: number; bearDaily: number; bearMonthly: number; bearEarlier: number; width: number; monthly: boolean };
 export const DEFAULT_ZONE_TWO: ZoneTwoConfig = { bullWeekly: 40, bullDaily: 60, bullMonthly: 40, bullEarlier: 70, bearWeekly: 60, bearDaily: 40, bearMonthly: 60, bearEarlier: 30, width: 3, monthly: false };
 
-/** IST calendar aggregation; excludes the current week/month, even after today's close. */
-export function zoneTwoBars(daily: Candle[], now: number, tf: "weekly" | "monthly"): Candle[] {
+/** IST calendar aggregation. The current week/month is built from completed daily candles
+ *  (callers drop today's forming candle), so RSI reflects the latest closed session. */
+export function zoneTwoBars(daily: Candle[], _now: number, tf: "weekly" | "monthly"): Candle[] {
   const key = (t: number) => {
     const d = new Date(t + 19800000);
     if (tf === "monthly") return d.toISOString().slice(0, 7);
     d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
     return d.toISOString().slice(0, 10);
   };
-  const current = key(now), groups = new Map<string, Candle>();
+  const groups = new Map<string, Candle>();
   for (const c of daily) {
-    const k = key(c.t); if (k >= current) continue;
+    const k = key(c.t);
     const old = groups.get(k);
     groups.set(k, old ? { ...old, h: Math.max(old.h, c.h), l: Math.min(old.l, c.l), c: c.c, v: old.v + c.v } : { ...c });
   }

@@ -18,4 +18,4 @@
 - Ask Analyst option buildup is classified in a pure helper from matched daily premium/OI changes and ranked by OI additions within fetched strikes; missing values must not become neutral zeroes or invented leaders.
 - Ask Analyst OI emphasis is derived in its presentation component from existing classified contracts, separately by side and buildup state, preserving ties and leaving the research engine unchanged.
 - Module methodology guides use shared typed content and a presentational checklist at the end of each module tab; keep documentation separate from scan logic so explanations cannot alter signals.
-- RSI Zone Two uses an independent pure engine and separately mounted strategy state; its IST weekly/monthly aggregation excludes forming periods, and report snapshots carry their own zone settings for accurate exports without changing Strategy A.
+- RSI Zone Two uses an independent pure engine and separately mounted strategy state; its IST weekly/monthly aggregation includes the current period built only from completed daily candles, and report snapshots carry their own zone settings for accurate exports without changing Strategy A.
