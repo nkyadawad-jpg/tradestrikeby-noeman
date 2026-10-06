@@ -1,8 +1,8 @@
 import { rsiSeries, type Candle } from "./indicators";
 import type { RsiHit, RsiPoint } from "./rsi-setups";
 
-export type ZoneTwoConfig = { bullWeekly: number; bullDaily: number; bullMonthly: number; bullEarlier: number; bearWeekly: number; bearDaily: number; bearMonthly: number; bearEarlier: number; width: number; monthly: boolean };
-export const DEFAULT_ZONE_TWO: ZoneTwoConfig = { bullWeekly: 40, bullDaily: 60, bullMonthly: 40, bullEarlier: 70, bearWeekly: 60, bearDaily: 40, bearMonthly: 60, bearEarlier: 30, width: 3, monthly: false };
+export type ZoneTwoConfig = { bullWeekly: number; bullDaily: number; bullMonthly: number; bullEarlier: number; bearWeekly: number; bearDaily: number; bearMonthly: number; bearEarlier: number; width: number; monthly: boolean; earlier: boolean };
+export const DEFAULT_ZONE_TWO: ZoneTwoConfig = { bullWeekly: 40, bullDaily: 60, bullMonthly: 40, bullEarlier: 70, bearWeekly: 60, bearDaily: 40, bearMonthly: 60, bearEarlier: 30, width: 3, monthly: false, earlier: true };
 
 /** IST calendar aggregation. The current week/month is built from completed daily candles
  *  (callers drop today's forming candle), so RSI reflects the latest closed session. */
