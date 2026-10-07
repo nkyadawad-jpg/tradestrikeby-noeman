@@ -131,7 +131,7 @@ export function AdxSetup() {
 
       <div className="flex rounded-md border border-border bg-panel p-1 w-fit">
         <Button size="sm" variant={tab === "results" ? "secondary" : "ghost"} onClick={() => setTab("results")}>Scan results ({results.length})</Button>
-        <Button size="sm" variant={tab === "memory" ? "secondary" : "ghost"} onClick={() => setTab("memory")}><Brain className="mr-1.5 h-4 w-4" />Memory — score above {ADX_MEMORY_MIN} ({memory.length})</Button>
+        <Button size="sm" variant={tab === "memory" ? "secondary" : "ghost"} onClick={() => setTab("memory")}><Brain className="mr-1.5 h-4 w-4" />Memory — score or strength ≥ {ADX_MEMORY_MIN} ({memory.length})</Button>
       </div>
 
       {tab === "memory" && <AdxMemoryPanel memory={memory} setMemory={setMemory} />}
@@ -243,13 +243,13 @@ function AdxMemoryPanel({ memory, setMemory }: { memory: AdxMemo[]; setMemory: (
     <Card className="border-border bg-panel">
       <CardContent className="space-y-3 pt-4">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm text-muted-foreground">Stocks that scored above {ADX_MEMORY_MIN} are kept here. Every new scan that includes them adds a fresh check, so you can see if the move continues. Saved on this device until you remove them.</p>
+          <p className="text-sm text-muted-foreground">Stocks whose alignment score or trend strength score reached {ADX_MEMORY_MIN} are kept here. Every new scan that includes them adds a fresh check, so you can see if the move continues. Saved on this device until you remove them.</p>
           <div className="flex rounded-md border border-border bg-background p-0.5">
             {[["all", "All"], ["fno", "F&O"], ["non", "Non-F&O"], ["idx", "Index"]].map(([k, l]) => <Button key={k} size="sm" variant={seg === k ? "secondary" : "ghost"} className="h-8 px-2.5 text-xs" onClick={() => setSeg(k)}>{l}</Button>)}
           </div>
           {memory.length > 0 && <Button size="sm" variant="outline" className="ml-auto text-bear" onClick={() => { if (confirm("Remove all stocks from ADX memory?")) setMemory(clearAdxMemory()); }}><Trash2 className="mr-1.5 h-4 w-4" />Clear all</Button>}
         </div>
-        {!shown.length ? <p className="py-6 text-center text-sm text-muted-foreground">No stocks in memory yet. Run a scan — any stock scoring above {ADX_MEMORY_MIN} is saved automatically.</p> : (
+        {!shown.length ? <p className="py-6 text-center text-sm text-muted-foreground">No stocks in memory yet. Run a scan — any stock whose score or strength reaches {ADX_MEMORY_MIN} is saved automatically.</p> : (
           <div className="overflow-x-auto">
             <Table>
               <TableHeader><TableRow>
