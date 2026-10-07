@@ -131,7 +131,7 @@ export function AdxSetup() {
 
       <div className="flex rounded-md border border-border bg-panel p-1 w-fit">
         <Button size="sm" variant={tab === "results" ? "secondary" : "ghost"} onClick={() => setTab("results")}>Scan results ({results.length})</Button>
-        <Button size="sm" variant={tab === "memory" ? "secondary" : "ghost"} onClick={() => setTab("memory")}><Brain className="mr-1.5 h-4 w-4" />Memory — score above {ADX_MEMORY_MIN} ({memory.length})</Button>
+        <Button size="sm" variant={tab === "memory" ? "secondary" : "ghost"} onClick={() => setTab("memory")}><Brain className="mr-1.5 h-4 w-4" />Memory — score or strength ≥ {ADX_MEMORY_MIN} ({memory.length})</Button>
       </div>
 
       {tab === "memory" && <AdxMemoryPanel memory={memory} setMemory={setMemory} />}
@@ -243,13 +243,13 @@ function AdxMemoryPanel({ memory, setMemory }: { memory: AdxMemo[]; setMemory: (
     <Card className="border-border bg-panel">
       <CardContent className="space-y-3 pt-4">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm text-muted-foreground">Stocks that scored above {ADX_MEMORY_MIN} are kept here. Every new scan that includes them adds a fresh check, so you can see if the move continues. Saved on this device until you remove them.</p>
+          <p className="text-sm text-muted-foreground">Stocks whose alignment score or trend strength score reached {ADX_MEMORY_MIN} are kept here. Every new scan that includes them adds a fresh check, so you can see if the move continues. Saved on this device until you remove them.</p>
           <div className="flex rounded-md border border-border bg-background p-0.5">
             {[["all", "All"], ["fno", "F&O"], ["non", "Non-F&O"], ["idx", "Index"]].map(([k, l]) => <Button key={k} size="sm" variant={seg === k ? "secondary" : "ghost"} className="h-8 px-2.5 text-xs" onClick={() => setSeg(k)}>{l}</Button>)}
           </div>
           {memory.length > 0 && <Button size="sm" variant="outline" className="ml-auto text-bear" onClick={() => { if (confirm("Remove all stocks from ADX memory?")) setMemory(clearAdxMemory()); }}><Trash2 className="mr-1.5 h-4 w-4" />Clear all</Button>}
         </div>
-        {!shown.length ? <p className="py-6 text-center text-sm text-muted-foreground">No stocks in memory yet. Run a scan — any stock scoring above {ADX_MEMORY_MIN} is saved automatically.</p> : (
+        {!shown.length ? <p className="py-6 text-center text-sm text-muted-foreground">No stocks in memory yet. Run a scan — any stock whose score or strength reaches {ADX_MEMORY_MIN} is saved automatically.</p> : (
           <div className="overflow-x-auto">
             <Table>
               <TableHeader><TableRow>
@@ -259,12 +259,12 @@ function AdxMemoryPanel({ memory, setMemory }: { memory: AdxMemo[]; setMemory: (
               <TableBody>{shown.map(m => { const t = trackOf(m); return (
                 <TableRow key={m.symbol}>
                   <TableCell className="font-medium">{m.symbol} <Badge variant="outline" className="ml-1 text-[10px]">{m.isIndex ? "Index" : m.fno ? "F&O" : "Non-F&O"}</Badge></TableCell>
-                  <TableCell className="text-xs">{ist(m.addedAt)}<div className="text-muted-foreground">Score {m.first.score} · {m.first.state}</div></TableCell>
+                  <TableCell className="text-xs">{ist(m.addedAt)}<div className="text-muted-foreground">Score {m.first.score} · Strength {m.first.strength ?? "—"} · {m.first.state}</div></TableCell>
                   <TableCell className="text-right font-mono text-xs">{m.first.price.toLocaleString("en-IN")} → {t.last.price.toLocaleString("en-IN")}</TableCell>
                   <TableCell className={`text-right font-mono text-xs ${t.favour > 0 ? "text-bull" : t.favour < 0 ? "text-bear" : ""}`}>{t.move > 0 ? "+" : ""}{t.move}%</TableCell>
                   <TableCell className="text-xs">{m.first.direction} → <b className={t.sameDir ? "text-bull" : "text-bear"}>{t.last.direction}</b></TableCell>
                   <TableCell className="font-mono text-xs">{t.prev.adx} → {t.last.adx} {arrow(t.last.adx, t.prev.adx)}</TableCell>
-                  <TableCell className="text-right font-mono text-xs">{t.last.score}</TableCell>
+                  <TableCell className="text-right font-mono text-xs">{t.last.score}<div className="text-muted-foreground">Str {t.last.strength ?? "—"}</div></TableCell>
                   <TableCell className={`text-xs font-semibold ${toneCls(t.tone)}`}>{t.verdict}<div className="font-normal text-muted-foreground">{t.last.state}</div></TableCell>
                   <TableCell className="text-xs">{m.checks.length}<div className="text-muted-foreground">Last {ist(t.last.at)}</div></TableCell>
                   <TableCell><Button size="icon" variant="ghost" aria-label={`Remove ${m.symbol}`} onClick={() => setMemory(deleteAdxMemory(m.symbol))}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button></TableCell>

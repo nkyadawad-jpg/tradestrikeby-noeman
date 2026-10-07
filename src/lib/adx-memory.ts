@@ -1,11 +1,11 @@
-/** On-device ADX Setup memory: stocks that scored above 90, re-checked on every scan until removed manually. */
+/** On-device ADX Setup memory: stocks whose alignment score OR trend strength score reached 70, re-checked on every scan until removed manually. */
 import type { AdxResult } from "./adx-scan";
 
-export type AdxCheck = { at: number; price: number; direction: AdxResult["direction"]; state: string; score: number; adx: number; plusDi: number; minusDi: number };
+export type AdxCheck = { at: number; price: number; direction: AdxResult["direction"]; state: string; score: number; strength: number; adx: number; plusDi: number; minusDi: number };
 export type AdxMemo = { symbol: string; fno: boolean; isIndex?: boolean; addedAt: number; first: AdxCheck; checks: AdxCheck[] };
 
 const KEY = "adx_memory_v1";
-export const ADX_MEMORY_MIN = 90;
+export const ADX_MEMORY_MIN = 70;
 
 export function readAdxMemory(): AdxMemo[] {
   try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as AdxMemo[]; } catch { return []; }
@@ -13,11 +13,11 @@ export function readAdxMemory(): AdxMemo[] {
 function write(m: AdxMemo[]) { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch {} }
 
 const checkOf = (r: AdxResult, at: number): AdxCheck => ({
-  at, price: r.ltp ?? r.close, direction: r.direction, state: r.state, score: r.alignmentScore,
+  at, price: r.ltp ?? r.close, direction: r.direction, state: r.state, score: r.alignmentScore, strength: r.strengthScore,
   adx: r.daily.adx, plusDi: r.daily.plusDi, minusDi: r.daily.minusDi,
 });
 
-/** Adds new >90 qualifiers and appends a fresh check to every remembered stock seen in this scan batch. */
+/** Adds new qualifiers (alignment score >= 70 OR strength score >= 70) and appends a fresh check to every remembered stock seen in this scan batch. */
 export function updateAdxMemory(results: AdxResult[], at = Date.now()): AdxMemo[] {
   const mem = readAdxMemory();
   const bySym = new Map(mem.map(m => [m.symbol, m]));
@@ -27,7 +27,7 @@ export function updateAdxMemory(results: AdxResult[], at = Date.now()): AdxMemo[
       const last = m.checks[m.checks.length - 1];
       if (last && at - last.at < 60_000) m.checks[m.checks.length - 1] = c; else m.checks.push(c);
       m.checks = m.checks.slice(-30);
-    } else if (r.alignmentScore > ADX_MEMORY_MIN) {
+    } else if (r.alignmentScore >= ADX_MEMORY_MIN || r.strengthScore >= ADX_MEMORY_MIN) {
       const n: AdxMemo = { symbol: r.symbol, fno: r.fno, isIndex: r.isIndex, addedAt: at, first: c, checks: [c] };
       mem.unshift(n); bySym.set(r.symbol, n);
     }
