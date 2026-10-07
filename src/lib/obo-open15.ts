@@ -2,7 +2,7 @@ import { rsiSeries, type Candle } from "./indicators";
 
 /** 15-minute opening strategy on the OPTION chart (pure): the immediate OTM contract's 15M RSI breaks above the threshold at/after the open and holds above it through the early morning. */
 export type Open15Config = { rsiMin: number; volMult: number; morningEnd: string };
-export const DEFAULT_OPEN15: Open15Config = { rsiMin: 60, volMult: 1.5, morningEnd: "11:15" };
+export const DEFAULT_OPEN15: Open15Config = { rsiMin: 60, volMult: 1.5, morningEnd: "15:30" };
 
 export type Open15Check = {
   ok: boolean; reason: string; date: string; score: number;
