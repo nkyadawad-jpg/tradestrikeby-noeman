@@ -259,12 +259,12 @@ function AdxMemoryPanel({ memory, setMemory }: { memory: AdxMemo[]; setMemory: (
               <TableBody>{shown.map(m => { const t = trackOf(m); return (
                 <TableRow key={m.symbol}>
                   <TableCell className="font-medium">{m.symbol} <Badge variant="outline" className="ml-1 text-[10px]">{m.isIndex ? "Index" : m.fno ? "F&O" : "Non-F&O"}</Badge></TableCell>
-                  <TableCell className="text-xs">{ist(m.addedAt)}<div className="text-muted-foreground">Score {m.first.score} · {m.first.state}</div></TableCell>
+                  <TableCell className="text-xs">{ist(m.addedAt)}<div className="text-muted-foreground">Score {m.first.score} · Strength {m.first.strength ?? "—"} · {m.first.state}</div></TableCell>
                   <TableCell className="text-right font-mono text-xs">{m.first.price.toLocaleString("en-IN")} → {t.last.price.toLocaleString("en-IN")}</TableCell>
                   <TableCell className={`text-right font-mono text-xs ${t.favour > 0 ? "text-bull" : t.favour < 0 ? "text-bear" : ""}`}>{t.move > 0 ? "+" : ""}{t.move}%</TableCell>
                   <TableCell className="text-xs">{m.first.direction} → <b className={t.sameDir ? "text-bull" : "text-bear"}>{t.last.direction}</b></TableCell>
                   <TableCell className="font-mono text-xs">{t.prev.adx} → {t.last.adx} {arrow(t.last.adx, t.prev.adx)}</TableCell>
-                  <TableCell className="text-right font-mono text-xs">{t.last.score}</TableCell>
+                  <TableCell className="text-right font-mono text-xs">{t.last.score}<div className="text-muted-foreground">Str {t.last.strength ?? "—"}</div></TableCell>
                   <TableCell className={`text-xs font-semibold ${toneCls(t.tone)}`}>{t.verdict}<div className="font-normal text-muted-foreground">{t.last.state}</div></TableCell>
                   <TableCell className="text-xs">{m.checks.length}<div className="text-muted-foreground">Last {ist(t.last.at)}</div></TableCell>
                   <TableCell><Button size="icon" variant="ghost" aria-label={`Remove ${m.symbol}`} onClick={() => setMemory(deleteAdxMemory(m.symbol))}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button></TableCell>
