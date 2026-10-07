@@ -11,6 +11,7 @@ import { analyzeAsk, askAnalystChat, type AaReport, type AaAi } from "@/lib/aa.f
 import { downloadPdf, downloadXlsx, stamp } from "@/lib/exporters";
 import type { Candle } from "@/lib/indicators";
 import { AskAnalystOi, oiHighlight } from "@/components/AskAnalystOi";
+import { SaveToSticky } from "@/components/SaveToSticky";
 
 type Snap = { at: number; price: number; regime: string; bias: string; tech: number; conf: number; buildup: string | null; pcr: number | null; rsiD: number };
 const MEM = "aa-memory";
