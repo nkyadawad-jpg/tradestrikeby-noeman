@@ -11,6 +11,7 @@ import { analyzeAsk, askAnalystChat, type AaReport, type AaAi } from "@/lib/aa.f
 import { downloadPdf, downloadXlsx, stamp } from "@/lib/exporters";
 import type { Candle } from "@/lib/indicators";
 import { AskAnalystOi, oiHighlight } from "@/components/AskAnalystOi";
+import { SaveToSticky } from "@/components/SaveToSticky";
 
 type Snap = { at: number; price: number; regime: string; bias: string; tech: number; conf: number; buildup: string | null; pcr: number | null; rsiD: number };
 const MEM = "aa-memory";
@@ -127,6 +128,7 @@ export function AskAnalyst() {
           </div>
           <Button size="sm" variant="outline" onClick={excel}><FileSpreadsheet className="mr-1.5 h-4 w-4" />Excel</Button>
           <Button size="sm" variant="outline" onClick={() => downloadPdf(ref.current, `ask-analyst-${r.symbol}-${theme}-${stamp()}`).then(() => toast.success("A4 PDF ready")).catch(e => toast.error(String(e)))}><FileDown className="mr-1.5 h-4 w-4" />A4 PDF</Button>
+          <SaveToSticky snapshot={() => ({ module: "Ask Analyst", symbol: r.symbol, subtitle: `${r.regime} · ${r.bias}`, direction: /BEAR|NEGATIVE/.test(r.bias) ? "bear" : "bull", badge: r.bias, score: r.confidence.score, current: r.ltp ?? r.price, targets: [], stats: [["Technical score", String(r.tech.score)], ["Daily RSI", String(r.indicators.rsiD)], ["Futures", r.futures?.buildup ?? "—"]] })} />
         </div>
         <div ref={ref} data-poster-theme={theme} className={`poster-theme-${theme} space-y-3 p-3`}>
           <section className="rounded-lg border border-gold/30 bg-panel p-4">
