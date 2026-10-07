@@ -16,6 +16,9 @@ import { PA_UNIVERSE_500 } from "@/lib/pa-universe";
 import { NSE_ALL } from "@/lib/nse-all";
 import { HP_INDICES } from "@/lib/hp.functions";
 import { ExportButtons } from "@/components/ExportButtons";
+import { SaveToSticky } from "@/components/SaveToSticky";
+import { ADX_MEMORY_MIN, clearAdxMemory, deleteAdxMemory, readAdxMemory, trackOf, updateAdxMemory, type AdxMemo } from "@/lib/adx-memory";
+import { Trash2, Brain } from "lucide-react";
 
 const FNO_SET = new Set<string>(FNO_STOCKS);
 const UNIVERSE = Array.from(new Set([...FNO_STOCKS, ...PA_UNIVERSE_500, ...NSE_ALL]));
@@ -45,6 +48,10 @@ export function AdxSetup() {
   const [fAlign, setFAlign] = useState(false);
   const [minScore, setMinScore] = useState(0);
   const [q, setQ] = useState("");
+  const [fSeg, setFSeg] = useState("all");
+  const [tab, setTab] = useState<"results" | "memory">("results");
+  const [memory, setMemory] = useState<AdxMemo[]>([]);
+  useEffect(() => { setMemory(readAdxMemory()); }, []);
   const [open, setOpen] = useState<AdxResult | null>(null);
   const stop = useRef(false);
   const tableRef = useRef<HTMLDivElement>(null), cardRef = useRef<HTMLDivElement>(null);
@@ -60,8 +67,9 @@ export function AdxSetup() {
       const items = list.slice(i, i + 8);
       try {
         const r = await scan({ data: { items, period } });
-        if (r.error) { toast.error(r.error); if (/connect/i.test(r.error)) setConnected(false); acc.push(...r.results); break; }
+        if (r.error) { toast.error(r.error); if (/connect/i.test(r.error)) setConnected(false); acc.push(...r.results); if (r.results.length) setMemory(updateAdxMemory(r.results)); break; }
         acc.push(...r.results); failed += r.failed;
+        if (r.results.length) setMemory(updateAdxMemory(r.results));
       } catch { failed += items.length; }
       setResults([...acc]); setProgress({ done: Math.min(i + 8, list.length), total: list.length, failed });
     }
@@ -74,7 +82,9 @@ export function AdxSetup() {
     .filter(r => !fAlign || r.alignment.startsWith("STRONG"))
     .filter(r => r.alignmentScore >= minScore)
     .filter(r => !q || r.symbol.includes(q.toUpperCase()))
-    .sort((a, b) => b.alignmentScore - a.alignmentScore), [results, fState, fDir, fAlign, minScore, q]);
+    .filter(r => fSeg === "all" || (fSeg === "idx" ? r.isIndex : fSeg === "fno" ? r.fno && !r.isIndex : !r.fno && !r.isIndex))
+    .sort((a, b) => b.alignmentScore - a.alignmentScore), [results, fState, fDir, fAlign, minScore, q, fSeg]);
+  const segCount = (k: string) => results.filter(r => k === "idx" ? r.isIndex : k === "fno" ? r.fno && !r.isIndex : !r.fno && !r.isIndex).length;
 
   const counts = useMemo(() => Object.fromEntries(STATES.map(s => [s, results.filter(r => r.state === s).length])), [results]);
   const rows = () => view.map(r => ({
@@ -119,7 +129,14 @@ export function AdxSetup() {
         </CardContent>
       </Card>
 
-      {results.length > 0 && (
+      <div className="flex rounded-md border border-border bg-panel p-1 w-fit">
+        <Button size="sm" variant={tab === "results" ? "secondary" : "ghost"} onClick={() => setTab("results")}>Scan results ({results.length})</Button>
+        <Button size="sm" variant={tab === "memory" ? "secondary" : "ghost"} onClick={() => setTab("memory")}><Brain className="mr-1.5 h-4 w-4" />Memory — score above {ADX_MEMORY_MIN} ({memory.length})</Button>
+      </div>
+
+      {tab === "memory" && <AdxMemoryPanel memory={memory} setMemory={setMemory} />}
+
+      {tab === "results" && results.length > 0 && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
           {STATES.map(s => (
             <button key={s} onClick={() => setFState(fState === s ? "all" : s)} className={`rounded-md border p-2 text-left ${fState === s ? "border-gold" : "border-border"} bg-panel`}>
@@ -129,11 +146,16 @@ export function AdxSetup() {
         </div>
       )}
 
-      {results.length > 0 && (
+      {tab === "results" && results.length > 0 && (
         <Card className="border-border bg-panel">
           <CardContent className="space-y-3 pt-4">
             <div className="flex flex-wrap items-end gap-2">
               <Input placeholder="Search symbol" value={q} onChange={e => setQ(e.target.value)} className="h-9 w-40" />
+              <div className="flex rounded-md border border-border bg-background p-0.5" aria-label="Segment filter">
+                {([["all", "All", results.length], ["fno", "F&O", segCount("fno")], ["non", "Non-F&O", segCount("non")], ["idx", "Index", segCount("idx")]] as const).map(([k, l, n]) => (
+                  <Button key={k} size="sm" variant={fSeg === k ? "secondary" : "ghost"} className="h-8 px-2.5 text-xs" aria-pressed={fSeg === k} onClick={() => setFSeg(k)}>{l} ({n})</Button>
+                ))}
+              </div>
               <Select value={fDir} onValueChange={setFDir}><SelectTrigger className="h-9 w-36"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="all">All directions</SelectItem><SelectItem value="BULL">Bullish (+DI)</SelectItem><SelectItem value="BEAR">Bearish (−DI)</SelectItem><SelectItem value="NEUTRAL">No trend</SelectItem></SelectContent></Select>
               <Select value={fState} onValueChange={setFState}><SelectTrigger className="h-9 w-56"><SelectValue /></SelectTrigger>
@@ -178,7 +200,8 @@ export function AdxSetup() {
         <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
           {open && <>
             <DialogHeader><DialogTitle className="flex items-center gap-2">{open.symbol} — ADX Setup
-              <ExportButtons targetRef={cardRef} rows={() => rows().filter(x => x.Stock === open.symbol)} filename={`adx-${open.symbol}`} className="ml-auto mr-6" /></DialogTitle></DialogHeader>
+              <ExportButtons targetRef={cardRef} rows={() => rows().filter(x => x.Stock === open.symbol)} filename={`adx-${open.symbol}`} className="ml-auto" />
+              <span className="mr-6"><SaveToSticky snapshot={() => ({ module: "ADX Setup", symbol: open.symbol, subtitle: `${open.setup} · ${open.alignment}`, direction: open.direction === "BEAR" ? "bear" : "bull", badge: open.state, score: open.alignmentScore, grade: open.isIndex ? "Index" : open.fno ? "F&O" : "Non-F&O", current: open.ltp ?? open.close, targets: [], invalidates: open.reversalStage ? open.reversalLabel : undefined, stats: [["Daily ADX", String(open.daily.adx)], ["+DI / −DI", `${open.daily.plusDi} / ${open.daily.minusDi}`], ["1H ADX", String(open.h1.adx)]] })} /></span></DialogTitle></DialogHeader>
             <div ref={cardRef} className="space-y-3 bg-background p-3">
               <div className="flex flex-wrap gap-2">
                 <Badge className={stateTone(open.state)} variant="outline">{open.state}</Badge><Badge variant="outline">{open.setup}</Badge><Badge variant="outline">{open.alignment}</Badge>
@@ -209,5 +232,48 @@ export function AdxSetup() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function AdxMemoryPanel({ memory, setMemory }: { memory: AdxMemo[]; setMemory: (m: AdxMemo[]) => void }) {
+  const [seg, setSeg] = useState("all");
+  const shown = memory.filter(m => seg === "all" || (seg === "idx" ? m.isIndex : seg === "fno" ? m.fno && !m.isIndex : !m.fno && !m.isIndex));
+  const toneCls = (t: string) => (t === "bull" ? "text-bull" : t === "bear" ? "text-bear" : "text-gold");
+  return (
+    <Card className="border-border bg-panel">
+      <CardContent className="space-y-3 pt-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-muted-foreground">Stocks that scored above {ADX_MEMORY_MIN} are kept here. Every new scan that includes them adds a fresh check, so you can see if the move continues. Saved on this device until you remove them.</p>
+          <div className="flex rounded-md border border-border bg-background p-0.5">
+            {[["all", "All"], ["fno", "F&O"], ["non", "Non-F&O"], ["idx", "Index"]].map(([k, l]) => <Button key={k} size="sm" variant={seg === k ? "secondary" : "ghost"} className="h-8 px-2.5 text-xs" onClick={() => setSeg(k)}>{l}</Button>)}
+          </div>
+          {memory.length > 0 && <Button size="sm" variant="outline" className="ml-auto text-bear" onClick={() => { if (confirm("Remove all stocks from ADX memory?")) setMemory(clearAdxMemory()); }}><Trash2 className="mr-1.5 h-4 w-4" />Clear all</Button>}
+        </div>
+        {!shown.length ? <p className="py-6 text-center text-sm text-muted-foreground">No stocks in memory yet. Run a scan — any stock scoring above {ADX_MEMORY_MIN} is saved automatically.</p> : (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader><TableRow>
+                <TableHead>Stock</TableHead><TableHead>First qualified</TableHead><TableHead className="text-right">Price then → now</TableHead><TableHead className="text-right">Move</TableHead>
+                <TableHead>Direction then → now</TableHead><TableHead>ADX (prev → now)</TableHead><TableHead className="text-right">Score now</TableHead><TableHead>Tracking</TableHead><TableHead>Checks</TableHead><TableHead />
+              </TableRow></TableHeader>
+              <TableBody>{shown.map(m => { const t = trackOf(m); return (
+                <TableRow key={m.symbol}>
+                  <TableCell className="font-medium">{m.symbol} <Badge variant="outline" className="ml-1 text-[10px]">{m.isIndex ? "Index" : m.fno ? "F&O" : "Non-F&O"}</Badge></TableCell>
+                  <TableCell className="text-xs">{ist(m.addedAt)}<div className="text-muted-foreground">Score {m.first.score} · {m.first.state}</div></TableCell>
+                  <TableCell className="text-right font-mono text-xs">{m.first.price.toLocaleString("en-IN")} → {t.last.price.toLocaleString("en-IN")}</TableCell>
+                  <TableCell className={`text-right font-mono text-xs ${t.favour > 0 ? "text-bull" : t.favour < 0 ? "text-bear" : ""}`}>{t.move > 0 ? "+" : ""}{t.move}%</TableCell>
+                  <TableCell className="text-xs">{m.first.direction} → <b className={t.sameDir ? "text-bull" : "text-bear"}>{t.last.direction}</b></TableCell>
+                  <TableCell className="font-mono text-xs">{t.prev.adx} → {t.last.adx} {arrow(t.last.adx, t.prev.adx)}</TableCell>
+                  <TableCell className="text-right font-mono text-xs">{t.last.score}</TableCell>
+                  <TableCell className={`text-xs font-semibold ${toneCls(t.tone)}`}>{t.verdict}<div className="font-normal text-muted-foreground">{t.last.state}</div></TableCell>
+                  <TableCell className="text-xs">{m.checks.length}<div className="text-muted-foreground">Last {ist(t.last.at)}</div></TableCell>
+                  <TableCell><Button size="icon" variant="ghost" aria-label={`Remove ${m.symbol}`} onClick={() => setMemory(deleteAdxMemory(m.symbol))}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button></TableCell>
+                </TableRow>); })}</TableBody>
+            </Table>
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground">“Move” is price change since it first qualified; green means in the qualifying direction. Tracking compares the latest scan with the first and previous checks. Research only — not a guarantee of future moves.</p>
+      </CardContent>
+    </Card>
   );
 }
