@@ -185,7 +185,7 @@ export function MomentumHunter() {
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            {([["index", `Indices (${HP_INDICES.length})`], ["fno", `F&O stocks (${HP_FNO.length})`], ["other", "Cash (non-F&O, 250)"]] as [Uni, string][]).map(([k, l]) => (
+            {([["index", `Indices (${HP_INDICES.length})`], ["fno", `F&O stocks (${HP_FNO.length})`], ["other", "Non-F&O stocks"]] as [Uni, string][]).map(([k, l]) => (
               <Button key={k} size="sm" variant={unis[k] ? "default" : "outline"} className={unis[k] ? "bg-gold text-primary-foreground hover:bg-gold/90" : ""} onClick={() => setUnis(p => ({ ...p, [k]: !p[k] }))}>{l}</Button>
             ))}
           </div>
