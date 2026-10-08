@@ -69,13 +69,17 @@ export const analyzeAsk = createServerFn({ method: "POST" })
       // Nearest-expiry futures: try this month, then next month
       let fut: Parameters<typeof analyzeStock>[0]["fut"] = null;
       const ist = new Date(now + 5.5 * 3600_000);
+      // SENSEX/BANKEX futures trade on BSE; NIFTY50 alias maps to NIFTY futures
+      const futRoot = sym === "NIFTY50" ? "NIFTY" : sym;
+      const futEx = eq.startsWith("BSE:") ? "BSE" : "NSE";
       for (let k = 0; k < 2 && !fut; k++) {
         const dt = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() + k, 1));
-        const fs = `NSE:${sym}${String(dt.getUTCFullYear()).slice(2)}${MON[dt.getUTCMonth()]}FUT`;
+        const fs = `${futEx}:${futRoot}${String(dt.getUTCFullYear()).slice(2)}${MON[dt.getUTCMonth()]}FUT`;
         try { const dp = await f.fetchDepth(token, fs); if (dp?.ltp) fut = { symbol: fs, ltp: dp.ltp, chp: dp.chp, oi: dp.oi, pdoi: dp.pdoi, volume: dp.volume }; } catch { /* not F&O or expired */ }
       }
       let chain: Parameters<typeof analyzeStock>[0]["chain"] = null;
-      if (fut) { try { const ch = await f.fetchChain(token, eq, 10); chain = { expiry: ch.expiries[0]?.label ?? "", rows: ch.rows }; } catch { /* optional */ } }
+      // Fetch the option chain even if the futures quote failed (indices always have options)
+      try { const ch = await f.fetchChain(token, eq, 10); if (ch.rows.length) chain = { expiry: ch.expiries[0]?.label ?? "", rows: ch.rows }; } catch { /* not F&O */ }
       const report = analyzeStock({ symbol: sym, name, daily, weekly, nifty, ltp, chgPct, fut, chain });
       if (!report) return { report: null, ai: null, error: "Insufficient data to analyse.", aiError: null };
 
