@@ -1,3 +1,4 @@
+import { isFnoStock } from "@/lib/fno-universe";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -251,7 +252,7 @@ function SetupTable({ list, onOpen }: { list: HpSetup[]; onOpen: (s: HpSetup) =>
           {list.map((s, i) => (
             <tr key={`${s.symbol}-${s.style}-${s.category}-${s.direction}-${i}`} onClick={() => onOpen(s)} className="cursor-pointer border-t border-border hover:bg-muted/40">
               <td className="px-2 py-1.5 font-mono">{i + 1}</td>
-              <td className="px-2 py-1.5 font-mono font-semibold">{s.symbol}<div className="text-[10px] font-normal text-muted-foreground">{s.universe === "fno" ? "F&O" : s.universe === "index" ? "Index" : "Cash"} · {s.style}</div></td>
+              <td className="px-2 py-1.5 font-mono font-semibold">{s.symbol}<div className="text-[10px] font-normal text-muted-foreground">{s.universe === "index" ? "Index" : isFnoStock(s.symbol) ? "F&O" : "Non-F&O"} · {s.style}</div></td>
               <td className="px-2 py-1.5">{s.direction === "bull" ? <TrendingUp className="h-4 w-4 text-bull" /> : <TrendingDown className="h-4 w-4 text-bear" />}</td>
               <td className="px-2 py-1.5">{s.setup}{s.wave && <div className="text-[10px] text-muted-foreground">{s.wave}</div>}</td>
               <td className="px-2 py-1.5 text-[10px] text-muted-foreground">{s.timeframe}</td>

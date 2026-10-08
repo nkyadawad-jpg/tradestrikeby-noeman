@@ -1,3 +1,4 @@
+import { isFnoStock } from "@/lib/fno-universe";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -151,7 +152,7 @@ export function ElliottDailyScanner() {
               <tbody>
                 {rows.map(s => (
                   <tr key={`${s.symbol}-${s.pattern}-${s.direction}`} onClick={() => setOpen(s)} className="cursor-pointer border-b border-border/50 hover:bg-muted/30">
-                    <td className="px-2 py-1.5 font-mono font-semibold">{s.symbol}<div className="text-[10px] font-normal text-muted-foreground">{s.universe === "fno" ? "F&O" : s.universe === "index" ? "Index" : "Cash"}</div></td>
+                    <td className="px-2 py-1.5 font-mono font-semibold">{s.symbol}<div className="text-[10px] font-normal text-muted-foreground">{s.universe === "index" ? "Index" : isFnoStock(s.symbol) ? "F&O" : "Non-F&O"}</div></td>
                     <td className="px-2 py-1.5">{s.pattern}<div className="text-[10px] text-muted-foreground">{s.waveNow} → {s.nextWave}</div></td>
                     <td className="px-2 py-1.5">{s.family}</td>
                     <td className="px-2 py-1.5 text-[10px]">{s.degree}<div className="text-[10px] text-muted-foreground">{DEGREE_TF[s.degree]}</div></td>
