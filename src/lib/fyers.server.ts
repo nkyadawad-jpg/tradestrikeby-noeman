@@ -108,7 +108,7 @@ export function toFyersUnderlying(sym: string) {
   const s = sym.toUpperCase().trim();
   const idx: Record<string, string> = {
     NIFTY: "NSE:NIFTY50-INDEX", NIFTY50: "NSE:NIFTY50-INDEX", BANKNIFTY: "NSE:NIFTYBANK-INDEX",
-    FINNIFTY: "NSE:FINNIFTY-INDEX", MIDCPNIFTY: "NSE:MIDCPNIFTY-INDEX", SENSEX: "BSE:SENSEX-INDEX",
+    FINNIFTY: "NSE:FINNIFTY-INDEX", MIDCPNIFTY: "NSE:MIDCPNIFTY-INDEX", SENSEX: "BSE:SENSEX-INDEX", BANKEX: "BSE:BANKEX-INDEX", NIFTYNXT50: "NSE:NIFTYNXT50-INDEX",
   };
   return idx[s] ?? `NSE:${s}-EQ`;
 }
