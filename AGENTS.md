@@ -23,3 +23,4 @@
 - Application themes are controlled by a root context and semantic CSS variables on the document element, with on-device preference storage; this themes all modules and portals without changing analysis or independent poster themes.
 - The index welcome view and module navigation are presentation-only; removed modules are not mounted, while remaining engines and shared single-stock analysis stay unchanged.
 - Chart pattern sheet is a browser-safe educational atlas with typed hypothetical examples and SVG chart rendering; its Elliott subsection keeps teaching content and pure anchor calculations separate from all live scan engines so study controls cannot change trading signals.
+- F&O vs Non-F&O labels in every module come only from src/lib/fno-universe.ts (synced from the Fyers NSE_FO symbol master); never hardcode a separate F&O list.
