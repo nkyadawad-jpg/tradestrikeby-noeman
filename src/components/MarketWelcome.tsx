@@ -1,12 +1,12 @@
 import { ArrowUpRight, ShieldAlert, CheckSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import marketImage from "@/assets/market-welcome.jpg";
+import marketImage from "@/assets/market-welcome-hd.jpg";
 
 export function MarketWelcome({ onExplore }: { onExplore: () => void }) {
   return (
     <div>
       <section className="market-welcome relative isolate overflow-hidden">
-        <img src={marketImage} width={1600} height={912} alt="Illustrative green and red stock-market candlesticks and price trends" className="absolute inset-0 -z-20 h-full w-full object-cover object-right" fetchPriority="high" />
+        <img src={marketImage} width={1920} height={1024} alt="High-definition glossy green and red stock-market candlesticks with price trends and volume bars" className="absolute inset-0 -z-20 h-full w-full object-cover object-right" fetchPriority="high" />
         <div className="market-welcome-shade absolute inset-0 -z-10" />
         <div className="mx-auto max-w-screen-2xl px-5 py-12 sm:px-10 sm:py-16 lg:px-14">
           <p className="mb-5 text-xs font-semibold uppercase tracking-widest text-market-accent">Indian markets · Technical research</p>
