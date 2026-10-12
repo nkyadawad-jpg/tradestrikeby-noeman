@@ -40,14 +40,15 @@ export function scanHhhl(symbol: string, tf: '15' | '60', input: Candle[], cfg =
       return { rejection:x.c>x.o && Math.min(x.o,x.c)-x.l>=body && x.c>=zone[0], engulfing:x.c>x.o && prev.c<prev.o && x.o<=prev.c && x.c>=prev.o, breakout:x.c>prev.h && x.c>x.o, volume:avg>0 && x.v>=avg*cfg.volumeMult, volumeRatio:avg>0?x.v/avg:null };
     };
     let confirmed:Candle|undefined;
-    if(touch && !broken) for(let i=Math.max(high.i+cfg.pivot+1,c.findIndex(x=>x.t===touch.t));i<c.length;i++) {
+    if(touch) for(let i=Math.max(high.i+cfg.pivot+1,c.findIndex(x=>x.t===touch.t));i<c.length;i++) {
       if(i-high.i>cfg.maxAge) break;
+      if(c.slice(high.i+1,i+1).some(x=>x.l<=low.p)) break;
       const q=checksAt(i), price=cfg.confirmation==='any' ? q.rejection||q.engulfing||q.breakout : q[cfg.confirmation];
       if(price && (!cfg.requireVolume || q.volume)) { confirmed=c[i]; break; }
     }
-    const previous=out.filter(x=>x.confirmedAt!=null && x.confirmedAt<low.t && x.stage!=='SETUP INVALIDATED');
+    const previous=out.filter(x=>x.confirmedAt!=null && x.confirmedAt<low.t);
     const prior=previous[previous.length-1];
-    const second=!!prior && high.p>prior.high.p && low.p>prior.low.p && !c.filter(x=>x.t>=prior.high.t).some(x=>x.l<=prior.low.p);
+    const second=!!prior && high.p>prior.high.p && low.p>prior.low.p && !c.filter(x=>x.t>=prior.high.t && x.t<=high.confirmedAt).some(x=>x.l<=prior.low.p);
     const age=c.length-1-high.i;
     const stage:HhhlStage=broken?'SETUP INVALIDATED':!confirmed && age>cfg.maxAge?'SETUP EXPIRED':confirmed?'ENTRY CONFIRMED':!touch?'WAITING FOR 61.8% RETRACEMENT':touch.t===last.t?'61.8% ZONE REACHED':'WAITING FOR BULLISH CONFIRMATION';
     const q=checksAt(confirmed ? c.findIndex(x=>x.t===confirmed.t) : c.length-1);
