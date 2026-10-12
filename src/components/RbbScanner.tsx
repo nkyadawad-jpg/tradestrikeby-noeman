@@ -336,7 +336,17 @@ export function RbbScanner() {
                 <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="score">Strongest match</SelectItem><SelectItem value="symbol">Symbol</SelectItem><SelectItem value="rsi">Daily RSI</SelectItem><SelectItem value="dist">Distance from Middle BB</SelectItem></SelectContent>
               </Select>
-              <ExportButtons targetRef={tableRef} fileBase="rbb-scan" />
+<ExportButtons targetRef={tableRef} filename="rbb-scan" rows={() => filtered.map(r => ({
+                Symbol: r.symbol, Segment: r.isIndex ? "Index" : r.fno ? "F&O" : "Non-F&O", Price: r.ltp ?? r.close,
+                "Change %": r.ltpChg ?? "", Status: r.status, Match: `${r.matched}/${r.total}`, Score: r.score,
+                "RSI Monthly": r.rsi.monthly ?? "", "RSI Weekly": r.rsi.weekly ?? "", "RSI Daily": r.rsi.daily ?? "", "RSI Hourly": r.rsi.hourly ?? "",
+                "Upper BB (D)": r.bb.daily?.up ?? "", "Middle BB (D)": r.bb.daily?.mid ?? "", "Lower BB (D)": r.bb.daily?.lo ?? "",
+                "BB Width % (D)": r.bb.daily?.width ?? "", "Dist to Mid % (D)": r.bb.daily?.distMid ?? "",
+                "20 EMA (D)": r.ema.daily?.e20 ?? "", "50 EMA (D)": r.ema.daily?.e50 ?? "", "200 EMA (D)": r.ema.daily?.e200 ?? "",
+                "Matched conditions": r.verdicts.filter(v => v.pass).map(v => `${v.label} [${RBB_TF_LABEL[v.tf]}]`).join("; "),
+                "Unmatched conditions": r.verdicts.filter(v => !v.pass).map(v => `${v.label} [${RBB_TF_LABEL[v.tf]}]`).join("; "),
+                "Data as of": ist(r.dataTime),
+              }))} />
             </div>
           </div>
           <div className="mt-1 flex flex-wrap gap-2 text-[11px]">
