@@ -281,7 +281,7 @@ export function RbbScanner() {
                       <SelectContent>{CONFLUENCE_MODES.map(m => <SelectItem key={m} value={m}>{m.replace(/_/g, " ")}</SelectItem>)}</SelectContent>
                     </Select>
                   )}
-                  {"lookback" in cd && cd.kind !== "confluence" && (
+                  {cd.kind !== "confluence" && (
                     <>
                       <span className="text-muted-foreground">within</span>
                       <Input type="number" className="h-7 w-14" value={(cd as { lookback?: number }).lookback ?? 3} onChange={e => updateCond(cfg, setCfg, g.id, cd.id, { lookback: +e.target.value || 3 })} />
@@ -298,7 +298,7 @@ export function RbbScanner() {
             {cfg.groups.map((g, gi) => (
               <span key={g.id}>
                 {gi > 0 && <span className="mx-1 font-semibold text-gold">{cfg.groupJoin}</span>}
-                ({g.conds.map(cd => `${cd.kind === "bb" ? `${(cd as { band: string }).band} BB` : cd.kind === "rsi" ? `RSI ${(cd as { level?: number }).level ?? ""}` : cd.kind === "ema" ? `${(cd as { period?: number }).period} EMA` : "Confluence"} ${cd.cond ?? (cd as { mode?: string }).mode} [${RBB_TF_LABEL[cd.tf]}]`).join(` ${g.join} `) || "empty"})
+                ({g.conds.map(cd => `${cd.kind === "bb" ? `${cd.band} BB ${cd.cond}` : cd.kind === "rsi" ? `RSI ${cd.cond} ${cd.level}` : cd.kind === "ema" ? `${cd.period} EMA ${cd.cond}` : `Confluence ${cd.mode}`} [${RBB_TF_LABEL[cd.tf]}]`).join(` ${g.join} `) || "empty"})
               </span>
             ))}
           </div>
