@@ -18,6 +18,7 @@ import { AdxSetup } from "@/components/AdxSetup";
 import { RbbScanner } from "@/components/RbbScanner";
 import { OptionBreakoutScanner } from "@/components/OptionBreakoutScanner";
 import { Open15Strategy } from "@/components/Open15Strategy";
+import { HhhlScanner } from "@/components/HhhlScanner";
 import { HighProbScanner } from "@/components/HighProbScanner";
 import { MomentumHunter } from "@/components/MomentumHunter";
 import { EmaConfluence } from "@/components/EmaConfluence";
@@ -124,9 +125,11 @@ function Screener() {
                 <TabsList className="mb-3">
                   <TabsTrigger value="breakout" className="text-xs">A — Structure Breakouts</TabsTrigger>
                   <TabsTrigger value="open15" className="text-xs">B — 15-Min Opening Strategy</TabsTrigger>
+                  <TabsTrigger value="hhhl" className="text-xs">C — HH:HL 1:6 TP</TabsTrigger>
                 </TabsList>
                 <TabsContent value="breakout"><OptionBreakoutScanner /></TabsContent>
                 <TabsContent value="open15"><Open15Strategy /></TabsContent>
+                <TabsContent value="hhhl"><HhhlScanner /></TabsContent>
               </Tabs>
             </TabsContent>
 

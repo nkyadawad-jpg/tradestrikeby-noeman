@@ -27,3 +27,4 @@
 - F&O vs Non-F&O labels in every module come only from src/lib/fno-universe.ts (synced from the Fyers NSE_FO symbol master); never hardcode a separate F&O list.
 
 - PTI graphical evidence is an additive, browser-safe snapshot helper mirroring existing pivot windows; keep scan conditions/scores unchanged and render matched timeframe/pivot annotations inside the shared poster capture area.
+- HH:HL is isolated under Option Breakouts with a pure completed-candle engine and independent option-premium risk plans; private history is service-role-only after server verification of the Fyers profile, with every query scoped to that account, so existing broker login is reused without exposing another account's history.
