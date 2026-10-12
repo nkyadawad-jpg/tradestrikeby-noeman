@@ -1,5 +1,7 @@
 - [x] Add RSI + Bollinger Band + EMA Scanner module (tab rbb): pure engine src/lib/rbb-scan.ts, Fyers server fn src/lib/rbb.functions.ts, UI src/components/RbbScanner.tsx with All/Bullish/Bearish/Custom/Presets/History tabs, per-condition timeframes, AND/OR groups, FULL/PARTIAL/TRIGGERED/WATCHLIST statuses, device-stored presets and scan history. 8 engine tests pass; tab verified in browser, no errors. Live Fyers scan verification pending login.
 # Roadmap
+- [ ] Add independent HH:HL 1:6 TP scanner, Fyers data, traceable charts, option risk plans, event/setup history, historical validation and reference image under Option Breakouts.
+- [ ] Validate HH:HL engine and navigation; live market checks require an active Fyers session.
 - [x] Add PTI postcard pattern/timeframe/price annotations and matched divergence/RSI/stochastic evidence without changing scan rules.
 - [x] Six evidence tests pass; synthetic scan-generated rectangle and divergence postcards verified, White/Dark JPEG and A4 PDF downloads successful, narrow chart fit checked without overflow.
 - [ ] Verify PTI evidence against a real market scan — blocked by missing active Fyers login in preview.
