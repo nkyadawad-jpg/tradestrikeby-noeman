@@ -62,9 +62,9 @@ function MacdMini({ s }: { s: { m: number; s: number; h: number }[] }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-20 w-full rounded border bg-muted/20">
       <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke="currentColor" className="text-muted-foreground" strokeDasharray="2 3" strokeWidth={0.5} />
-      {s.map((x, i) => <rect key={i} x={i * bw + 1} width={bw - 2} y={Math.min(y(x.h), H / 2)} height={Math.abs(y(x.h) - H / 2)} className={x.h >= 0 ? "fill-bull/50" : "fill-bear/50"} />)}
-      <path d={path("m")} fill="none" className="stroke-gold" strokeWidth={1.5} />
-      <path d={path("s")} fill="none" className="stroke-muted-foreground" strokeWidth={1} />
+      {s.map((x, i) => <rect key={i} x={i * bw + 1} width={bw - 2} y={Math.min(y(x.h), H / 2)} height={Math.abs(y(x.h) - H / 2)} fill={x.h >= 0 ? "var(--bull)" : "var(--bear)"} opacity={0.5} />)}
+      <path d={path("m")} fill="none" stroke="var(--gold)" strokeWidth={1.5} />
+      <path d={path("s")} fill="none" stroke="var(--muted-foreground)" strokeWidth={1} />
     </svg>
   );
 }
