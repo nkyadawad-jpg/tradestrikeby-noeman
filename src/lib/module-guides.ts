@@ -211,6 +211,25 @@ export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
     "Never go against a rising ADX. A reversal stage is a watch condition, not a guaranteed turn; scores are analytical, not probabilities.",
   ]),
 
+  rbb: guide("RSI + Bollinger Band + EMA Scanner", [
+    "A fully customisable scanner combining Bollinger Bands (upper/middle/lower), RSI levels and 20/50/200 EMAs across Monthly, Weekly, Daily and Hourly timeframes.",
+    "Every indicator, level, timeframe and condition is independently configurable; nothing is hard-coded to one strategy.",
+  ], [
+    "Uses Fyers completed candles only: Daily history resampled to Weekly/Monthly, plus 1-Hour candles; the latest quote is shown separately when available.",
+    "Universe: all 16 indices, F&O stocks, Non-F&O stocks, or all available stocks.",
+    "Each condition has its own timeframe, parameters, comparison/event, threshold, tolerance and lookback (e.g. crossed within the last 3 completed candles).",
+  ], [
+    "Bollinger: cross/close above or below, touch, reject, approach, return-inside, and support/resistance behaviour with a configurable tolerance — a touch alone is never treated as a reversal.",
+    "RSI: above/below, crosses, support/resistance near a level (configurable tolerance), recover/lose, divergences and ranges; quick levels 70/60/50/40/30 or any custom value.",
+    "EMA: price above/below, crosses, support/resistance, reclaim/reject and slope, plus optional 20/50/200 confluence combinations.",
+    "Conditions are grouped and combined with AND/OR logic exactly as configured; the live summary shows the full rule before running.",
+    "Optional band-distance filters: within X% of a band, squeeze or expansion — a narrow band is compression, not a confirmed breakout.",
+  ], [
+    "Status is transparent: FULL MATCH (all mandatory conditions pass), TRIGGERED (a configured cross/event fired on a completed candle), PARTIAL MATCH (some conditions met), WATCHLIST (developing).",
+    "Each result shows actual Monthly/Weekly/Daily/Hourly RSI, band values and distances, EMA values, and which conditions passed or failed with their real readings; insufficient history is shown as INSUFFICIENT DATA, never invented.",
+    "Presets (save/load/rename/duplicate/delete) and the last 50 scan runs are stored on this device only.",
+  ]),
+
   rsi: guide("RSI Setups", [
     "A — Current Setup keeps the original rules. B — Zone Two independently searches a rise from below into RSI resistance then a daily turn down, or a fall from above into support then a daily turn up.",
     "Finds positional pullbacks where weekly RSI support/resistance agrees with a daily RSI bounce or rejection.",
