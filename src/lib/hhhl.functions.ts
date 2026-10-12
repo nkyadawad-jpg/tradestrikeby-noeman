@@ -3,8 +3,11 @@ import { getCookie } from '@tanstack/react-start/server';
 import { z } from 'zod';
 import { scanHhhl, hhhlPremiumPlan, validateHhhl, type HhhlSetup, type PremiumPlan } from './hhhl-scan';
 import { isFnoStock } from './fno-universe';
+import { HP_INDEX_CODES } from './hp.functions';
+const INDEX_SET=new Set<string>(HP_INDEX_CODES);
+const OPTION_INDICES=new Set(['NIFTY','BANKNIFTY','FINNIFTY','MIDCPNIFTY','SENSEX']);
 const config=z.object({pivot:z.number().int().min(2).max(8),tolerance:z.number().min(.1).max(10),maxAge:z.number().int().min(5).max(100),primaryRR:z.union([z.literal(4),z.literal(5)]),secondRR:z.number().min(1).max(6),confirmation:z.enum(['rejection','engulfing','breakout','any']),requireVolume:z.boolean(),volumeMult:z.number().min(.1).max(10),strike:z.enum(['ATM','ITM1','ITM2']),maxSpread:z.number().min(.1).max(20),minVolume:z.number().min(0).max(1e9),minOI:z.number().min(0).max(1e9),maxPremium:z.number().min(1).max(1e6),minDte:z.number().min(0).max(30)});
-export type HhhlRow=HhhlSetup & {category:'F&O'|'Non-F&O';option:{symbol:string;strike:number;expiry:string;ltp:number;bid:number;ask:number;spread:number|null;volume:number;oi:number|null;lotSize:number|null;candles:import('./indicators').Candle[]}|null;plan:PremiumPlan|null;optionStatus:string;dataFlags:string[];outcome:string};
+export type HhhlRow=HhhlSetup & {category:'F&O'|'Non-F&O'|'Index';option:{symbol:string;strike:number;expiry:string;ltp:number;bid:number;ask:number;spread:number|null;volume:number;oi:number|null;lotSize:number|null;candles:import('./indicators').Candle[]}|null;plan:PremiumPlan|null;optionStatus:string;dataFlags:string[];outcome:string};
 const args=z.object({symbols:z.array(z.string().regex(/^[A-Z0-9&._-]{1,25}$/)).min(1).max(3),tf:z.enum(['15','60']),config});
 export const scanHhhlMarket=createServerFn({method:'POST'}).inputValidator(i=>args.parse(i)).handler(async({data})=>{
   const f=await import('./fyers.server');const token=getCookie(f.TOKEN_COOKIE);const rows:HhhlRow[]=[],missing:{symbol:string;reason:string}[]=[];
@@ -20,9 +23,10 @@ export const scanHhhlMarket=createServerFn({method:'POST'}).inputValidator(i=>ar
     const setups=scanHhhl(symbol,data.tf,candles,data.config);
     if(!setups.length){missing.push({symbol,reason:'No valid confirmed HH + HL impulse anchors'});continue;}
     for(const setup of setups){
-      const row:HhhlRow={...setup,category:isFnoStock(symbol)?'F&O':'Non-F&O',option:null,plan:null,optionStatus:'OPTION RISK PLAN UNAVAILABLE',dataFlags:stale?['Stale candle history — no actionable entry']:[],outcome:'Not observed'};
+      const isIndex=INDEX_SET.has(symbol), optionEligible=isIndex?OPTION_INDICES.has(symbol):isFnoStock(symbol);
+      const row:HhhlRow={...setup,category:isIndex?'Index':isFnoStock(symbol)?'F&O':'Non-F&O',option:null,plan:null,optionStatus:'OPTION RISK PLAN UNAVAILABLE',dataFlags:stale?['Stale candle history — no actionable entry']:[],outcome:'Not observed'};
       if(stale){row.optionStatus='DATA STALE — NOT ACTIONABLE';rows.push(row);continue;}
-      if(!isFnoStock(symbol)){row.optionStatus='UNDERLYING SETUP VALID — OPTION CONTRACT NOT ELIGIBLE (Non-F&O)';rows.push(row);continue;}
+      if(!optionEligible){row.optionStatus=isIndex?'UNDERLYING INDEX SETUP — NO OPTION CONTRACT (index not in options trading)':'UNDERLYING SETUP VALID — OPTION CONTRACT NOT ELIGIBLE (Non-F&O)';rows.push(row);continue;}
       if(setup.stage==='SETUP INVALIDATED'||setup.stage==='SETUP EXPIRED'){row.optionStatus='Inactive underlying setup';rows.push(row);continue;}
       try{
         const chain=await f.fetchChain(token,f.toFyersUnderlying(symbol),5),calls=chain.rows.filter(x=>x.type==='CE');

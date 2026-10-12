@@ -18,6 +18,8 @@ export const HP_INDICES: { label: string; fy: string }[] = [
   { label: "NIFTY PVT BANK", fy: "NSE:NIFTYPVTBANK-INDEX" }, { label: "NIFTY MEDIA", fy: "NSE:NIFTYMEDIA-INDEX" },
   { label: "NIFTY NEXT 50", fy: "NSE:NIFTYNXT50-INDEX" }, { label: "SENSEX", fy: "BSE:SENSEX-INDEX" },
 ];
+/** Short codes for HP_INDICES (same order) — usable wherever a symbol regex forbids spaces. */
+export const HP_INDEX_CODES = ["NIFTY","BANKNIFTY","FINNIFTY","MIDCPNIFTY","NIFTYIT","NIFTYAUTO","NIFTYPHARMA","NIFTYMETAL","NIFTYFMCG","NIFTYREALTY","NIFTYENERGY","NIFTYPSUBANK","NIFTYPVTBANK","NIFTYMEDIA","NIFTYNXT50","SENSEX"] as const;
 export const HP_FNO = Array.from(new Set(FNO_STOCKS));
 const fnoSet = new Set(HP_FNO);
 export const HP_OTHER = PA_UNIVERSE_500.filter(s => !fnoSet.has(s));
