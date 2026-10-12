@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Add PTI postcard pattern/timeframe/price annotations and matched divergence/RSI/stochastic evidence without changing scan rules.
+- [x] Six evidence tests pass; synthetic scan-generated rectangle and divergence postcards verified, White/Dark JPEG and A4 PDF downloads successful, narrow chart fit checked without overflow.
+- [ ] Verify PTI evidence against a real market scan — blocked by missing active Fyers login in preview.
 - [x] Add Elliott Wave study under Chart pattern sheet with annotated bullish/bearish cycles, impulse/correction rules, Fibonacci anchors, interactive Wave 3/5/C targets, worked risk plans and beginner checklists. Eight educational calculation tests pass; all diagram controls, calculator examples and missing-input handling verified in browser; White/Dark and narrow layouts checked, no page errors or page overflow; build OK.
 - [x] Add Chart pattern sheet immediately after Home with 26 annotated pattern examples, Fibonacci, volume and breadth study.
 - [x] Verify all 26 pattern selections, directional levels and Fibonacci calculations (three tests), stage controls, and White/Dark display on wide and narrow screens; corrected duplicate selections, narrow selector clipping and Fibonacci label spacing. No browser errors; build OK.

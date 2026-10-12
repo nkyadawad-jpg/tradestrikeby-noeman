@@ -3,6 +3,8 @@
 // Completed candles only; no look-ahead.
 import { ema, macd, rsiSeries, stochastic, type Candle } from "./indicators";
 
+import { buildPtiChartEvidence, type PtiChartEvidence } from "./pti-chart-evidence";
+
 export type Dir = "BULL" | "BEAR";
 export type PtiWeights = { tide: number; wave: number; rsi: number; entry: number; ema: number; volume: number; divergence: number; pattern: number };
 export const DEFAULT_WEIGHTS: PtiWeights = { tide: 20, wave: 15, rsi: 10, entry: 15, ema: 20, volume: 10, divergence: 5, pattern: 5 };
@@ -25,6 +27,7 @@ export type PtiResult = {
   breakdown: { label: string; pts: number; max: number; note: string }[];
   plan: { entryLo: number; entryHi: number; invalidation: number; target: number; t2: number; rr: number; confirmation: string };
   reasons: string[]; asOf: number;
+  chartEvidence?: PtiChartEvidence;
 };
 
 const r2 = (x: number) => +x.toFixed(2);
@@ -325,6 +328,7 @@ export function analyzePti(symbol: string, fno: boolean, daily: Candle[], weekly
     divergence: dv, pattern: pat, context, conflict, action, score, grade: gradeOf(score), breakdown,
     plan: { entryLo: r2(entryLo), entryHi: r2(entryHi), invalidation: r2(invalidation), target: r2(target), t2: r2(twoR), rr: +rr.toFixed(2), confirmation },
     reasons, asOf: last(h4).t,
+    chartEvidence: buildPtiChartEvidence(daily, h4, pat, dv),
   };
 }
 

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Download, FileText, Moon, Printer, Sun } from "lucide-react";
 import { toast } from "sonner";
@@ -56,6 +56,7 @@ export type PosterData = {
     reasons: string[];
     hold: string;
   };
+  confirmationCharts?: ReactNode;
   analysisDetails?: {
     summary: string;
     snapshots?: { label: string; lines: string[] }[];
@@ -339,6 +340,7 @@ export function TradePoster({ d }: { d: PosterData }) {
             </div>
           </div>
         )}
+        {d.confirmationCharts}
         {d.analysisDetails && <PosterAnalysis details={d.analysisDetails} />}
         <div className="text-[11px]"><span className="text-bear">Invalidates: </span>{d.invalidates}</div>
         <div className="flex justify-between border-t border-border pt-2 text-[9px] text-muted-foreground">
