@@ -34,7 +34,9 @@ export const scanHhhlMarket=createServerFn({method:'POST'}).inputValidator(i=>ar
         const spread=contract.bid>0&&contract.ask>=contract.bid?(contract.ask-contract.bid)/((contract.ask+contract.bid)/2)*100:null;
         const liquid=spread!=null && spread<=data.config.maxSpread && contract.volume>=data.config.minVolume && contract.oi!=null && contract.oi>=data.config.minOI && contract.ltp>0 && contract.ltp<=data.config.maxPremium && dte!=null && Number.isFinite(dte) && dte>=data.config.minDte;
         const optionCandles=(await f.fetchCandles15(token,contract.symbol,20,data.tf)).filter(x=>x.t+duration<=now);
-        row.option={symbol:contract.symbol,strike:contract.strike,expiry:expiry?.label??'Unavailable',ltp:contract.ltp,bid:contract.bid,ask:contract.ask,spread,volume:contract.volume,oi:contract.oi,lotSize:null,candles:optionCandles};
+        const { hhhlLot } = await import('./hhhl-contract.server');
+        const lotSize = await hhhlLot(contract.symbol).catch(() => null);
+        row.option={symbol:contract.symbol,strike:contract.strike,expiry:expiry?.label??'Unavailable',ltp:contract.ltp,bid:contract.bid,ask:contract.ask,spread,volume:contract.volume,oi:contract.oi,lotSize,candles:optionCandles};
         const optionLast=optionCandles[optionCandles.length-1];
         if(!liquid){row.optionStatus='UNDERLYING SETUP VALID — OPTION CONTRACT NOT ELIGIBLE (spread, volume, OI, premium or expiry)';}
         else if(!optionLast||optionLast.t+duration<expected-86400000){row.optionStatus='OPTION RISK PLAN UNAVAILABLE — stale option candles';}
@@ -60,7 +62,7 @@ export const saveHhhlHistory=createServerFn({method:'POST'}).inputValidator(i=>z
   const {hhhlAccount}=await import('./hhhl-account.server');const {key,db}=await hhhlAccount();
   for(const row of data.rows){const old=await db.from('hhhl_history').select('snapshot,events').eq('owner_key',key).eq('setup_id',row.id).maybeSingle();if(old.error)throw new Error('History read failed');
     const prior=old.data?.snapshot as unknown as HhhlRow|undefined;const terminal=prior&&['SETUP INVALIDATED','SETUP EXPIRED'].includes(prior.stage);
-    const snapshot=terminal?{...row,stage:prior.stage}:row;const events=Array.isArray(old.data?.events)?[...old.data.events]:[];
+    const snapshot=terminal?{...row,stage:prior.stage}:row;const events:unknown[]=Array.isArray(old.data?.events)?[...old.data.events]:[];
     if(!prior||prior.stage!==snapshot.stage)events.push({at:Date.now(),stage:snapshot.stage,symbol:row['symbol'],tf:row['tf'],price:row['current'],fib:row['fib'],option:row['option'],plan:row['plan']});
     const result=await db.from('hhhl_history').upsert({owner_key:key,setup_id:row.id,snapshot:snapshot as unknown as import('@/integrations/supabase/types').Json,events:events as import('@/integrations/supabase/types').Json,updated_at:new Date().toISOString()});if(result.error)throw new Error('History save failed');
   }return {ok:true};
