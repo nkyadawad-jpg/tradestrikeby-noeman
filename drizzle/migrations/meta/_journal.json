@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1791842862002,
+      "tag": "0000_create_hhhl_private_history",
+      "breakpoints": true
+    }
+  ]
 }

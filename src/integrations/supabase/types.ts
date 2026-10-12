@@ -14,7 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      hhhl_history: {
+        Row: {
+          events: Json
+          owner_key: string
+          setup_id: string
+          snapshot: Json
+          updated_at: string
+        }
+        Insert: {
+          events?: Json
+          owner_key: string
+          setup_id: string
+          snapshot: Json
+          updated_at?: string
+        }
+        Update: {
+          events?: Json
+          owner_key?: string
+          setup_id?: string
+          snapshot?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
