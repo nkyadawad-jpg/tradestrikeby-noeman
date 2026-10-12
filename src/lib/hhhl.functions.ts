@@ -23,9 +23,10 @@ export const scanHhhlMarket=createServerFn({method:'POST'}).inputValidator(i=>ar
     const setups=scanHhhl(symbol,data.tf,candles,data.config);
     if(!setups.length){missing.push({symbol,reason:'No valid confirmed HH + HL impulse anchors'});continue;}
     for(const setup of setups){
-      const row:HhhlRow={...setup,category:isFnoStock(symbol)?'F&O':'Non-F&O',option:null,plan:null,optionStatus:'OPTION RISK PLAN UNAVAILABLE',dataFlags:stale?['Stale candle history — no actionable entry']:[],outcome:'Not observed'};
+      const isIndex=INDEX_SET.has(symbol), optionEligible=isIndex?OPTION_INDICES.has(symbol):isFnoStock(symbol);
+      const row:HhhlRow={...setup,category:isIndex?'Index':isFnoStock(symbol)?'F&O':'Non-F&O',option:null,plan:null,optionStatus:'OPTION RISK PLAN UNAVAILABLE',dataFlags:stale?['Stale candle history — no actionable entry']:[],outcome:'Not observed'};
       if(stale){row.optionStatus='DATA STALE — NOT ACTIONABLE';rows.push(row);continue;}
-      if(!isFnoStock(symbol)){row.optionStatus='UNDERLYING SETUP VALID — OPTION CONTRACT NOT ELIGIBLE (Non-F&O)';rows.push(row);continue;}
+      if(!optionEligible){row.optionStatus=isIndex?'UNDERLYING INDEX SETUP — NO OPTION CONTRACT (index not in options trading)':'UNDERLYING SETUP VALID — OPTION CONTRACT NOT ELIGIBLE (Non-F&O)';rows.push(row);continue;}
       if(setup.stage==='SETUP INVALIDATED'||setup.stage==='SETUP EXPIRED'){row.optionStatus='Inactive underlying setup';rows.push(row);continue;}
       try{
         const chain=await f.fetchChain(token,f.toFyersUnderlying(symbol),5),calls=chain.rows.filter(x=>x.type==='CE');
