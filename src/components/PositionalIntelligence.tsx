@@ -15,6 +15,7 @@ import { PA_UNIVERSE_500 } from "@/lib/pa-universe";
 import { NSE_ALL } from "@/lib/nse-all";
 import { ExportButtons } from "@/components/ExportButtons";
 import { TradePoster } from "@/components/TradePoster";
+import { PtiPosterEvidence } from "@/components/PtiPosterEvidence";
 import { downloadXlsx, stamp } from "@/lib/exporters";
 
 const BATCH = 10;
@@ -365,6 +366,7 @@ export function PositionalIntelligence() {
               stats: [["TIDE", open.tide.state.replace("TIDE ", "")], ["WAVE", `${open.wave.state} (K ${open.wave.k})`], ["Daily RSI", `${open.wave.rsi} · ${open.wave.rsiState}`], ["Entry", `${open.entry.tf} ${open.entry.type}`], ["EMA 4H", open.emaS.state], ["Volume", `${open.entry.volRatio}×`]],
               invalidates: `Close ${open.direction === "BULL" ? "below" : "above"} ${fmt(open.plan.invalidation)} (structural invalidation)`,
               candleAt: open.asOf, filename: `pti-${open.symbol}`,
+              confirmationCharts: <><PtiPosterEvidence result={open} entry={card.entry} t1={card.t1} t2={card.t2} /><div><p className="mb-1 text-xs font-semibold">Weekly MACD (TIDE) — last completed weeks · gold MACD / grey signal</p><MacdMini s={open.tide.series} /></div></>,
               analysisDetails: {
                 summary: `${open.context} — ${open.action}. Setup confidence score ${open.score}/100 (${open.grade}). Technical analysis only — no guaranteed returns.`,
                 snapshots: [
@@ -383,7 +385,6 @@ export function PositionalIntelligence() {
                 note: "Setup confidence score — not a probability. Completed candles only.",
               },
             }} />
-            <div><p className="mb-1 text-xs font-semibold">Weekly MACD (TIDE) — last 40 weeks</p><MacdMini s={open.tide.series} /></div>
             <Button size="sm" variant="outline" onClick={() => void downloadXlsx([rowOf(open)], `pti-${open.symbol}-${stamp()}`, open.symbol)}>Download this result (Excel)</Button>
           </>); })()}
         </DialogContent>
