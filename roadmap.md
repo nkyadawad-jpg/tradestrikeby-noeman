@@ -42,3 +42,4 @@
 - [x] Fix white/dark A4 poster backgrounds across exports, including Ask Analyst; visually checked all eight pages of desktop/simulated-iPhone test PDFs.
 - [x] Add auditable option-strike long/short buildup rankings to Ask Analyst and its exports; ten classification/ranking tests pass (live Fyers data not verified).
 - [x] ADX Setup module (tab adx): Daily+1H Wilder ADX/DI engine, states, reversal ladder, alignment/strength scores, universe 250–all, Excel/JPEG.
+- [x] Early Reversal Radar module (live Fyers scan unverified)
