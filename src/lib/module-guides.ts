@@ -211,6 +211,21 @@ export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
     "Never go against a rising ADX. A reversal stage is a watch condition, not a guaranteed turn; scores are analytical, not probabilities.",
   ]),
 
+  err: guide("Early Reversal Radar", [
+    "Flags the earliest measurable signs of a bullish or bearish turn, before an EMA crossover, and tracks each setup through Early Warning → Watch → Developing → Triggered → Confirmed, or Invalidated / Expired.",
+    "Seven engines: RSI/MACD divergence, market structure (CHOCH, BOS, failed breaks, first higher low / lower high), trend exhaustion (ADX/DI, RSI rate of change, MACD histogram), volume & candle pressure, stretch (ATR, Bollinger, EMA distance), multi-timeframe and key-level/Fibonacci/Elliott context.",
+  ], [
+    "Fyers completed candles only. Positional: Daily detection with completed Weekly context. Intraday: 15m detection with 1H context. Universe: indices, F&O, 250/500/1,000 stocks.",
+    "RSI length, volume average, validity bars and score bands are adjustable. Index volume is not supplied, so volume evidence is marked missing rather than scored.",
+  ], [
+    "Default weights: divergence 20, structure 25, exhaustion 10, volume/candle 15, stretch 10, multi-timeframe 10, key level 10. Hidden divergence is shown but not scored; overlapping RSI/MACD points are capped; stretch scores only alongside other evidence.",
+    "Swing pivots count only once confirmed. Trigger and invalidation levels are frozen at first detection; trigger = close through the last opposing swing, confirmation = 2 more closes holding beyond it.",
+    "Countertrend setups (higher timeframe still opposing) are labelled as early warnings only.",
+  ], [
+    "Scores rank evidence strength (0–40 none, 40–59 early warning, 60–74 watch, 75+ high-conviction) — they are not probabilities. Data completeness and missing evidence are listed per card.",
+    "Memory and alerts are stored on this device; alerts fire once per new setup or stage change. Validation shows a walk-forward replay with sample size and 95% interval — not calibrated odds. No sector filter yet (no sector data source).",
+  ]),
+
   rbb: guide("RSI + Bollinger Band + EMA Scanner", [
     "A fully customisable scanner combining Bollinger Bands (upper/middle/lower), RSI levels and 20/50/200 EMAs across Monthly, Weekly, Daily and Hourly timeframes.",
     "Every indicator, level, timeframe and condition is independently configurable; nothing is hard-coded to one strategy.",
