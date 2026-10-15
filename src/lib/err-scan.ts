@@ -142,11 +142,12 @@ export function evaluate(x: Ctx, i: number, dir: Dir): DirRead {
     if (opposingDi && ad3 > 25 && ad < ad3) { ex.points += W.exh * 0.4; ex.evidence.push(`ADX falling ${r2(ad3)}→${r2(ad)} while the ${bull ? "bearish" : "bullish"} DI still leads (weakening, not yet reversed)`); }
   } else { ex.available = false; ex.missing.push("ADX unavailable"); }
   const roc = x.rsi[i]! - x.rsi[i - 5]!;
-  if (fin(roc) && s * roc > 5 && worse(cl[i]!, cl[i - 5]!) === false) { ex.points += W.exh * 0.3; ex.evidence.push(`RSI rate of change ${r2(roc)} over 5 bars`); }
+  let exOsc = 0;
+  if (fin(roc) && s * roc > 5) { ex.points += W.exh * 0.3; exOsc += W.exh * 0.3; ex.evidence.push(`RSI rate of change ${r2(roc)} over 5 bars`); }
   const h0 = x.mh[i]!, h1 = x.mh[i - 1]!, h2 = x.mh[i - 2]!;
-  if (fin(h0) && fin(h2) && worse(h0, 0) && better(h0, h1) && better(h1, h2)) { ex.points += W.exh * 0.3; ex.evidence.push("MACD histogram contracting for 2 bars"); }
+  if (fin(h0) && fin(h2) && worse(h0, 0) && better(h0, h1) && better(h1, h2)) { ex.points += W.exh * 0.3; exOsc += W.exh * 0.3; ex.evidence.push("MACD histogram contracting for 2 bars"); }
   // Correlated-signal cap: oscillator-derived points across A + C limited to the divergence weight + 30% of exhaustion.
-  const oscC = ex.evidence.filter(e => e.startsWith("RSI") || e.startsWith("MACD")).length ? ex.points - (ex.evidence[0]?.startsWith("ADX") ? W.exh * 0.4 : 0) : 0;
+  const oscC = exOsc;
   if (oscPts + oscC > W.div + W.exh * 0.3) { const cut = oscPts + oscC - (W.div + W.exh * 0.3); ex.points = Math.max(0, ex.points - cut); ex.evidence.push("Oscillator overlap capped (RSI/MACD family)"); }
 
   // D. Volume & candle pressure.
