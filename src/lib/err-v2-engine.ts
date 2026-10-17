@@ -33,6 +33,7 @@ export function detectRadar(x:EngineCtx,i:number,dir:Direction,context:Candle[]=
   const piv=radarPivots(c.slice(0,i+1).filter(v=>errCandleEnd(v.t,TF_MS[cfg.detection])<=now),cfg.pivotK).filter(v=>v.hi!==bull),b=piv.at(-1),aa=piv.at(-2);
   let confirmed=false;if(b&&aa&&i-b.known<=cfg.windows[0]&&finite(o[b.i])&&finite(o[aa.i])&&(b.p-aa.p)*sign<0&&(o[b.i]-o[aa.i])*sign>=threshold){found=true;confirmed=true;description=`Confirmed-pivot ${METHOD_LABELS[method]}; knowable after ${cfg.pivotK} right candles`;anchors=[{t:c[aa.i].t,price:aa.p,osc:round(o[aa.i])},{t:c[b.i].t,price:b.p,osc:round(o[b.i])}];}
   add(method,finite(o[i]),found,true,confirmed?1:0.8,description,anchors);
+  const divergenceEvent=events.find(e=>e.method===method);if(divergenceEvent&&found&&!confirmed)divergenceEvent.status='developing';
  }
  const rs=finite(x.rsi[i])&&finite(x.rsi[i-2]),rt=rs&&(x.rsi[i]-x.rsi[i-1])*sign>=cfg.slope&&(x.rsi[i-1]-x.rsi[i-2])*sign>=0;
  add('rsiTurn',rs,rt,false,0.55,rt?'RSI slope turns against recent pressure':'No sustained RSI slope change');
@@ -74,13 +75,13 @@ export function progressRadar(candidate:RadarCandidate,z:Candle,events:DetectorE
  let stage=candidate.stage,triggerTime=candidate.triggerTime;
  if(!dead){if((z.c-candidate.invalidation)*sign<0)stage='INVALIDATED';else if(age>=cfg.expiration)stage='EXPIRED';else{
   const breakLevel=(z.c-candidate.trigger)*sign>0;
-  if(!provisional&&t>candidate.firstSeen&&breakLevel){triggerTime??=t;stage=triggerTime<t&&active.length>=cfg.confirmedEvidence&&!events.some(e=>e.method==='mtf'&&e.available&&!e.qualifies)?'CONFIRMED':'PRICE-ACTION TRIGGERED';}
+  if(!provisional&&t>candidate.firstSeen&&breakLevel){triggerTime??=t;stage=triggerTime<t&&active.length>=cfg.confirmedEvidence&&active.some(e=>e.primary)&&!events.some(e=>e.method==='mtf'&&e.available&&!e.qualifies)?'CONFIRMED':'PRICE-ACTION TRIGGERED';}
   else if(triggerTime!==null&&!breakLevel)stage='REVERSAL WATCH';
   else stage=active.length>=cfg.developEvidence?'REVERSAL DEVELOPING':active.length>=cfg.watchEvidence?'REVERSAL WATCH':active.some(e=>e.primary)?'EARLY WARNING':'EARLY CLUE';
  }}
  if(provisional&&stage==='CONFIRMED')stage='REVERSAL DEVELOPING';
  const transition:RadarTransition={id:`${candidate.id}|${t}|${stage}|${provisional}`,t,stage,score,provisional,note:stage==='INVALIDATED'?`Close breached frozen ${candidate.invalidation}`:stage==='EXPIRED'?`Reached ${cfg.expiration}-bar lifetime`:stage==='PRICE-ACTION TRIGGERED'?`Completed close through frozen ${candidate.trigger}`:stage==='CONFIRMED'?'Local trigger follow-through plus configured evidence; not guaranteed higher-timeframe reversal':active.map(e=>e.reason).join(' | ')||'Evidence weakened'};
- return {...candidate,stage,score,previousScore:candidate.score,updated:t,age,provisional,triggerTime,evidence:events,conflicts:events.filter(e=>e.available&&!e.qualifies&&e.method==='mtf').map(e=>e.reason),completeness:events.length?Math.round(events.filter(e=>e.available).length/events.length*100):0,mtf:events.find(e=>e.method==='mtf')?.qualifies?1:0,events:stage!==candidate.stage||provisional!==candidate.provisional?[...candidate.events,transition]:candidate.events};
+ return {...candidate,stage,score,previousScore:candidate.score,updated:t,age,provisional,triggerTime,evidence:events.map(e=>({...e,status:stage==='INVALIDATED'?'invalidated':stage==='EXPIRED'?'expired':e.status})),conflicts:events.filter(e=>e.available&&!e.qualifies&&e.method==='mtf').map(e=>e.reason),completeness:events.length?Math.round(events.filter(e=>e.available).length/events.length*100):0,mtf:events.find(e=>e.method==='mtf')?.qualifies?1:0,events:stage!==candidate.stage||provisional!==candidate.provisional?[...candidate.events,transition]:candidate.events};
 }
 export function runRadarEngine(symbol:string,kind:string,c:Candle[],context:Candle[],cfg:RadarConfig,now:number):{candidates:RadarCandidate[];detectors:Record<string,number>;lastEvidence:DetectorEvent[];indicators:{t:number;rsi:number|null;hist:number|null}[]} {
  const x=buildRadarCtx(c,cfg),candidates:RadarCandidate[]=[],detectors:Record<string,number>={},lastEvidence:DetectorEvent[]=[];
@@ -88,7 +89,7 @@ export function runRadarEngine(symbol:string,kind:string,c:Candle[],context:Cand
   for(let i=cfg.minHistory-1;i<c.length;i++){const z=c[i],end=errCandleEnd(z.t,TF_MS[cfg.detection]),provisional=end>now,t=Math.min(end,now),events=detectRadar(x,i,dir,context,t);
    if(i===c.length-1)lastEvidence.push(...events);
    if(current&&['INVALIDATED','EXPIRED'].includes(current.stage)){candidates.push(current);current=null;}
-   if(!current&&radarEligible(events,cfg)){birth=i;const prior=c.slice(Math.max(0,i-10),i+1),piv=radarPivots(c.slice(0,i+1).filter(v=>errCandleEnd(v.t,TF_MS[cfg.detection])<=now),cfg.pivotK).filter(p=>p.hi===(dir==='BULL')).at(-1),bull=dir==='BULL',trigger=piv?.p??(bull?Math.max(...prior.map(v=>v.h)):Math.min(...prior.map(v=>v.l))),invalid=bull?Math.min(...prior.map(v=>v.l)):Math.max(...prior.map(v=>v.h));
+   if(!current&&radarEligible(events,cfg)){birth=i;const prior=c.slice(Math.max(0,i-10),i+1),piv=radarPivots(c.slice(0,i+1).filter(v=>errCandleEnd(v.t,TF_MS[cfg.detection])<=t),cfg.pivotK).filter(p=>p.hi===(dir==='BULL')).at(-1),bull=dir==='BULL',trigger=piv?.p??(bull?Math.max(...prior.map(v=>v.h)):Math.min(...prior.map(v=>v.l))),invalid=bull?Math.min(...prior.map(v=>v.l)):Math.max(...prior.map(v=>v.h));
     current={id:`v2|${symbol}|${kind}|${cfg.detection}|${dir}|${t}|${provisional?'live':'closed'}`,symbol,kind,tf:cfg.detection,direction:dir,stage:'EARLY CLUE',score:0,previousScore:0,firstSeen:t,updated:t,age:0,provisional,trigger:round(trigger),triggerTime:null,invalidation:round(invalid),emaPending:finite(x.e20[i])&&finite(x.e50[i])?(bull?x.e20[i]<=x.e50[i]:x.e20[i]>=x.e50[i]):true,events:[],evidence:[],conflicts:[],completeness:0,mtf:0};
    }
    if(current){current=progressRadar(current,z,events,cfg,t,i-birth,provisional);if(current.events.length===0)current.events=[{id:`${current.id}|initial`,t,stage:current.stage,score:current.score,provisional,note:events.filter(e=>e.qualifies).map(e=>e.reason).join(' | ')}];}
