@@ -16,8 +16,6 @@ import { isFnoStock } from "@/lib/fno-universe";
 import { scanEmsStrike, emsChart, type EmsEvent, type EmsSymbolDiag, type EmsChart } from "@/lib/ems.functions";
 import { EMS_TFS, EMS_TF_LABEL, EMS_PERIODS, EMS_CONDS, EMS_COND_LABEL, EMS_DEFAULT_SETTINGS, combineEms, type EmsTf, type EmsPeriod, type EmsCond, type EmsSettings } from "@/lib/ems-scan";
 import { ExportButtons } from "@/components/ExportButtons";
-import { ModuleExplanation } from "@/components/ModuleExplanation";
-import { MODULE_GUIDES } from "@/lib/module-guides";
 
 type Uni = "250" | "500" | "1000" | "all" | "fno" | "index" | "custom";
 type Cfg = { tfs: EmsTf[]; periods: EmsPeriod[]; conds: EmsCond[]; uni: Uni; custom: string; emaLogic: "any" | "all"; tfLogic: "separate" | "any" | "all"; direction: "both" | "bull" | "bear"; mode: "closed" | "intrabar"; minAvgVolume: number; settings: EmsSettings };
@@ -220,7 +218,6 @@ export function EmaStrike() {
         </DialogContent>
       </Dialog>
 
-      <ModuleExplanation guide={MODULE_GUIDES.ems!} />
     </div>
   );
 }
