@@ -69,8 +69,8 @@ describe("early reversal radar", () => {
   it("sequences warning, exhaustion watch and local trigger without claiming trend confirmation", () => {
     const c = series(130, () => 100);
     const hours = [10, 11, 15, 11, 10, 11, 13, 11, 10, 14];
-    const lower = hours.map((h, i) => ({ t: 114 * D + (12 + i) * 3_600_000, o: 108, h: 100 + h, l: 99, c: i === 9 ? 114 : 109, v: 100 }));
-    const x = buildCtx(c, [], D, 7 * D, undefined, lower, 3_600_000, "1H");
+    const lower = hours.map((h, i) => ({ t: 114 * D + 9 * 3_600_000 + i * 300_000, o: 108, h: 100 + h, l: 99, c: i === 9 ? 114 : 109, v: 100 }));
+    const x = buildCtx(c, [], D, 7 * D, undefined, lower, 300_000, "5m");
     x.piv = [{ i: 100, p: 95, hi: false }, { i: 104, p: 120, hi: true }, { i: 108, p: 115, hi: true }, { i: 110, p: 90, hi: false }];
     x.rsi.fill(30); x.rsi[100] = 20;
     x.ml.fill(-5); x.ml[100] = -10;
