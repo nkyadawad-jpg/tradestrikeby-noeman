@@ -15,6 +15,7 @@ export const scanErr=createServerFn({method:'POST'})
   const f=await import('./fyers.server'),token=getCookie(f.TOKEN_COOKIE),results:RadarScanResult[]=[],diagnostics:RadarDiagnostic[]=[];
   const failure=(it:RadarInstrument,issue:string):RadarDiagnostic=>({symbol:it.symbol,kind:it.kind,loaded:false,evaluated:false,stale:false,insufficient:false,issues:[issue],bars:0,candidates:0,detectors:{},evidence:[],error:true,dataTime:null});
   if(!token)return {results,diagnostics:data.items.map(it=>failure(it,'Fyers not connected. Connect Fyers before scanning.')),error:'Fyers not connected — connect and sign in.'};
+  const accessToken=token;
   const now=Date.now(),cfg=data.config;
   const fyOf=(it:RadarInstrument)=>it.fy??f.toFyersUnderlying(it.symbol);
   let quotes:Record<string,{lp:number;chp:number}>={};try{quotes=await f.fetchQuotes(token,data.items.map(fyOf));}catch{/* Candle price is clearly labelled when quote unavailable. */}
@@ -22,9 +23,9 @@ export const scanErr=createServerFn({method:'POST'})
   async function get(tf:RadarTf,symbol:string):Promise<Candle[]>{
    const key=`${symbol}|${tf}`,cached=candleCache.get(key);if(cached&&now-cached.at<60000)return cached.c;
    let candles:Candle[];
-   if(tf==='Daily'||tf==='Weekly'){candles=await f.fetchDailyLong(token,symbol,tf==='Weekly'?1080:730);if(tf==='Weekly')candles=radarAggregate(candles,'Weekly');}
-   else if(tf==='4H')candles=radarAggregate(await f.fetchCandles15(token,symbol,100,'60'),'4H');
-   else candles=await f.fetchCandles15(token,symbol,tf==='1H'?100:30,tf==='1H'?'60':tf==='15m'?'15':'5');
+   if(tf==='Daily'||tf==='Weekly'){candles=await f.fetchDailyLong(accessToken,symbol,tf==='Weekly'?1080:730);if(tf==='Weekly')candles=radarAggregate(candles,'Weekly');}
+   else if(tf==='4H')candles=radarAggregate(await f.fetchCandles15(accessToken,symbol,100,'60'),'4H');
+   else candles=await f.fetchCandles15(accessToken,symbol,tf==='1H'?100:30,tf==='1H'?'60':tf==='15m'?'15':'5');
    if(candleCache.size>300)candleCache.clear();candleCache.set(key,{at:now,c:candles});return candles;
   }
   for(const it of data.items){try{

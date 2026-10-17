@@ -30,7 +30,7 @@ export function detectRadar(x:EngineCtx,i:number,dir:Direction,context:Candle[]=
    if(price&&diff>=threshold){found=true;anchors=[{t:c[j].t,price:bull?c[j].l:c[j].h,osc:round(o[j])},{t:z.t,price:bull?z.l:z.h,osc:round(o[i])}];description=`Developing ${METHOD_LABELS[method]} over ${w} bars; momentum difference ${round(diff)}`;break;}
    if(price&&diff>0)description=`Divergence developing but below configured magnitude (${round(diff)} < ${round(threshold)})`;
   }
-  const piv=radarPivots(c.slice(0,i+1),cfg.pivotK).filter(v=>v.hi!==bull),b=piv.at(-1),aa=piv.at(-2);
+  const piv=radarPivots(c.slice(0,i+1).filter(v=>errCandleEnd(v.t,TF_MS[cfg.detection])<=now),cfg.pivotK).filter(v=>v.hi!==bull),b=piv.at(-1),aa=piv.at(-2);
   let confirmed=false;if(b&&aa&&i-b.known<=cfg.windows[0]&&finite(o[b.i])&&finite(o[aa.i])&&(b.p-aa.p)*sign<0&&(o[b.i]-o[aa.i])*sign>=threshold){found=true;confirmed=true;description=`Confirmed-pivot ${METHOD_LABELS[method]}; knowable after ${cfg.pivotK} right candles`;anchors=[{t:c[aa.i].t,price:aa.p,osc:round(o[aa.i])},{t:c[b.i].t,price:b.p,osc:round(o[b.i])}];}
   add(method,finite(o[i]),found,true,confirmed?1:0.8,description,anchors);
  }
@@ -40,7 +40,7 @@ export function detectRadar(x:EngineCtx,i:number,dir:Direction,context:Candle[]=
  add('macdTurn',hs,ht,false,0.6,ht?'Opposing MACD histogram contracts for two bars':'No opposing histogram contraction');
  const failed=bull?z.l<low&&z.c>low:z.h>high&&z.c<high;
  add('failedBreak',prev.length>=5,failed,true,0.9,failed?`Failed ${bull?'breakdown':'breakout'} at ${round(bull?low:high)}`:'No failed extreme breakout');
- const swing=radarPivots(c.slice(0,i+1),cfg.pivotK).filter(v=>v.hi===bull).at(-1),level=swing?.p??(bull?high:low);
+ const swing=radarPivots(c.slice(0,i+1).filter(v=>errCandleEnd(v.t,TF_MS[cfg.detection])<=now),cfg.pivotK).filter(v=>v.hi===bull).at(-1),level=swing?.p??(bull?high:low);
  const cross=(z.c-level)*sign>0&&(p.c-level)*sign<=0,rolling=opposing&&(bull?z.l>p.l&&p.l<Math.min(...c.slice(Math.max(0,i-6),i-1).map(v=>v.l)):z.h<p.h&&p.h>Math.max(...c.slice(Math.max(0,i-6),i-1).map(v=>v.h)));
  add('structure',prev.length>=5,cross||rolling,true,cross?1:0.65,cross?`Price structure break through ${round(level)}`:rolling?`Early ${bull?'higher low':'lower high'} after opposing pressure`:'No qualifying price-structure failure');
  const di=finite(x.adx[i])&&finite(x.adx[i-2])&&finite(x.pdi[i])&&finite(x.mdi[i]),gap=(n:number)=>(x.pdi[n]-x.mdi[n])*sign;
@@ -88,7 +88,7 @@ export function runRadarEngine(symbol:string,kind:string,c:Candle[],context:Cand
   for(let i=cfg.minHistory-1;i<c.length;i++){const z=c[i],end=errCandleEnd(z.t,TF_MS[cfg.detection]),provisional=end>now,t=Math.min(end,now),events=detectRadar(x,i,dir,context,t);
    if(i===c.length-1)lastEvidence.push(...events);
    if(current&&['INVALIDATED','EXPIRED'].includes(current.stage)){candidates.push(current);current=null;}
-   if(!current&&radarEligible(events,cfg)){birth=i;const prior=c.slice(Math.max(0,i-10),i+1),piv=radarPivots(c.slice(0,i+1),cfg.pivotK).filter(p=>p.hi===(dir==='BULL')).at(-1),bull=dir==='BULL',trigger=piv?.p??(bull?Math.max(...prior.map(v=>v.h)):Math.min(...prior.map(v=>v.l))),invalid=bull?Math.min(...prior.map(v=>v.l)):Math.max(...prior.map(v=>v.h));
+   if(!current&&radarEligible(events,cfg)){birth=i;const prior=c.slice(Math.max(0,i-10),i+1),piv=radarPivots(c.slice(0,i+1).filter(v=>errCandleEnd(v.t,TF_MS[cfg.detection])<=now),cfg.pivotK).filter(p=>p.hi===(dir==='BULL')).at(-1),bull=dir==='BULL',trigger=piv?.p??(bull?Math.max(...prior.map(v=>v.h)):Math.min(...prior.map(v=>v.l))),invalid=bull?Math.min(...prior.map(v=>v.l)):Math.max(...prior.map(v=>v.h));
     current={id:`v2|${symbol}|${kind}|${cfg.detection}|${dir}|${t}|${provisional?'live':'closed'}`,symbol,kind,tf:cfg.detection,direction:dir,stage:'EARLY CLUE',score:0,previousScore:0,firstSeen:t,updated:t,age:0,provisional,trigger:round(trigger),triggerTime:null,invalidation:round(invalid),emaPending:finite(x.e20[i])&&finite(x.e50[i])?(bull?x.e20[i]<=x.e50[i]:x.e20[i]>=x.e50[i]):true,events:[],evidence:[],conflicts:[],completeness:0,mtf:0};
    }
    if(current){current=progressRadar(current,z,events,cfg,t,i-birth,provisional);if(current.events.length===0)current.events=[{id:`${current.id}|initial`,t,stage:current.stage,score:current.score,provisional,note:events.filter(e=>e.qualifies).map(e=>e.reason).join(' | ')}];}

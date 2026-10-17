@@ -211,20 +211,20 @@ export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
     "Never go against a rising ADX. A reversal stage is a watch condition, not a guaranteed turn; scores are analytical, not probabilities.",
   ]),
 
-  err: guide("Early Reversal Radar", [
-    "Separates a possible reversal into Early Warning → Reversal Watch → Structure Triggered → Trigger Held, or Invalidated / Expired. No stage claims a confirmed change of trend.",
-    "Regular RSI/MACD divergence must coincide with weakening momentum while the EMA 20/50 reversal crossover is pending. Exhaustion upgrades the warning to a watchlist; score alone cannot qualify it.",
+  err: guide("Flexible Early Reversal Radar V2", [
+    "Discovers candidates independently from rolling or confirmed-pivot divergence, momentum changes, structure failures, ADX/DI pressure, candle/volume rejection, extensions or short EMA reclaims.",
+    "Balanced is the default. Ultra-Early or Custom Any permits a single enabled event; Balanced permits a primary event or configured weak-event combination; Selective requires a primary event plus additional evidence. No mandatory all-indicator conjunction or fixed score discovery gate.",
   ], [
-    "Choose mode, universe and an optional stock/index name. Positional: completed Daily detection, 1H trigger, Weekly context. Intraday: completed 15m detection, 5m trigger, 1H context.",
-    "Uses fixed RSI 14, volume average 20, and a 20-detection-candle validity window. Unavailable volume or lower-timeframe history is never invented.",
+    "Reuse Fyers stock/index candles or available option-premium chains; select 250/500/1,000 stocks, F&O or indices. Explicit Fyers codes permit BSE or individual supported contracts; option reversals describe premiums, not underlying direction.",
+    "Detection 5m/15m/1H/4H/Daily and independent 1H/4H/Daily/Weekly context; 4H bars are anchored to 09:15 IST. Closed or Live Developing processing, configurable periods, windows, magnitude, lifetime, eligibility and evidence-stage counts. Save configuration on this device.",
   ], [
-    "Weakening evidence includes contracting opposing MACD histogram, RSI recovery/decline, or falling ADX while the opposing DI leads. Exhaustion requires fading opposing ADX, rejection/engulfing pressure or a failed break.",
-    "A confirmed lower high (bullish) or higher low (bearish) defines the lower-timeframe trigger. It freezes once armed and requires a later completed close through it. Invalidation freezes at the original warning.",
-    "EMA 20/50 status and whether the trigger preceded its reversal crossover are shown separately. A trigger held by a subsequent candle is local follow-through only; higher-timeframe opposition remains visible.",
+    "Enabled detectors calculate independently from shared candles. Missing volume, oscillator warm-up or context is disclosed and excluded from normalized evidence scoring, never invented or turned into negative evidence.",
+    "A frozen confirmed swing level, or disclosed recent-range fallback, requires a later completed close through it for PRICE-ACTION TRIGGERED. Invalidation freezes on discovery; configured evidence and later follow-through can reach CONFIRMED, meaning local confirmation only.",
+    "Early Clue/Warning, Watch, Developing, Price-Action Triggered, Confirmed, Invalidated and Expired remain distinct. Developing candles are PROVISIONAL; rescans can withdraw them while retaining original events. Closed pivots cannot be backdated before right-candle confirmation.",
   ], [
-    "Scores rank supporting evidence, not probabilities or lifecycle stages. Current evidence can fade after the original warning; the event log preserves what qualified it.",
-    "Memory and alerts use a separate revised-rule history on this device; earlier-rule saved entries are not mixed with new warnings. Alerts update only when you scan. Delete entries manually.",
-    "Validation replays pre-EMA exhaustion watch signals, not the complete trigger strategy; future detection-timeframe swing crossings are explicitly labelled proxies. No outcome guarantees or continuously running alerts.",
+    "Show All Valid Candidates bypasses the optional ranking-score filter; search and instrument filters are separately counted. Scan Diagnostics distinguishes market non-qualification, missing/stale data, feed/calculation failures and user-filtered candidates with per-symbol reasons.",
+    "V2 memory and immutable events are stored separately on this device; earlier-rule history is not mixed. Alerts occur on scan-time transitions, are de-duplicated, and are not continuous monitoring. Delete candidates individually.",
+    "Scores are not calibrated trade probabilities. Elliott context is explicitly unavailable in V2. Weekday-session staleness does not contain an exchange holiday calendar; provider-supported option history and availability vary. No synthetic live opportunities or accuracy guarantees.",
   ]),
 
   rbb: guide("RSI + Bollinger Band + EMA Scanner", [
