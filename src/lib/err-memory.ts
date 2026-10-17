@@ -24,7 +24,7 @@ export function updateErrMemory(results: ErrResult[], _warn: number, reAlertDelt
     if (!m) mem.push({ key, symbol: r.symbol, dir: s.dir, tf: r.tf, firstSeen: s.firstSeen ?? r.dataTime, dataTime: r.dataTime, stage: s.stage, score: s.score, trigger: s.trigger, invalidation: s.invalidation, history: [{ at: r.dataTime, stage: s.stage, score: s.score }] });
     else if (m.dataTime !== r.dataTime || m.stage !== s.stage) {
       Object.assign(m, { dataTime: r.dataTime, stage: s.stage, score: s.score, trigger: s.trigger, invalidation: s.invalidation });
-      m.history.push({ at: r.dataTime, stage: s.stage, score: s.score, trigger: s.trigger, invalidation: s.invalidation }); m.history = m.history.slice(-40);
+      m.history.push({ at: r.dataTime, stage: s.stage, score: s.score }); m.history = m.history.slice(-40);
     }
     if (changed && s.stage !== "NONE" && (!enabled.length || enabled.includes(s.stage))) {
       const id = `${key}|${s.stage}|${r.dataTime}`;

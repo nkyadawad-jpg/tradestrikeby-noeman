@@ -26,7 +26,7 @@ describe("early reversal radar", () => {
   });
   it("wilson interval bounds", () => { const [l, h] = wilson(5, 10); expect(l).toBeLessThan(50); expect(h).toBeGreaterThan(50); });
   it("does not turn a supporting score without divergence into a warning", () => {
-    const x = buildCtx(series(260, i => 100 + i), [], D, 7 * D);
+    const x = buildCtx(series(260, i => 400 - i), [], D, 7 * D);
     x.cfg = { ...x.cfg, bands: { warn: 1, watch: 2, high: 3 } };
     expect(evaluate(x, 259, "BULL").score).toBeGreaterThan(1);
     expect(lifecycle(x, 259, "BULL").stage).toBe("NONE");
@@ -65,5 +65,23 @@ describe("early reversal radar", () => {
     const armed = { ...emptyErrTrigger(), level: 110, armedAt: 60_000 };
     const result = stepErrTrigger(armed, { t: 60_000, o: 111, h: 112, l: 108, c: 109, v: 100 }, 60_000, false, 125, true);
     expect(result.triggeredAt).toBe(120_000); expect(result.beforeEma).toBe(true);
+  });
+  it("sequences warning, exhaustion watch and local trigger without claiming trend confirmation", () => {
+    const c = series(130, () => 100);
+    const hours = [10, 11, 15, 11, 10, 11, 13, 11, 10, 14];
+    const lower = hours.map((h, i) => ({ t: 114 * D + i * 3_600_000, o: 108, h: 100 + h, l: 99, c: i === 9 ? 114 : 109, v: 100 }));
+    const x = buildCtx(c, [], D, 7 * D, undefined, lower, 3_600_000, "1H");
+    x.piv = [{ i: 100, p: 95, hi: false }, { i: 104, p: 120, hi: true }, { i: 108, p: 115, hi: true }, { i: 110, p: 90, hi: false }];
+    x.rsi.fill(30); x.rsi[100] = 20;
+    x.ml.fill(-5); x.ml[100] = -10;
+    x.mh.fill(-5); x.mh[100] = -10; x.mh[112] = -4; x.mh[113] = -3; x.mh[114] = -2;
+    x.adx.fill(40); x.adx[114] = 30;
+    x.pdi.fill(10); x.mdi.fill(30); x.e20.fill(90); x.e50.fill(100);
+    const s = lifecycle(x, 114, "BULL");
+    expect(s.events.map(e => e.stage)).toEqual(["EARLY WARNING", "REVERSAL WATCH", "STRUCTURE TRIGGERED"]);
+    expect(s.trigger).toBe(113); expect(s.triggerBeforeEma).toBe(true); expect(s.emaPending).toBe(true);
+    expect(s.invalidation).toBe(evaluate(x, 113, "BULL").invalidation);
+    const historical = lifecycle(x, 113, "BULL");
+    expect(historical.triggerTime).toBeNull();
   });
 });
