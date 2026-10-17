@@ -211,6 +211,22 @@ export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
     "Never go against a rising ADX. A reversal stage is a watch condition, not a guaranteed turn; scores are analytical, not probabilities.",
   ]),
 
+  ems: guide("EMA Strike — Multi-Timeframe EMA Scanner", [
+    "Scans stocks and indices for price behaviour around EMA 20, 50 and 200: breakout above, breakdown below, near EMA, bullish/bearish retest, support/resistance rejection, and holding above/below.",
+    "Each selected timeframe and EMA is evaluated independently; ANY/ALL EMA and timeframe logic only combine results afterwards.",
+  ], [
+    "Fyers candles: Daily directly; Weekly/Monthly built from daily on the IST calendar; 1H directly; 4H built from 1H in 09:15 IST session buckets.",
+    "Universe: top 250/500/1,000 from the app's maintained list (F&O first, then NSE list — not a live market-cap ranking), all stocks, F&O only, indices (incl. Sensex) or a custom watchlist.",
+  ], [
+    "EMA is the standard exponential average seeded with a simple average; a series needs period + 12 candles before it is used.",
+    "Completed-candle mode drops the forming candle. Live intrabar mode includes it and labels every result PROVISIONAL because it can change before the close.",
+    "Breakouts need a close beyond EMA plus the % or ATR buffer after the previous close was on the other side. Retests require that crossing within the lookback, a touch within tolerance on the latest or previous candle, and a hold. Near EMA is proximity only.",
+    "Invalid, duplicate and future candles are removed; series older than expected are marked stale (exchange holidays are not modelled).",
+  ], [
+    "Each row shows timeframe, EMA, EMA value, distance (% and ATR), condition, direction, relative volume, event time and status. NEW marks events not seen in earlier scans on this device.",
+    "Diagnostics count requested, loaded, evaluated, insufficient-history, stale and failed instruments, plus events per condition and the reason when nothing qualifies.",
+    "Monthly/Weekly EMA 200 needs many years of history and 4H EMA 200 may exceed Fyers' ~100-day hourly limit; such series are reported as insufficient rather than estimated.",
+  ]),
   err: guide("Flexible Early Reversal Radar V2", [
     "Discovers candidates independently from rolling or confirmed-pivot divergence, momentum changes, structure failures, ADX/DI pressure, candle/volume rejection, extensions or short EMA reclaims.",
     "Balanced is the default. Ultra-Early or Custom Any permits a single enabled event; Balanced permits a primary event or configured weak-event combination; Selective requires a primary event plus additional evidence. No mandatory all-indicator conjunction or fixed score discovery gate.",
