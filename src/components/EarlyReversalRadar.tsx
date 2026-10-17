@@ -222,6 +222,7 @@ function Detail({ row: { r, s }, refEl }: { row: Row; refEl: React.RefObject<HTM
       </div>
       <p className="text-muted-foreground">{s.triggerTime ? `${s.triggerTf} structure break: ${ist(s.triggerTime)} · ${s.triggerBeforeEma ? "before" : "after"} EMA crossover.` : "No lower-timeframe structure trigger yet."} A held trigger confirms only local price follow-through, not a change of the higher-timeframe trend.</p>
       <MiniChart r={r} s={s} />
+      {r.lowerChart.length > 0 && <><p className="font-semibold">{s.triggerTf} price structure · frozen swing trigger / invalidation</p><MiniChart r={{ ...r, chart: r.lowerChart, pivots: [], supports: [], resistances: [] }} s={s} /></>}
       {s.countertrend && <p className="flex items-center gap-1 text-gold"><AlertTriangle className="h-3.5 w-3.5" />Countertrend: higher timeframe still opposes this direction — early warning only, not a higher-timeframe reversal.</p>}
       <div className="grid gap-2 sm:grid-cols-2">
         {s.components.map(c => (

@@ -25,7 +25,7 @@ export type ErrResult = {
   supports: number[]; resistances: number[]; elliott: string[];
   bull: ErrSetup; bear: ErrSetup; replay: { bull: ReplayStats; bear: ReplayStats };
   pivots: { i: number; t: number; p: number; hi: boolean }[];
-  chart: Candle[];
+  chart: Candle[]; lowerChart: Candle[];
 };
 
 export type ErrConfig = {
@@ -319,6 +319,6 @@ export function analyzeErr(
     elliott: elliott.length ? elliott : ["No clear 5-swing exhaustion — no wave count asserted"],
     bull, bear, replay: { bull: replay(x, "BULL"), bear: replay(x, "BEAR") },
     pivots: conf.filter(p => p.i >= n - 79).map(p => ({ i: p.i - (n - 79), t: c[p.i]!.t, p: r2(p.p), hi: p.hi })),
-    chart: c.slice(-80),
+    chart: c.slice(-80), lowerChart: lower.slice(-80),
   };
 }
