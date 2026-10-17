@@ -47,7 +47,7 @@ export function detectRadar(x:EngineCtx,i:number,dir:Direction,context:Candle[]=
  const di=finite(x.adx[i])&&finite(x.adx[i-2])&&finite(x.pdi[i])&&finite(x.mdi[i]),gap=(n:number)=>(x.pdi[n]-x.mdi[n])*sign;
  const exhaustion=di&&gap(i)>gap(i-2)&&((x.adx[i]<x.adx[i-2]&&gap(i-2)<0)||(gap(i)>0&&gap(i-1)<=0));
  add('adx',di,exhaustion,false,0.65,exhaustion?'DI pressure shifts against previous dominance; ADX describes strength, not direction alone':'No directional exhaustion / DI change');
- const engulf=(z.c-z.o)*sign>0&&(p.c-p.o)*sign<0&&(z.c-p.o)*sign>=0&&(z.o-p.c)*sign<=0,reject=finite(a)&&range>0&&wick/range>=0.5&&wick>=a*0.3&&near;
+ const engulf=(z.c-z.o)*sign>0&&(p.c-p.o)*sign<0&&(z.c-p.o)*sign>=0&&(z.o-p.c)*sign<=0,reject=finite(a)&&range>0&&wick/range>=0.5&&wick>=a*0.3&&near&&(bull?(z.c-z.l)/range>=0.6:(z.c-z.l)/range<=0.4);
  add('candle',finite(a),reject||engulf,true,0.8,reject?'ATR-normalized rejection wick near an extreme':engulf?'Opposing candle engulfed':'No qualifying candle rejection');
  const volumes=c.slice(Math.max(0,i-cfg.volPeriod),i).map(v=>v.v).filter(v=>v>0),mean=volumes.length?volumes.reduce((s,v)=>s+v,0)/volumes.length:0,rv=mean?z.v/mean:0;
  const volume=mean>0&&z.v>0&&rv>=cfg.relativeVolume&&near&&(failed||reject||(z.c-z.o)*sign>0);
