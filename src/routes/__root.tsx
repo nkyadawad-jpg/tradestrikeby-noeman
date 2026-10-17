@@ -78,9 +78,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "TradeStrike.Ai by Noeman — Stock & Options Screener" },
+      { title: "TradeStrike.Ai — Created & Founded by NOEMAN YADAWAD" },
       { name: "description", content: "TradeStrike.Ai screens stocks across daily to yearly timeframes with named candle patterns, adjustable risk:reward levels and buy-only option ideas." },
-      { property: "og:title", content: "TradeStrike.Ai by Noeman" },
+      { property: "og:title", content: "TradeStrike.Ai — Created & Founded by NOEMAN YADAWAD" },
       { property: "og:description", content: "Multi-timeframe stock screening, adjustable risk:reward, candlestick pattern naming and AI option-chain analysis." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
