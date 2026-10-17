@@ -10,8 +10,8 @@ export const clearRadarAlerts=()=>localStorage.setItem(ALERTS,'[]');
 export function mergeRadarHistory(old:RadarTransition[],fresh:RadarTransition[]):RadarTransition[]{const ids=new Set(old.map(e=>e.id));return [...old,...fresh.filter(e=>!ids.has(e.id))].sort((a,b)=>a.t-b.t);}
 export function saveRadarCandidates(candidates:RadarCandidate[],scanned:{symbol:string;tf:string}[]=[],now=Date.now()){
  const mem=readRadarMemory(),alerts=readRadarAlerts(),known=new Set(alerts.map(a=>a.id)),fresh:RadarAlert[]=[];
- for(const c of candidates){const prev=mem.find(v=>v.id===c.id),history=mergeRadarHistory(prev?.events??[],c.events),updated={...c,events:history};if(prev)Object.assign(prev,updated);else mem.push(updated);
-  for(const e of c.events)if(!known.has(e.id)){fresh.push({id:e.id,symbol:c.symbol,direction:c.direction,t:e.t,stage:e.stage,provisional:e.provisional});known.add(e.id);}
+ for(const c of candidates){const prev=mem.find(v=>v.id===c.id),newEvents=prev&&c.provisional?c.events.filter(e=>e.stage!==prev.stage):c.events,history=mergeRadarHistory(prev?.events??[],newEvents),updated={...c,firstSeen:prev?.firstSeen??c.firstSeen,invalidation:prev?.invalidation??c.invalidation,trigger:prev?.trigger??c.trigger,events:history};if(prev)Object.assign(prev,updated);else mem.push(updated);
+  for(const e of newEvents)if(!known.has(e.id)){fresh.push({id:e.id,symbol:c.symbol,direction:c.direction,t:e.t,stage:e.stage,provisional:e.provisional});known.add(e.id);}
  }
  for(const m of mem)if(m.provisional&&!['INVALIDATED','EXPIRED'].includes(m.stage)&&scanned.some(s=>s.symbol===m.symbol&&s.tf===m.tf)&&!candidates.some(c=>c.id===m.id)){
   const event:RadarTransition={id:`${m.id}|withdrawn`,t:now,stage:'INVALIDATED',score:m.score,provisional:true,note:'Developing event withdrawn on rescan; original provisional history retained'};m.stage='INVALIDATED';m.events=mergeRadarHistory(m.events,[event]);m.updated=now;
