@@ -27,6 +27,7 @@ import { FnoStrike } from "@/components/FnoStrike";
 import { PositionalIntelligence } from "@/components/PositionalIntelligence";
 import { ElliottWaveStrike } from "@/components/ElliottWaveStrike";
 import { EarlyReversalRadar } from "@/components/EarlyReversalRadar";
+import { EmaStrike } from "@/components/EmaStrike";
 import { AskAnalyst } from "@/components/AskAnalyst";
 import { ModuleExplanation } from "@/components/ModuleExplanation";
 import { MODULE_GUIDES, ELLIOTT_DAILY_GUIDE } from "@/lib/module-guides";
@@ -45,7 +46,7 @@ export const Route = createFileRoute("/")({
   ] }),
 });
 
-const MODULE_IDS = ["home", "notes", "patterns", "papa", "obo", "mh", "ii", "ews", "aa", "hp", "ema", "isi", "fsi", "rsi", "adx", "rbb", "err"];
+const MODULE_IDS = ["home", "notes", "patterns", "papa", "obo", "mh", "ii", "ews", "aa", "hp", "ema", "isi", "fsi", "rsi", "adx", "rbb", "err", "ems"];
 
 function Screener() {
   const { theme } = useAppTheme();
@@ -101,6 +102,7 @@ function Screener() {
                 <TabsTrigger value="adx" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />ADX Setup</TabsTrigger>
                 <TabsTrigger value="rbb" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Radar className="mr-1.5 h-3.5 w-3.5" />RSI + BB + EMA</TabsTrigger>
                 <TabsTrigger value="err" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Radar className="mr-1.5 h-3.5 w-3.5" />Early Reversal Radar</TabsTrigger>
+                <TabsTrigger value="ems" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />EMA Strike</TabsTrigger>
             </TabsList>
           </div>
 
@@ -114,6 +116,9 @@ function Screener() {
             </TabsContent>
             <TabsContent value="err" className="mt-4">
               <EarlyReversalRadar />
+            </TabsContent>
+            <TabsContent value="ems" className="mt-4">
+              <EmaStrike />
             </TabsContent>
             <TabsContent value="rbb" className="mt-4">
               <RbbScanner />
