@@ -28,4 +28,4 @@
 
 - PTI graphical evidence is an additive, browser-safe snapshot helper mirroring existing pivot windows; keep scan conditions/scores unchanged and render matched timeframe/pivot annotations inside the shared poster capture area.
 - HH:HL is isolated under Option Breakouts with a pure completed-candle engine and independent option-premium risk plans; private history is service-role-only after server verification of the Fyers profile, with every query scoped to that account, so existing broker login is reused without exposing another account's history.
-- Early Reversal Radar: pure engine src/lib/err-scan.ts (indicators read at index i, confirmed pivots only, frozen trigger/invalidation), Fyers server fn err.functions.ts, on-device memory/alerts in err-memory.ts — keeps signals non-repainting.
+- Early Reversal Radar uses causal detection evidence plus a merged completed-candle lower-timeframe timeline with isolated trigger/session helpers; freeze invalidation at warning and swing level at arming, separate EMA status from local triggers, and version on-device history when semantics change so old signals cannot be mistaken for new-rule results.
