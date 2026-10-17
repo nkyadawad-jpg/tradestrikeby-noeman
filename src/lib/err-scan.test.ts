@@ -69,7 +69,7 @@ describe("early reversal radar", () => {
   it("sequences warning, exhaustion watch and local trigger without claiming trend confirmation", () => {
     const c = series(130, () => 100);
     const hours = [10, 11, 15, 11, 10, 11, 13, 11, 10, 14];
-    const lower = hours.map((h, i) => ({ t: 114 * D + i * 3_600_000, o: 108, h: 100 + h, l: 99, c: i === 9 ? 114 : 109, v: 100 }));
+    const lower = hours.map((h, i) => ({ t: 114 * D + (12 + i) * 3_600_000, o: 108, h: 100 + h, l: 99, c: i === 9 ? 114 : 109, v: 100 }));
     const x = buildCtx(c, [], D, 7 * D, undefined, lower, 3_600_000, "1H");
     x.piv = [{ i: 100, p: 95, hi: false }, { i: 104, p: 120, hi: true }, { i: 108, p: 115, hi: true }, { i: 110, p: 90, hi: false }];
     x.rsi.fill(30); x.rsi[100] = 20;
@@ -77,7 +77,7 @@ describe("early reversal radar", () => {
     x.mh.fill(-5); x.mh[100] = -10; x.mh[112] = -4; x.mh[113] = -3; x.mh[114] = -2;
     x.adx.fill(40); x.adx[114] = 30;
     x.pdi.fill(10); x.mdi.fill(30); x.e20.fill(90); x.e50.fill(100);
-    const s = lifecycle(x, 114, "BULL");
+    const s = lifecycle(x, 114, "BULL", 115 * D);
     expect(s.events.map(e => e.stage)).toEqual(["EARLY WARNING", "REVERSAL WATCH", "STRUCTURE TRIGGERED"]);
     expect(s.trigger).toBe(113); expect(s.triggerBeforeEma).toBe(true); expect(s.emaPending).toBe(true);
     expect(s.invalidation).toBe(evaluate(x, 113, "BULL").invalidation);
