@@ -6,13 +6,7 @@ import { resample, type Candle } from "./indicators";
 
 export type { ErrResult };
 
-function dropFormingDaily(c: Candle[], now: number) {
-  const lc = c[c.length - 1]; if (!lc) return c;
-  const ist = new Date(now + 5.5 * 3600_000), l = new Date(lc.t + 5.5 * 3600_000);
-  if (l.toISOString().slice(0, 10) === ist.toISOString().slice(0, 10) && ist.getUTCHours() * 60 + ist.getUTCMinutes() < 930) return c.slice(0, -1);
-  return c;
-}
-const dropForming = (c: Candle[], dur: number, now: number) => (c.length && c[c.length - 1]!.t + dur > now ? c.slice(0, -1) : c);
+import { errCompleted } from "./err-candles";
 
 export const scanErr = createServerFn({ method: "POST" })
   .inputValidator(i => z.object({
@@ -37,12 +31,16 @@ export const scanErr = createServerFn({ method: "POST" })
       try {
         let r: ErrResult | null;
         if (data.mode === "positional") {
-          const d = dropFormingDaily(await f.fetchCandles15(token, sym, 365, "D"), now);
-          r = analyzeErr(it.symbol, it.kind, "Daily", "Weekly", d, resample(d, "weekly"), 86400_000, 7 * 86400_000, now, cfg);
+          const d = errCompleted(await f.fetchCandles15(token, sym, 730, "D"), 86400_000, now);
+          let lower: Candle[] = [];
+          try { lower = errCompleted(await f.fetchCandles15(token, sym, 100, "60"), 3600_000, now); } catch { failed.push(`${it.symbol}: 1H trigger history unavailable`); }
+          r = analyzeErr(it.symbol, it.kind, "Daily", "Weekly", d, errCompleted(resample(d, "weekly"), 7 * 86400_000, now), 86400_000, 7 * 86400_000, now, cfg, lower, 3600_000, "1H");
         } else {
-          const m15 = dropForming(await f.fetchCandles15(token, sym, 25, "15"), 15 * 60_000, now);
-          const h1 = dropForming(await f.fetchCandles15(token, sym, 60, "60"), 60 * 60_000, now);
-          r = analyzeErr(it.symbol, it.kind, "15m", "1H", m15, h1, 15 * 60_000, 60 * 60_000, now, cfg);
+          const m15 = errCompleted(await f.fetchCandles15(token, sym, 25, "15"), 15 * 60_000, now);
+          const h1 = errCompleted(await f.fetchCandles15(token, sym, 60, "60"), 60 * 60_000, now);
+          let lower: Candle[] = [];
+          try { lower = errCompleted(await f.fetchCandles15(token, sym, 25, "5"), 5 * 60_000, now); } catch { failed.push(`${it.symbol}: 5m trigger history unavailable`); }
+          r = analyzeErr(it.symbol, it.kind, "15m", "1H", m15, h1, 15 * 60_000, 60 * 60_000, now, cfg, lower, 5 * 60_000, "5m");
         }
         if (!r) { failed.push(`${it.symbol}: insufficient history`); continue; }
         const q = quotes[sym]; if (q && q.lp > 0) { r.ltp = +q.lp.toFixed(2); r.ltpChg = +q.chp.toFixed(2); }

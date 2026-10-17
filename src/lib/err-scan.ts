@@ -3,16 +3,18 @@
 // Causal indicator series (EMA/RSI/MACD/Wilder ADX/rolling BB/ATR) are computed once and read at index i.
 import { ema, rsiSeries, macd, type Candle } from "./indicators";
 import { wilderAdx } from "./adx-scan";
+import { errCandleEnd } from "./err-candles";
+import { armErrTrigger, emptyErrTrigger, stepErrTrigger } from "./err-trigger";
 
 export type Dir = "BULL" | "BEAR";
-export type Stage = "NONE" | "EARLY WARNING" | "REVERSAL WATCH" | "REVERSAL DEVELOPING" | "TRIGGERED" | "CONFIRMED" | "INVALIDATED" | "EXPIRED";
+export type Stage = "NONE" | "EARLY WARNING" | "REVERSAL WATCH" | "STRUCTURE TRIGGERED" | "TRIGGER HELD" | "INVALIDATED" | "EXPIRED";
 export type Component = { key: string; label: string; points: number; max: number; available: boolean; evidence: string[]; missing: string[] };
-export type DirRead = { dir: Dir; score: number; components: Component[]; trigger: number; invalidation: number; mtf: string; countertrend: boolean };
+export type DirRead = { dir: Dir; score: number; components: Component[]; trigger: number; invalidation: number; mtf: string; countertrend: boolean; divergence: boolean; weakening: boolean; exhaustion: boolean; emaPending: boolean; ema20: number; ema50: number };
 export type ErrEvent = { t: number; stage: Stage; score: number; note: string };
 export type ErrSetup = {
   dir: Dir; stage: Stage; score: number; band: string; components: Component[];
-  trigger: number; invalidation: number; firstSeen: number | null; updated: number;
-  events: ErrEvent[]; mtf: string; countertrend: boolean;
+  trigger: number | null; invalidation: number; firstSeen: number | null; updated: number;
+  events: ErrEvent[]; mtf: string; countertrend: boolean; divergence: boolean; weakening: boolean; exhaustion: boolean; emaPending: boolean; ema20: number; ema50: number; triggerTf: string; triggerTime: number | null; triggerPivotTime: number | null; triggerBeforeEma: boolean | null;
 };
 export type ReplayStats = { signals: number; hits: number; avgRet: number; avgMfe: number; avgMae: number; triggeredPct: number; ciLow: number; ciHigh: number; horizon: number };
 export type ErrResult = {
@@ -49,7 +51,7 @@ type Ctx = {
   c: Candle[]; cl: number[]; rsi: number[]; ml: number[]; mh: number[]; e20: number[]; e50: number[];
   adx: number[]; pdi: number[]; mdi: number[]; atr: number[]; bbMid: number[]; bbSd: number[];
   hasVol: boolean; piv: { i: number; p: number; hi: boolean }[]; htf: Candle[]; htfE20: number[]; htfE50: number[]; htfRsi: number[];
-  htfDur: number; ltfDur: number; cfg: ErrConfig;
+  htfDur: number; ltfDur: number; cfg: ErrConfig; lower: Candle[]; lowerDur: number; lowerTf: string;
 };
 
 function rolling(cl: number[], n: number) {
@@ -83,13 +85,13 @@ export function pivots(c: Candle[], k: number) {
   return out;
 }
 
-export function buildCtx(c: Candle[], htf: Candle[], ltfDur: number, htfDur: number, cfg: ErrConfig = ERR_DEFAULTS): Ctx {
+export function buildCtx(c: Candle[], htf: Candle[], ltfDur: number, htfDur: number, cfg: ErrConfig = ERR_DEFAULTS, lower: Candle[] = [], lowerDur = 0, lowerTf = "Unavailable"): Ctx {
   const cl = c.map(x => x.c), m = macd(cl), w = wilderAdx(c, 14), bb = rolling(cl, 20), hcl = htf.map(x => x.c);
   return {
     c, cl, rsi: rsiSeries(cl, cfg.rsiLen), ml: m.line, mh: m.hist, e20: ema(cl, 20), e50: ema(cl, 50),
     adx: w.adx, pdi: w.pdi, mdi: w.mdi, atr: atrSeries(c), bbMid: bb.mid, bbSd: bb.sd,
-    hasVol: c.slice(-30).some(x => x.v > 0), piv: pivots(c, cfg.pivotK),
-    htf, htfE20: ema(hcl, 20), htfE50: ema(hcl, 50), htfRsi: rsiSeries(hcl, 14), htfDur, ltfDur, cfg,
+    hasVol: c.some(x => x.v > 0), piv: pivots(c, cfg.pivotK),
+    htf, htfE20: ema(hcl, 20), htfE50: ema(hcl, 50), htfRsi: rsiSeries(hcl, 14), htfDur, ltfDur, cfg, lower, lowerDur, lowerTf,
   };
 }
 
@@ -106,13 +108,14 @@ export function evaluate(x: Ctx, i: number, dir: Dir): DirRead {
 
   // A. Divergence — regular divergences score; hidden ones are continuation evidence and score nothing here.
   const dv = mk("div", "Momentum divergence", W.div);
-  let oscPts = 0;
+  let oscPts = 0, divergence = false;
   if (ext.length >= 2) {
     const p1 = ext[ext.length - 2]!, p2 = ext[ext.length - 1]!, recent = i - p2.i <= 15;
     const fams: [string, number[], number][] = [["RSI", x.rsi, 0.5], ["MACD line", x.ml, 0.25], ["MACD histogram", x.mh, 0.25]];
     for (const [nm, o, share] of fams) {
       const a = o[p1.i], b = o[p2.i]; if (!fin(a) || !fin(b)) { dv.missing.push(`${nm} unavailable`); continue; }
       if (worse(p2.p, p1.p) && better(b, a)) {
+        if (recent) divergence = true;
         const pts = W.div * share * (recent ? 1 : 0.5);
         dv.points += pts; dv.evidence.push(`Regular ${bull ? "bullish" : "bearish"} ${nm} divergence (price ${bull ? "lower low" : "higher high"} ${r2(p1.p)}→${r2(p2.p)}, ${nm} ${r2(a)}→${r2(b)})${recent ? "" : " — aged"}`);
       } else if (better(p2.p, p1.p) && worse(b, a)) dv.evidence.push(`Hidden ${bull ? "bullish" : "bearish"} ${nm} divergence (continuation evidence, 0 pts)`);
@@ -142,6 +145,7 @@ export function evaluate(x: Ctx, i: number, dir: Dir): DirRead {
     if (opposingDi && ad3 > 25 && ad < ad3) { ex.points += W.exh * 0.4; ex.evidence.push(`ADX falling ${r2(ad3)}→${r2(ad)} while the ${bull ? "bearish" : "bullish"} DI still leads (weakening, not yet reversed)`); }
   } else { ex.available = false; ex.missing.push("ADX unavailable"); }
   const roc = x.rsi[i]! - x.rsi[i - 5]!;
+  const adxFading = fin(ad) && fin(ad3) && opposingDi && ad3 > 25 && ad < ad3;
   let exOsc = 0;
   if (fin(roc) && s * roc > 5) { ex.points += W.exh * 0.3; exOsc += W.exh * 0.3; ex.evidence.push(`RSI rate of change ${r2(roc)} over 5 bars`); }
   const h0 = x.mh[i]!, h1 = x.mh[i - 1]!, h2 = x.mh[i - 2]!;
@@ -157,7 +161,7 @@ export function evaluate(x: Ctx, i: number, dir: Dir): DirRead {
   if (bull ? k.c > k.o && p.c < p.o && k.c >= p.o && k.o <= p.c : k.c < k.o && p.c > p.o && k.c <= p.o && k.o >= p.c) { vc.points += W.vol * 0.35; vc.evidence.push(`${bull ? "Bullish" : "Bearish"} engulfing candle`); }
   if (bull ? lowW >= 2 * body && closePos >= 0.6 : upW >= 2 * body && closePos <= 0.4) { vc.points += W.vol * 0.3; vc.evidence.push(`Rejection wick (${bull ? "lower" : "upper"} wick ${r2((bull ? lowW : upW) / (body || 1e-9))}× body)`); }
   let relVol: number | null = null;
-  if (x.hasVol) {
+  if (c.slice(Math.max(0, i - cfg.volLen), i + 1).some(z => z.v > 0)) {
     const vs = c.slice(Math.max(0, i - cfg.volLen), i).map(z => z.v), av = vs.reduce((a, b) => a + b, 0) / (vs.length || 1);
     relVol = av ? k.v / av : null;
     if (relVol !== null && relVol >= 1.5 && (bull ? k.c > k.o : k.c < k.o)) { vc.points += W.vol * 0.35; vc.evidence.push(`Volume ${r2(relVol)}× ${cfg.volLen}-bar average on a ${bull ? "bullish" : "bearish"} candle`); }
@@ -176,7 +180,7 @@ export function evaluate(x: Ctx, i: number, dir: Dir): DirRead {
 
   // F. Multi-timeframe — only completed higher-timeframe candles.
   const mt = mk("mtf", "Multi-timeframe alignment", W.mtf);
-  let hj = -1; for (let j = x.htf.length - 1; j >= 0; j--) if (x.htf[j]!.t + x.htfDur <= k.t + x.ltfDur) { hj = j; break; }
+  let hj = -1; for (let j = x.htf.length - 1; j >= 0; j--) if (errCandleEnd(x.htf[j]!.t, x.htfDur) <= errCandleEnd(k.t, x.ltfDur)) { hj = j; break; }
   let mtf = "HTF unavailable", countertrend = false;
   if (hj >= 50 && fin(x.htfE50[hj])) {
     const hc = x.htf[hj]!.c, up = hc > x.htfE20[hj]! && x.htfE20[hj]! > x.htfE50[hj]!, dn = hc < x.htfE20[hj]! && x.htfE20[hj]! < x.htfE50[hj]!;
@@ -212,50 +216,66 @@ export function evaluate(x: Ctx, i: number, dir: Dir): DirRead {
   const score = Math.round(comps.reduce((a, z) => a + z.points, 0));
   const trigger = lastOpp ? lastOpp.p : bull ? Math.max(...c.slice(i - 4, i + 1).map(z => z.h)) : Math.min(...c.slice(i - 4, i + 1).map(z => z.l));
   const recentExt = bull ? Math.min(...c.slice(i - 9, i + 1).map(z => z.l)) : Math.max(...c.slice(i - 9, i + 1).map(z => z.h));
-  return { dir, score, components: comps, trigger: r2(trigger), invalidation: r2(recentExt - s * 0.2 * A), mtf, countertrend };
+  const weakening = adxFading || exOsc > 0;
+  const exhaustion = adxFading || vc.evidence.some(e => /engulfing|Rejection wick/.test(e)) || st.evidence.some(e => e.startsWith("Failed"));
+  return { dir, score, components: comps, trigger: r2(trigger), invalidation: r2(recentExt - s * 0.2 * A), mtf, countertrend,
+    divergence, weakening, exhaustion, emaPending: bull ? x.e20[i]! <= x.e50[i]! : x.e20[i]! >= x.e50[i]!, ema20: r2(x.e20[i]!), ema50: r2(x.e50[i]!) };
 }
 
-/** Lifecycle over the last `validity` bars; levels are frozen at the first detection (never silently rewritten). */
+/** Evidence sequence uses a merged timeline of completed detection and lower-timeframe candles. */
 export function lifecycle(x: Ctx, n: number, dir: Dir): ErrSetup {
-  const cfg = x.cfg, bull = dir === "BULL", c = x.c;
-  const cur = evaluate(x, n, dir);
-  const start = Math.max(60, n - cfg.validity);
-  let first = -1, frozen: DirRead | null = null; const events: ErrEvent[] = [];
-  let stage: Stage = "NONE", trigBar = -1;
-  const scoreStage = (sc: number, r: DirRead): Stage =>
-    sc >= cfg.bands.watch && r.components.find(z => z.key === "struct")!.points >= r.components.find(z => z.key === "struct")!.max * 0.2 ? "REVERSAL DEVELOPING"
-      : sc >= cfg.bands.watch ? "REVERSAL WATCH" : sc >= cfg.bands.warn ? "EARLY WARNING" : "NONE";
-  const rank: Stage[] = ["NONE", "EARLY WARNING", "REVERSAL WATCH", "REVERSAL DEVELOPING", "TRIGGERED", "CONFIRMED"];
-  for (let i = start; i <= n; i++) {
-    const r = i === n ? cur : evaluate(x, i, dir);
+  const bull = dir === "BULL", start = Math.max(60, n - x.cfg.validity), cur = evaluate(x, n, dir);
+  const end = errCandleEnd(x.c[n]?.t ?? 0, x.ltfDur);
+  // The current completed lower-TF candles can occur after the most recent daily detection candle.
+  const latestLower = x.lower.at(-1);
+  const until = latestLower ? Math.max(end, errCandleEnd(latestLower.t, x.lowerDur)) : end;
+  const times = [...new Set([
+    ...x.c.slice(start, n + 1).map(z => errCandleEnd(z.t, x.ltfDur)),
+    ...x.lower.map(z => errCandleEnd(z.t, x.lowerDur)).filter(t => t >= errCandleEnd(x.c[start]?.t ?? 0, x.ltfDur) && t <= until),
+  ])].sort((a, b) => a - b);
+  let first = -1, frozen: DirRead | null = null, stage: Stage = "NONE", watch = false;
+  let trigger = emptyErrTrigger(), current = evaluate(x, start, dir), bi = start - 1;
+  const events: ErrEvent[] = [];
+  const event = (t: number, next: Stage, note: string) => { if (stage !== next) { stage = next; events.push({ t, stage, score: current.score, note }); } };
+  for (const t of times) {
+    while (bi < n && errCandleEnd(x.c[bi + 1]?.t ?? Infinity, x.ltfDur) <= t) bi++;
+    if (bi < start) continue;
+    current = bi === n ? cur : evaluate(x, bi, dir);
     if (first < 0) {
-      if (r.score >= cfg.bands.warn) { first = i; frozen = r; stage = scoreStage(r.score, r); events.push({ t: c[i]!.t, stage, score: r.score, note: `Detected: ${r.components.filter(z => z.points > 0).map(z => z.label).join(", ")}` }); }
-      continue;
+      if (!current.divergence || !current.weakening || !current.emaPending) continue;
+      first = bi; frozen = current;
+      event(t, "EARLY WARNING", "Regular divergence + weakening momentum; EMA 20/50 reversal crossover is still pending.");
     }
-    const f = frozen!, cl = c[i]!.c;
-    if (bull ? cl < f.invalidation : cl > f.invalidation) { stage = "INVALIDATED"; events.push({ t: c[i]!.t, stage, score: r.score, note: `Close ${r2(cl)} breached invalidation ${f.invalidation}` }); break; }
-    if (trigBar < 0 && (bull ? cl > f.trigger : cl < f.trigger)) { trigBar = i; stage = "TRIGGERED"; events.push({ t: c[i]!.t, stage, score: r.score, note: `Close ${r2(cl)} through trigger ${f.trigger}` }); continue; }
-    if (trigBar >= 0 && stage === "TRIGGERED" && i - trigBar >= 2 && c.slice(trigBar, i + 1).every(z => (bull ? z.c > f.trigger : z.c < f.trigger))) {
-      stage = "CONFIRMED"; events.push({ t: c[i]!.t, stage, score: r.score, note: "Held beyond trigger for 2 further completed candles" }); continue;
+    if (!frozen) continue;
+    const base = x.c[bi];
+    if (base && (bull ? base.c < frozen.invalidation : base.c > frozen.invalidation)) {
+      event(t, "INVALIDATED", `Detection close breached frozen invalidation ${frozen.invalidation}`); break;
     }
-    if (trigBar < 0) {
-      const ns = scoreStage(r.score, r);
-      if (rank.indexOf(ns) > rank.indexOf(stage)) { stage = ns; events.push({ t: c[i]!.t, stage, score: r.score, note: `Score ${r.score}` }); }
-      if (i - first >= cfg.validity) { stage = "EXPIRED"; events.push({ t: c[i]!.t, stage, score: r.score, note: `No trigger within ${cfg.validity} bars` }); break; }
+    if (!watch && current.exhaustion && current.divergence && current.weakening) {
+      watch = true; event(t, "REVERSAL WATCH", "Exhaustion supports the divergence warning; await a relevant lower-timeframe swing break.");
     }
+    if (watch) trigger = armErrTrigger(x.lower, x.lowerDur, t, bull, trigger);
+    const lower = x.lower.find(z => errCandleEnd(z.t, x.lowerDur) === t);
+    if (lower) trigger = stepErrTrigger(trigger, lower, x.lowerDur, bull, frozen.invalidation, current.emaPending);
+    if (trigger.invalidatedAt !== null) { event(t, "INVALIDATED", `Lower-timeframe close breached frozen invalidation ${frozen.invalidation}`); break; }
+    if (trigger.triggeredAt !== null) {
+      event(t, trigger.held ? "TRIGGER HELD" : "STRUCTURE TRIGGERED", `${x.lowerTf} swing ${bull ? "high" : "low"} ${trigger.level} broken${trigger.beforeEma ? " before EMA crossover" : " after EMA crossover"}; not a confirmed trend reversal.`);
+    } else if (bi - first >= x.cfg.validity) { event(t, "EXPIRED", `No structure trigger within ${x.cfg.validity} detection candles`); break; }
   }
   return {
-    dir, stage, score: cur.score, band: bandOf(cur.score, cfg.bands), components: cur.components,
-    trigger: frozen?.trigger ?? cur.trigger, invalidation: frozen?.invalidation ?? cur.invalidation,
-    firstSeen: first >= 0 ? c[first]!.t : null, updated: c[n]!.t, events, mtf: cur.mtf, countertrend: cur.countertrend,
+    dir, stage, score: cur.score, band: bandOf(cur.score, x.cfg.bands), components: cur.components,
+    trigger: trigger.level, invalidation: frozen?.invalidation ?? cur.invalidation,
+    firstSeen: first >= 0 ? errCandleEnd(x.c[first]?.t ?? 0, x.ltfDur) : null, updated: until, events, mtf: cur.mtf, countertrend: cur.countertrend,
+    divergence: cur.divergence, weakening: cur.weakening, exhaustion: cur.exhaustion, emaPending: cur.emaPending, ema20: cur.ema20, ema50: cur.ema50,
+    triggerTf: x.lowerTf, triggerTime: trigger.triggeredAt, triggerPivotTime: trigger.pivotTime, triggerBeforeEma: trigger.beforeEma,
   };
 }
 
-/** Walk-forward replay: signal at bar i (score ≥ watch band, 10-bar cooldown), outcome measured on bars after i only. */
+/** Walk-forward replay: signal at bar i (divergence + weakening + exhaustion before EMA crossover, 10-bar cooldown), outcome measured on bars after i only. */
 export function replay(x: Ctx, dir: Dir, from = 80): ReplayStats {
   const H = x.cfg.replayHorizon, c = x.c, bull = dir === "BULL", out = { rets: [] as number[], mfe: [] as number[], mae: [] as number[], trig: 0 };
   for (let i = Math.max(from, c.length - 220); i < c.length - H; i++) {
-    const r = evaluate(x, i, dir); if (r.score < x.cfg.bands.watch) continue;
+    const r = evaluate(x, i, dir); if (!r.divergence || !r.weakening || !r.exhaustion || !r.emaPending) continue;
     const e = c[i]!.c, fw = c.slice(i + 1, i + 1 + H);
     const ret = ((bull ? fw[H - 1]!.c - e : e - fw[H - 1]!.c) / e) * 100 - x.cfg.costPct;
     out.rets.push(ret);
@@ -279,10 +299,10 @@ export function wilson(k: number, n: number, z = 1.96): [number, number] {
 
 export function analyzeErr(
   symbol: string, kind: ErrResult["kind"], tf: string, htfTf: string,
-  c: Candle[], htf: Candle[], ltfDur: number, htfDur: number, now: number, cfg: ErrConfig = ERR_DEFAULTS,
+  c: Candle[], htf: Candle[], ltfDur: number, htfDur: number, now: number, cfg: ErrConfig = ERR_DEFAULTS, lower: Candle[] = [], lowerDur = 0, lowerTf = "Unavailable",
 ): ErrResult | null {
   if (c.length < 120) return null;
-  const x = buildCtx(c, htf, ltfDur, htfDur, cfg), n = c.length - 1, k = c[n]!;
+  const x = buildCtx(c, htf, ltfDur, htfDur, cfg, lower, lowerDur, lowerTf), n = c.length - 1, k = c[n]!;
   const bull = lifecycle(x, n, "BULL"), bear = lifecycle(x, n, "BEAR");
   const comps = [...bull.components, ...bear.components];
   const completeness = Math.round((comps.filter(z => z.available).length / comps.length) * 100);
