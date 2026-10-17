@@ -85,12 +85,13 @@ export function progressRadar(candidate:RadarCandidate,z:Candle,events:DetectorE
 }
 export function runRadarEngine(symbol:string,kind:string,c:Candle[],context:Candle[],cfg:RadarConfig,now:number):{candidates:RadarCandidate[];detectors:Record<string,number>;lastEvidence:DetectorEvent[];indicators:{t:number;rsi:number|null;hist:number|null}[]} {
  const x=buildRadarCtx(c,cfg),candidates:RadarCandidate[]=[],detectors:Record<string,number>={},lastEvidence:DetectorEvent[]=[];
+ const signature=Array.from(JSON.stringify({...cfg,showAll:undefined,minScore:undefined})).reduce((h,ch)=>Math.imul(h^ch.charCodeAt(0),16777619)>>>0,2166136261).toString(36);
  for(const dir of ['BULL','BEAR'] as const){let current:RadarCandidate|null=null,birth=0;
   for(let i=cfg.minHistory-1;i<c.length;i++){const z=c[i],end=errCandleEnd(z.t,TF_MS[cfg.detection]),provisional=end>now,t=Math.min(end,now),events=detectRadar(x,i,dir,context,t);
    if(i===c.length-1)lastEvidence.push(...events);
    if(current&&['INVALIDATED','EXPIRED'].includes(current.stage)){candidates.push(current);current=null;}
-   if(!current&&radarEligible(events,cfg)){birth=i;const prior=c.slice(Math.max(0,i-10),i+1),piv=radarPivots(c.slice(0,i+1).filter(v=>errCandleEnd(v.t,TF_MS[cfg.detection])<=t),cfg.pivotK).filter(p=>p.hi===(dir==='BULL')).at(-1),bull=dir==='BULL',trigger=piv?.p??(bull?Math.max(...prior.map(v=>v.h)):Math.min(...prior.map(v=>v.l))),invalid=bull?Math.min(...prior.map(v=>v.l)):Math.max(...prior.map(v=>v.h));
-    current={id:`v2|${symbol}|${kind}|${cfg.detection}|${dir}|${t}|${provisional?'live':'closed'}`,symbol,kind,tf:cfg.detection,direction:dir,stage:'EARLY CLUE',score:0,previousScore:0,firstSeen:t,updated:t,age:0,provisional,trigger:round(trigger),triggerTime:null,invalidation:round(invalid),emaPending:finite(x.e20[i])&&finite(x.e50[i])?(bull?x.e20[i]<=x.e50[i]:x.e20[i]>=x.e50[i]):true,events:[],evidence:[],conflicts:[],completeness:0,mtf:0};
+   if(!current&&radarEligible(events,cfg)){birth=i;const prior=c.slice(Math.max(0,i-10),i+1),bull=dir==='BULL',piv=radarPivots(c.slice(0,i+1).filter(v=>errCandleEnd(v.t,TF_MS[cfg.detection])<=t),cfg.pivotK).filter(p=>p.hi===bull&&(bull?p.p>=z.c:p.p<=z.c)).at(-1),trigger=piv?.p??(bull?Math.max(...prior.map(v=>v.h)):Math.min(...prior.map(v=>v.l))),invalid=bull?Math.min(...prior.map(v=>v.l)):Math.max(...prior.map(v=>v.h));
+    current={id:`v2|${signature}|${symbol}|${kind}|${cfg.detection}|${dir}|${t}|${provisional?'live':'closed'}`,symbol,kind,tf:cfg.detection,direction:dir,stage:'EARLY CLUE',score:0,previousScore:0,firstSeen:t,updated:t,age:0,provisional,trigger:round(trigger),triggerTime:null,invalidation:round(invalid),emaPending:finite(x.e20[i])&&finite(x.e50[i])?(bull?x.e20[i]<=x.e50[i]:x.e20[i]>=x.e50[i]):true,events:[],evidence:[],conflicts:[],completeness:0,mtf:0};
    }
    if(current){current=progressRadar(current,z,events,cfg,t,i-birth,provisional);if(current.events.length===0)current.events=[{id:`${current.id}|initial`,t,stage:current.stage,score:current.score,provisional,note:events.filter(e=>e.qualifies).map(e=>e.reason).join(' | ')}];}
   }if(current)candidates.push(current);

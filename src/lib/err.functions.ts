@@ -23,10 +23,11 @@ export const scanErr=createServerFn({method:'POST'})
   // Cache only public market candles. Token is never stored; all reads still require the current broker session.
   async function get(tf:RadarTf,symbol:string):Promise<Candle[]>{
    const key=`${symbol}|${tf}`,cached=candleCache.get(key);if(cached&&now-cached.at<60000)return cached.c;
+   const source=tf==='Daily'||tf==='Weekly'?'D':tf==='4H'||tf==='1H'?'60':tf==='15m'?'15':'5',sourceKey=`${symbol}|source:${source}`,sourceCached=candleCache.get(sourceKey);
    let candles:Candle[];
-   if(tf==='Daily'||tf==='Weekly'){candles=await f.fetchDailyLong(accessToken,symbol,tf==='Weekly'?1080:730);if(tf==='Weekly')candles=radarAggregate(candles,'Weekly');}
-   else if(tf==='4H')candles=radarAggregate(await f.fetchCandles15(accessToken,symbol,100,'60'),'4H');
-   else candles=await f.fetchCandles15(accessToken,symbol,tf==='1H'?100:30,tf==='1H'?'60':tf==='15m'?'15':'5');
+   if(sourceCached&&now-sourceCached.at<60000)candles=sourceCached.c;
+   else {candles=source==='D'?await f.fetchDailyLong(accessToken,symbol,1080):await f.fetchCandles15(accessToken,symbol,source==='60'?100:30,source);candleCache.set(sourceKey,{at:now,c:candles});}
+   if(tf==='Weekly')candles=radarAggregate(candles,'Weekly');else if(tf==='4H')candles=radarAggregate(candles,'4H');
    if(candleCache.size>300)candleCache.clear();candleCache.set(key,{at:now,c:candles});return candles;
   }
   for(const it of data.items){try{
