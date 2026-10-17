@@ -6,9 +6,10 @@ import { radarAggregate,validateRadarData } from './err-v2-data';
 import { runRadarEngine,type RadarCandidate,type DetectorEvent } from './err-v2-engine';
 import { isFnoStock } from './fno-universe';
 import type { Candle } from './indicators';
+import { replayRadar,type RadarReplay } from './err-v2-replay';
 export type RadarInstrument={symbol:string;kind:string;fy?:string;premium?:boolean};
 export type RadarDiagnostic={symbol:string;kind:string;loaded:boolean;evaluated:boolean;stale:boolean;insufficient:boolean;issues:string[];bars:number;candidates:number;detectors:Record<string,number>;evidence:DetectorEvent[];error:boolean;dataTime:number|null};
-export type RadarScanResult={symbol:string;kind:string;price:number;quoteTime:number|null;dataTime:number;stale:boolean;chart:Candle[];indicators:{t:number;rsi:number|null;hist:number|null}[];candidates:RadarCandidate[]};
+export type RadarScanResult={symbol:string;kind:string;price:number;quoteTime:number|null;dataTime:number;stale:boolean;chart:Candle[];indicators:{t:number;rsi:number|null;hist:number|null}[];candidates:RadarCandidate[];replay:RadarReplay};
 export const scanErr=createServerFn({method:'POST'})
  .inputValidator(i=>z.object({items:z.array(z.object({symbol:z.string().min(1).max(80),kind:z.string().max(30),fy:z.string().max(100).optional(),premium:z.boolean().optional()})).min(1).max(6),config:radarConfigSchema}).parse(i))
  .handler(async({data})=>{
@@ -37,7 +38,7 @@ export const scanErr=createServerFn({method:'POST'})
    const engine=runRadarEngine(it.symbol,kind,check.candles,context,cfg,now),recent=engine.candidates.filter(c=>c.updated>=errRecentStart(check.candles,cfg.expiration));
    if(!recent.length)issues.push('No qualifying enabled momentum / price event under selected eligibility rules');
    const quote=quotes[fy];if(!quote)issues.push('Live quote unavailable — showing signal candle close');
-   results.push({symbol:it.symbol,kind,price:quote?.lp??last.c,quoteTime:quote?now:null,dataTime:last.t,stale:false,chart:check.candles.slice(-80),indicators:engine.indicators,candidates:recent});
+   results.push({symbol:it.symbol,kind,price:quote?.lp??last.c,quoteTime:quote?now:null,dataTime:last.t,stale:false,chart:check.candles.slice(-80),indicators:engine.indicators,candidates:recent,replay:replayRadar(check.candles,context,cfg,now)});
    diagnostics.push({symbol:it.symbol,kind,loaded:true,evaluated:true,stale:false,insufficient:false,issues,bars:check.candles.length,candidates:recent.length,detectors:engine.detectors,evidence:engine.lastEvidence,error:false,dataTime:last.t});
   }catch(e){const message=e instanceof Error?e.message:'';const auth=/token|auth|-16|-15|-8/i.test(message);diagnostics.push(failure(it,auth?'Fyers session expired — reconnect Fyers.':'Data-feed / timeframe request or indicator calculation failed; no candidate invented.'));if(auth)return {results,diagnostics,error:'Fyers session expired — reconnect.'};}}
   return {results,diagnostics,error:null as string|null};

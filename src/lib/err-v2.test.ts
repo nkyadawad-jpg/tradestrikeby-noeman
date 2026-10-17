@@ -6,6 +6,7 @@ import { radarAggregate,radarExpectedEnd,validateRadarData } from './err-v2-data
 import { saveRadarCandidates,readRadarMemory,readRadarAlerts } from './err-v2-memory';
 import { errCandleEnd } from './err-candles';
 import type { Candle } from './indicators';
+import { replayRadar } from './err-v2-replay';
 const start=Date.parse('2026-10-16T09:15:00+05:30'),minute=300000;
 const cfg=(methods:ErrMethod[],extra:Partial<RadarConfig>={}):RadarConfig=>({...RADAR_DEFAULTS,detection:'5m',context:'1H',sensitivity:'Ultra-Early',methods,...extra});
 function candles(n=80):Candle[]{return Array.from({length:n},(_,i)=>({t:start+i*minute,o:100,h:101,l:99,c:100,v:1000}));}
@@ -44,6 +45,7 @@ describe('Causal lifecycle and event logging',()=>{
  it('immutable events and alerts are not duplicated on repeated scans; withdrawn live event retained',()=>{const store=new Map<string,string>();vi.stubGlobal('localStorage',{getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>store.set(k,v)});const c=candidate({provisional:true,events:[{id:'original',t:start,stage:'EARLY WARNING',score:80,provisional:true,note:'Test signal'}]});saveRadarCandidates([c]);saveRadarCandidates([c]);expect(readRadarAlerts()).toHaveLength(1);saveRadarCandidates([],[{symbol:'TEST',tf:'5m'}],start+minute);const saved=readRadarMemory()[0];expect(saved.stage).toBe('INVALIDATED');expect(saved.events[0].t).toBe(start);expect(saved.events).toHaveLength(2);});
 });
 describe('Market data integrity',()=>{
+ it('historical replay excludes outcomes without future completed bars',()=>{const c=candles(70);c[69]={...c[69],l:96,c:100.5};const measured=replayRadar(c,[],cfg(['candle']),c[69].t+minute);expect(measured.signals).toBeGreaterThan(0);expect(measured.completedOutcomes).toBe(0);expect(measured.meanReturn).toBeNull();});
  it('deduplicates, sorts, removes invalid future candles and detects intraday gaps',()=>{const c=candles(6);const raw=[c[3],c[0],c[0],c[1],c[5],{...c[2],t:start+100*minute}];const check=validateRadarData(raw,'5m',start+6*minute,20,'closed');expect(check.duplicates).toBe(1);expect(check.invalid).toBe(1);expect(check.missing).toBe(2);expect(check.candles.map(z=>z.t)).toEqual([c[0].t,c[1].t,c[3].t,c[5].t]);});
  it('Friday last bar remains fresh on Saturday; missing Friday bars are stale',()=>{const now=Date.parse('2026-10-17T14:58:00+05:30'),t=Date.parse('2026-10-16T15:25:00+05:30');expect(radarExpectedEnd(now,'5m')).toBe(Date.parse('2026-10-16T15:30:00+05:30'));const c=candles(20).map((z,i)=>({...z,t:t-(19-i)*minute}));expect(validateRadarData(c,'5m',now,20,'closed').stale).toBe(false);expect(validateRadarData(c.slice(0,-2),'5m',now,18,'closed').stale).toBe(true);});
  it('four-hour buckets anchor to 09:15 IST and close the final short bucket at 15:30',()=>{const c=candles(7).map((z,i)=>({...z,t:start+i*3600000})),agg=radarAggregate(c,'4H');expect(agg).toHaveLength(2);expect(agg[0].t).toBe(start);expect(agg[1].t).toBe(Date.parse('2026-10-16T13:15:00+05:30'));expect(errCandleEnd(agg[1].t,14400000)).toBe(Date.parse('2026-10-16T15:30:00+05:30'));});
