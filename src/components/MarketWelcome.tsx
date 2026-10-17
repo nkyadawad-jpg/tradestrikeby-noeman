@@ -14,7 +14,7 @@ export function MarketWelcome({ onExplore }: { onExplore: () => void }) {
           <p className="mt-5 max-w-md text-base leading-relaxed text-market-muted sm:text-lg">A sharper perspective on price, momentum and market structure.</p>
           <div className="mt-7 border-l-2 border-market-accent pl-4">
             <p className="text-xs uppercase tracking-wider text-market-muted">Created & founded by</p>
-            <p className="mt-1 text-xl font-semibold">Noeman Yadawad</p>
+            <p className="mt-1 text-xl font-semibold">NOEMAN YADAWAD</p>
           </div>
           <Button className="mt-8 h-12 px-6" onClick={onExplore}>Explore market setups<ArrowUpRight className="h-4 w-4" /></Button>
           <p className="mt-8 text-[10px] uppercase tracking-wider text-market-muted">Illustrative market artwork · Not live quotes</p>
