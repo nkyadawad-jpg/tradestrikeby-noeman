@@ -1,5 +1,7 @@
 - [x] Add RSI + Bollinger Band + EMA Scanner module (tab rbb): pure engine src/lib/rbb-scan.ts, Fyers server fn src/lib/rbb.functions.ts, UI src/components/RbbScanner.tsx with All/Bullish/Bearish/Custom/Presets/History tabs, per-condition timeframes, AND/OR groups, FULL/PARTIAL/TRIGGERED/WATCHLIST statuses, device-stored presets and scan history. 8 engine tests pass; tab verified in browser, no errors. Live Fyers scan verification pending login.
 # Roadmap
+- [ ] Replace Radar with Flexible V2 independent detectors, configurable eligibility, causal lifecycle, Fyers data validation and per-instrument diagnostics.
+- [ ] Verify Radar V2 detector/risk/data-integrity tests and actual preview controls; attempt real configured-source scan and report results or login blocker.
 - [x] Radar phased development: audit existing features and add Phase 1 foundation gates for regular RSI/MACD divergence, confirmed swing timing, hidden-divergence exclusion and persistent signal logging. Preserve existing advanced features; do not expand them before validation.
 - [ ] Radar Phase 1 acceptance: verify initial warning results, dashboard and signal-log readback with real Fyers data — blocked by missing active Fyers login; automated foundation checks are not live-market validation.
 - [ ] Radar Phase 2 acceptance, after Phase 1: validate ADX, candle/volume, volatility and higher-timeframe convergence against weak/conflicting historical cases — gated by Phase 1 acceptance.
