@@ -212,18 +212,19 @@ export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
   ]),
 
   err: guide("Early Reversal Radar", [
-    "Flags the earliest measurable signs of a bullish or bearish turn, before an EMA crossover, and tracks each setup through Early Warning → Watch → Developing → Triggered → Confirmed, or Invalidated / Expired.",
-    "Seven engines: RSI/MACD divergence, market structure (CHOCH, BOS, failed breaks, first higher low / lower high), trend exhaustion (ADX/DI, RSI rate of change, MACD histogram), volume & candle pressure, stretch (ATR, Bollinger, EMA distance), multi-timeframe and key-level/Fibonacci/Elliott context.",
+    "Separates a possible reversal into Early Warning → Reversal Watch → Structure Triggered → Trigger Held, or Invalidated / Expired. No stage claims a confirmed change of trend.",
+    "Regular RSI/MACD divergence must coincide with weakening momentum while the EMA 20/50 reversal crossover is pending. Exhaustion upgrades the warning to a watchlist; score alone cannot qualify it.",
   ], [
-    "Fyers completed candles only. Positional: Daily detection with completed Weekly context. Intraday: 15m detection with 1H context. Universe: indices, F&O, 250/500/1,000 stocks.",
-    "RSI length, volume average, validity bars and score bands are adjustable. Index volume is not supplied, so volume evidence is marked missing rather than scored.",
+    "Choose mode, universe and an optional stock/index name. Positional: completed Daily detection, 1H trigger, Weekly context. Intraday: completed 15m detection, 5m trigger, 1H context.",
+    "Uses fixed RSI 14, volume average 20, and a 20-detection-candle validity window. Unavailable volume or lower-timeframe history is never invented.",
   ], [
-    "Default weights: divergence 20, structure 25, exhaustion 10, volume/candle 15, stretch 10, multi-timeframe 10, key level 10. Hidden divergence is shown but not scored; overlapping RSI/MACD points are capped; stretch scores only alongside other evidence.",
-    "Swing pivots count only once confirmed. Trigger and invalidation levels are frozen at first detection; trigger = close through the last opposing swing, confirmation = 2 more closes holding beyond it.",
-    "Countertrend setups (higher timeframe still opposing) are labelled as early warnings only.",
+    "Weakening evidence includes contracting opposing MACD histogram, RSI recovery/decline, or falling ADX while the opposing DI leads. Exhaustion requires fading opposing ADX, rejection/engulfing pressure or a failed break.",
+    "A confirmed lower high (bullish) or higher low (bearish) defines the lower-timeframe trigger. It freezes once armed and requires a later completed close through it. Invalidation freezes at the original warning.",
+    "EMA 20/50 status and whether the trigger preceded its reversal crossover are shown separately. A trigger held by a subsequent candle is local follow-through only; higher-timeframe opposition remains visible.",
   ], [
-    "Scores rank evidence strength (0–40 none, 40–59 early warning, 60–74 watch, 75+ high-conviction) — they are not probabilities. Data completeness and missing evidence are listed per card.",
-    "Memory and alerts are stored on this device; alerts fire once per new setup or stage change. Validation shows a walk-forward replay with sample size and 95% interval — not calibrated odds. No sector filter yet (no sector data source).",
+    "Scores rank supporting evidence, not probabilities or lifecycle stages. Current evidence can fade after the original warning; the event log preserves what qualified it.",
+    "Memory and alerts use a separate revised-rule history on this device; earlier-rule saved entries are not mixed with new warnings. Alerts update only when you scan. Delete entries manually.",
+    "Validation replays pre-EMA exhaustion watch signals, not the complete trigger strategy; future detection-timeframe swing crossings are explicitly labelled proxies. No outcome guarantees or continuously running alerts.",
   ]),
 
   rbb: guide("RSI + Bollinger Band + EMA Scanner", [
