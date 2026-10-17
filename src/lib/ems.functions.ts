@@ -89,7 +89,7 @@ export const scanEmsStrike = createServerFn({ method: "POST" })
           for (const p of data.periods) {
             if (c.length < emaWarmup(p) + 2) { insufficient = true; reasons.push(`${tf}: ${c.length} candles — EMA ${p} needs ${emaWarmup(p) + 2}`); continue; }
             const e = ema(c.map(x => x.c), p);
-            if (!e.every(Number.isFinite)) { reasons.push(`${tf}: EMA ${p} calculation error`); continue; }
+            if (!e.slice(p - 1).every(Number.isFinite)) { reasons.push(`${tf}: EMA ${p} calculation error`); continue; }
             evaluated = true;
             events.push(...detectEms(it.symbol, tf, c, p, data.conds, data.settings, forming && data.mode === "intrabar"));
           }
