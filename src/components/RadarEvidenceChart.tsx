@@ -1,0 +1,15 @@
+import type { RadarCandidate } from '@/lib/err-v2-engine';
+import type { RadarScanResult } from '@/lib/err.functions';
+export function RadarEvidenceChart({result,candidate}:{result:RadarScanResult;candidate:RadarCandidate}){
+ const c=result.chart;if(!c.length)return <p>No chart data available.</p>;
+ const W=900,H=260,P=15,hi=Math.max(...c.map(z=>z.h),candidate.trigger,candidate.invalidation),lo=Math.min(...c.map(z=>z.l),candidate.trigger,candidate.invalidation),bw=760/c.length;
+ const x=(i:number)=>P+i*bw+bw/2,y=(p:number)=>P+(hi-p)/(hi-lo||1)*(H-2*P),idx=(t:number)=>c.findIndex(z=>z.t===t);
+ const div=candidate.evidence.filter(e=>e.qualifies&&e.anchors),ind=result.indicators.filter(z=>idx(z.t)>=0),histMax=Math.max(...ind.map(z=>Math.abs(z.hist??0)),0.001);
+ const level=(p:number,label:string,role:string)=><g key={label}><line x1={P} x2={780} y1={y(p)} y2={y(p)} stroke={`var(--${role})`} strokeDasharray="5 3"/><text x={785} y={y(p)+4} fill={`var(--${role})`} fontSize={10}>{label} {p}</text></g>;
+ return <div className="space-y-2"><p className="text-xs font-medium">{candidate.tf} price · frozen trigger / invalidation</p><svg aria-label="Reversal price chart" viewBox={`0 0 ${W} ${H}`} className="w-full border border-border bg-panel">
+  {c.map((z,i)=><g key={z.t}><line x1={x(i)} x2={x(i)} y1={y(z.h)} y2={y(z.l)} stroke={z.c>=z.o?'var(--bull)':'var(--bear)'}/><rect x={x(i)-bw*0.3} width={bw*0.6} y={y(Math.max(z.o,z.c))} height={Math.max(1,Math.abs(y(z.o)-y(z.c)))} fill={z.c>=z.o?'var(--bull)':'var(--bear)'}/></g>)}
+  {div.map(e=>{const a=e.anchors?.[0],b=e.anchors?.[1];if(!a||!b||idx(a.t)<0||idx(b.t)<0)return null;return <line key={e.method} x1={x(idx(a.t))} y1={y(a.price)} x2={x(idx(b.t))} y2={y(b.price)} stroke="var(--gold)" strokeWidth={2}/>;})}
+  {level(candidate.trigger,'TRIGGER','gold')}{level(candidate.invalidation,'INVALID','bear')}
+ </svg><p className="text-xs font-medium">RSI (0–100) · matched divergence anchors</p><svg aria-label="RSI evidence chart" viewBox="0 0 900 120" className="w-full border border-border bg-panel"><polyline points={ind.filter(z=>z.rsi!==null).map(z=>`${x(idx(z.t))},${110-(z.rsi??0)}`).join(' ')} fill="none" stroke="var(--primary)" strokeWidth={1.8}/>{[30,50,70].map(n=><g key={n}><line x1={P} x2={780} y1={110-n} y2={110-n} stroke="var(--border)"/><text x={790} y={114-n} fill="var(--muted-foreground)" fontSize={10}>{n}</text></g>)}{div.filter(e=>e.method==='rsiDiv').map(e=>{const a=e.anchors?.[0],b=e.anchors?.[1];return a&&b&&idx(a.t)>=0&&idx(b.t)>=0?<line key={e.method} x1={x(idx(a.t))} x2={x(idx(b.t))} y1={110-a.osc} y2={110-b.osc} stroke="var(--gold)" strokeWidth={2}/>:null;})}</svg>
+ <p className="text-xs font-medium">MACD histogram · momentum pressure</p><svg aria-label="MACD evidence chart" viewBox="0 0 900 120" className="w-full border border-border bg-panel"><line x1={P} x2={780} y1={60} y2={60} stroke="var(--border)"/>{ind.filter(z=>z.hist!==null).map(z=>{const h=(z.hist??0)/histMax*45;return <rect key={z.t} x={x(idx(z.t))-bw*0.3} y={h>0?60-h:60} width={bw*0.6} height={Math.max(0.5,Math.abs(h))} fill={h>=0?'var(--bull)':'var(--bear)'}/>;})}</svg></div>;
+}
