@@ -223,12 +223,12 @@ export function evaluate(x: Ctx, i: number, dir: Dir): DirRead {
 }
 
 /** Evidence sequence uses a merged timeline of completed detection and lower-timeframe candles. */
-export function lifecycle(x: Ctx, n: number, dir: Dir): ErrSetup {
+export function lifecycle(x: Ctx, n: number, dir: Dir, asOf?: number): ErrSetup {
   const bull = dir === "BULL", start = Math.max(60, n - x.cfg.validity), cur = evaluate(x, n, dir);
   const end = errCandleEnd(x.c[n]?.t ?? 0, x.ltfDur);
   // The current completed lower-TF candles can occur after the most recent daily detection candle.
   const latestLower = x.lower.at(-1);
-  const until = latestLower ? Math.max(end, errCandleEnd(latestLower.t, x.lowerDur)) : end;
+  const until = asOf === undefined ? end : Math.min(asOf, latestLower ? Math.max(end, errCandleEnd(latestLower.t, x.lowerDur)) : end);
   const times = [...new Set([
     ...x.c.slice(start, n + 1).map(z => errCandleEnd(z.t, x.ltfDur)),
     ...x.lower.map(z => errCandleEnd(z.t, x.lowerDur)).filter(t => t >= errCandleEnd(x.c[start]?.t ?? 0, x.ltfDur) && t <= until),
@@ -303,7 +303,7 @@ export function analyzeErr(
 ): ErrResult | null {
   if (c.length < 120) return null;
   const x = buildCtx(c, htf, ltfDur, htfDur, cfg, lower, lowerDur, lowerTf), n = c.length - 1, k = c[n]!;
-  const bull = lifecycle(x, n, "BULL"), bear = lifecycle(x, n, "BEAR");
+  const bull = lifecycle(x, n, "BULL", now), bear = lifecycle(x, n, "BEAR", now);
   const comps = [...bull.components, ...bear.components];
   const completeness = Math.round((comps.filter(z => z.available).length / comps.length) * 100);
   const e20 = x.e20[n]!, e50 = x.e50[n]!;
