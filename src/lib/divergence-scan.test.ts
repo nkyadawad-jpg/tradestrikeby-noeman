@@ -82,6 +82,33 @@ describe("Divergence rules", () => {
   });
 });
 
+describe("Five-bar divergence recency", () => {
+  for (const tf of ["Weekly", "Daily", "4H"] as const) it(`${tf} includes the fifth latest swing but excludes the sixth without older fallback`, () => {
+    const step = tf === "Weekly" ? 7 * DAY : tf === "Daily" ? DAY : 3600000;
+    const c = fixture().map((z, i) => ({ ...z, t: start + i * step }));
+    const ind = fakeIndicators(c), now = start + 200 * DAY;
+    const find = (n: number) => detectDivergences("TEST", tf, c.slice(0, n), ["RSI vs Price"], { ...DIV_DEFAULTS, lookback: 30 }, now, ind);
+    expect(find(80)).toHaveLength(1);
+    expect(find(80)[0]?.anchors[1].t).toBe(c[75]?.t);
+    expect(find(81)).toHaveLength(0);
+    expect(find(90)).toHaveLength(0);
+  });
+  it("includes a developing divergence on the latest completed bar", () => {
+    const c = fixture().slice(0, 76), rows = scan(c, fakeIndicators(c), ["RSI vs Price"]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.anchors[1].t).toBe(c.at(-1)?.t);
+    expect(rows[0]?.status).toBe("Developing");
+  });
+  it("filters older retained findings by bar position without deleting history", () => {
+    const f = scan(undefined, undefined, ["RSI vs Price"])[0];
+    if (!f) throw new Error("Fixture must produce an event");
+    expect(isRecentDivFinding({ ...f, lastCandle: fixture()[79]?.t ?? 0 }, fixture())).toBe(true);
+    expect(isRecentDivFinding({ ...f, lastCandle: fixture()[80]?.t ?? 0 }, fixture())).toBe(false);
+    expect(isRecentDivFinding(f, [])).toBe(false);
+    expect(mergeDivHistory([], [f], [], 100)[0]?.finding).toEqual(f);
+  });
+});
+
 describe("Fixed timeframe session aggregation", () => {
   const monday = Date.UTC(2026, 9, 12) - IST;
   const d = Array.from({ length: 5 }, (_, i): Candle => ({ t: monday + i * DAY, o: 100 + i, h: 106 + i, l: 95 + i, c: 101 + i, v: 100 }));
