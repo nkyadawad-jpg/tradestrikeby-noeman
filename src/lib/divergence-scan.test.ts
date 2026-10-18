@@ -8,7 +8,7 @@ const fixture = (): Candle[] => Array.from({ length: 90 }, (_, i) => ({ t: start
 const fakeIndicators = (c: Candle[], first = 30, second = 40): DivIndicators => {
   const rsi = c.map((_, i) => i === 55 ? first : i === 75 ? second : 50);
   const opposite = c.map((_, i) => i === 55 ? 60 : i === 75 ? 40 : 50);
-  return { rsi, k: opposite, d: opposite, line: opposite, hist: opposite };
+  return { rsi, k: [...opposite], d: [...opposite], line: [...opposite], hist: [...opposite] };
 };
 const scan = (c = fixture(), ind = fakeIndicators(c), pairs = [...DIV_PAIRS]) => detectDivergences("TEST", "Daily", c, pairs, DIV_DEFAULTS, start + 100 * DAY, ind);
 
@@ -53,7 +53,8 @@ describe("Divergence rules", () => {
   it("future append cannot change the historical prefix result", () => {
     const c = fixture(), ind = fakeIndicators(c), prefix = c.slice(0, 79);
     const before = detectDivergences("TEST", "Daily", prefix, ["RSI vs Price"], DIV_DEFAULTS, start + 80 * DAY, ind);
-    const after = detectDivergences("TEST", "Daily", c.slice(0, 79), ["RSI vs Price"], DIV_DEFAULTS, start + 80 * DAY, ind);
+    const appended = [...c, ...fixture().map(z => ({ ...z, t: z.t + 100 * DAY, l: z.l / 2 }))];
+    const after = detectDivergences("TEST", "Daily", appended.filter(z => z.t <= (prefix.at(-1)?.t ?? 0)), ["RSI vs Price"], DIV_DEFAULTS, start + 80 * DAY, ind);
     expect(before).toEqual(after); expect(before).toHaveLength(1);
   });
   it("MACD line and Stochastic D are explicitly identifiable", () => {
