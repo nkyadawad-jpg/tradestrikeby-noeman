@@ -86,7 +86,7 @@ describe("Five-bar divergence recency", () => {
   for (const tf of ["Weekly", "Daily", "4H"] as const) it(`${tf} includes the fifth latest swing but excludes the sixth without older fallback`, () => {
     const step = tf === "Weekly" ? 7 * DAY : tf === "Daily" ? DAY : 3600000;
     const c = fixture().map((z, i) => ({ ...z, t: start + i * step }));
-    const ind = fakeIndicators(c), now = start + 200 * DAY;
+    const ind = fakeIndicators(c), now = start + 1000 * DAY;
     const find = (n: number) => detectDivergences("TEST", tf, c.slice(0, n), ["RSI vs Price"], { ...DIV_DEFAULTS, lookback: 30 }, now, ind);
     expect(find(80)).toHaveLength(1);
     expect(find(80)[0]?.anchors[1].t).toBe(c[75]?.t);
