@@ -266,7 +266,9 @@ export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
     "A — Current Setup keeps the original rules. B — Zone Two independently searches a rise from below into RSI resistance then a daily turn down, or a fall from above into support then a daily turn up.",
     "Finds positional pullbacks where weekly RSI support/resistance agrees with a daily RSI bounce or rejection.",
     "Returns both F&O and Non-F&O stocks when they match the selected conditions.",
+    "C — Swing Trade by RSI is a simple zone finder: it lists stocks whose latest completed Weekly and Daily RSI are both inside your selected bullish or bearish zones.",
   ], [
+    "C inputs: separate bullish and bearish RSI weekly zone, RSI daily zone and ±1 to ±10 flexibility; the exact scanned ranges are shown under the settings.",
     "Uses Fyers completed Daily and Weekly candles and real 14-period RSI; the latest quote is shown separately when available.",
     "Choose 250, 500 or 1,000 stocks (F&O first, then Nifty 500, then other NSE), bullish/bearish custom zones, earlier-strength/weakness levels, zone width and minimum score.",
     "Zone Two has separate daily/weekly/monthly bull and bear levels. Monthly filtering is optional and off by default; enabling it requires a recent approach-and-touch on completed monthly candles. Daily RSI must turn; weekly/monthly turns upgrade Watch to Confirmed.",
@@ -276,6 +278,7 @@ export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
   ], [
     "Shows Strong/Watch, Confirmed/Watch signal, weekly/daily RSI, tested zone, earlier extremes, reasons and RSI/price invalidation.",
     "The White/Dark poster includes weekly RSI, daily RSI, price action and explanations. A zone touch alone is not confirmation; read the recovery/rejection status and candle date.",
+    "C score ranks closeness to the zone centres only; a zone match describes RSI position and does not predict direction.",
     "Zone Two uses a weekly test within 3 completed weeks and daily test within 6 completed days; its earlier daily extreme is checked over the 30 bars preceding the test. The monthly filter uses 3 completed months and fetches longer history. Scores measure agreement, not profit probability.",
   ]),
 };

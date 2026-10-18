@@ -53,6 +53,7 @@ export type RsiPoint = { t: number; v: number };
 
 export type RsiHit = {
   zoneTwo?: import("./rsi-zone-two").ZoneTwoConfig;
+  zoneSwing?: import("./rsi-zone-swing").ZoneSwingConfig;
   monthlyRsi?: number;
   monthlySeries?: RsiPoint[];
   symbol: string;
@@ -61,7 +62,7 @@ export type RsiHit = {
   changePct: number;
   bias: "bull" | "bear";
   classification: RsiClass;
-  structure: "Support" | "Rejection";
+  structure: "Support" | "Rejection" | "Zone";
   score: number;
   signal: "Watch" | "Confirmed";
   weeklyRsi: number;
