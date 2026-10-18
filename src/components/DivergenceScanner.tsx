@@ -60,7 +60,12 @@ export function DivergenceScanner() {
         collected.findings.push(...r.findings); collected.diagnostics.push(...r.diagnostics); Object.assign(collected.evidence, r.evidence); Object.assign(collected.quotes, r.quotes); collected.at = r.at;
         setProgress(Math.min(i + 5, instruments.length)); setSnapshot({ ...collected, findings: [...collected.findings], diagnostics: [...collected.diagnostics] });
       }
-    } catch (e) { error = e instanceof Error ? e.message : "Scan failed"; setFailure(error); toast.error(error); }
+    } catch (e) {
+      error = e instanceof Error ? e.message : "Scan failed"; setFailure(error); toast.error(error);
+      const processed = new Set(collected.diagnostics.map(x => x.symbol));
+      const failedBatch = instruments.filter(x => !processed.has(x.symbol)).slice(0, 5);
+      for (const it of failedBatch) for (const tf of DIV_TFS) collected.diagnostics.push({ symbol: it.symbol, tf, status: "Feed failure", candles: 0, findings: 0, issues: [error] });
+    }
     finally {
       if (cancel.current) setFailure("Scan stopped. Findings cover only the instruments already evaluated.");
       const checked = collected.diagnostics.filter(x => x.status === "Evaluated").map(x => ({ symbol: x.symbol, tf: x.tf }));

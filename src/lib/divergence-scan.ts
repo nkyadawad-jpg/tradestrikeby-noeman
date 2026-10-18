@@ -50,6 +50,9 @@ function components(pair: DivPair, s: DivSettings): [DivComponent, DivComponent]
 }
 
 export function detectDivergences(symbol: string, tf: DivTf, c: Candle[], pairs: DivPair[], s = DIV_DEFAULTS, now = Date.now(), supplied?: DivIndicators): DivFinding[] {
+  // The pure engine also enforces causal completion, not just its transport caller.
+  const cutoff = c.findIndex(z => errCandleEnd(z.t, divDuration(tf)) > now);
+  if (cutoff >= 0) c = c.slice(0, cutoff);
   if (c.length < 60) return [];
   const ind = supplied ?? divIndicators(c), out: DivFinding[] = [], last = c.at(-1);
   if (!last) return [];

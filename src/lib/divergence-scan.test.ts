@@ -54,8 +54,9 @@ describe("Divergence rules", () => {
     const c = fixture(), ind = fakeIndicators(c), prefix = c.slice(0, 79);
     const before = detectDivergences("TEST", "Daily", prefix, ["RSI vs Price"], DIV_DEFAULTS, start + 80 * DAY, ind);
     const appended = [...c, ...fixture().map(z => ({ ...z, t: z.t + 100 * DAY, l: z.l / 2 }))];
-    const after = detectDivergences("TEST", "Daily", appended.filter(z => z.t <= (prefix.at(-1)?.t ?? 0)), ["RSI vs Price"], DIV_DEFAULTS, start + 80 * DAY, ind);
-    expect(before).toEqual(after); expect(before).toHaveLength(1);
+    const after = detectDivergences("TEST", "Daily", appended, ["RSI vs Price"], DIV_DEFAULTS, start + 79 * DAY, ind);
+    const atSameCutoff = detectDivergences("TEST", "Daily", prefix, ["RSI vs Price"], DIV_DEFAULTS, start + 79 * DAY, ind);
+    expect(atSameCutoff).toEqual(after); expect(before).toHaveLength(1);
   });
   it("MACD line and Stochastic D are explicitly identifiable", () => {
     const rows = detectDivergences("TEST", "Weekly", fixture(), ["RSI vs MACD", "RSI vs Stochastic"], { ...DIV_DEFAULTS, macd: "line", stochastic: "d" }, start + 100 * DAY, fakeIndicators(fixture()));

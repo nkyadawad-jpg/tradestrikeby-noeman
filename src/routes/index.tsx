@@ -39,7 +39,7 @@ export const Route = createFileRoute("/")({
   component: Screener,
   head: () => ({ meta: [
     { title: "TradeStrike.Ai — Market Research | Founded by NOEMAN YADAWAD" },
-    { name: "description", content: "TradeStrike.Ai, created and founded by NOEMAN YADAWAD: Indian stock and index research, momentum, Elliott Wave, EMA, RSI and ADX setups. Educational analysis, not investment advice." },
+    { name: "description", content: "TradeStrike.Ai, created and founded by NOEMAN YADAWAD: Indian stock and index research, divergence discovery, momentum, Elliott Wave, EMA, RSI and ADX setups. Educational analysis, not investment advice." },
     { property: "og:title", content: "TradeStrike.Ai — Created & Founded by NOEMAN YADAWAD" },
     { property: "og:description", content: "Indian market research and technical setups with clear risk levels. Educational use only; trading involves risk and outcomes are not guaranteed." },
     { property: "og:type", content: "website" },
