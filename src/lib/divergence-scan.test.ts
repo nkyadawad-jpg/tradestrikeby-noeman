@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Candle } from "./indicators";
-import { classifyDiv, detectDivergences, divIndicators, divPivots, mergeDivHistory, DIV_DEFAULTS, DIV_PAIRS, type DivIndicators, type DivFinding } from "./divergence-scan";
+import { classifyDiv, detectDivergences, divIndicators, divPivots, isRecentDivFinding, mergeDivHistory, DIV_DEFAULTS, DIV_PAIRS, type DivIndicators, type DivFinding } from "./divergence-scan";
 import { prepareDivSeries } from "./divergence-data";
 
 const DAY = 86400000, IST = 19800000, start = Date.UTC(2026, 0, 1) - IST;
