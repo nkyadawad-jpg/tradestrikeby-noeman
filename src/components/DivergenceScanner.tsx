@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, Plug, Loader2, X, Trash2, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { fyersStatus } from "@/lib/obo.functions";
-import { DIV_PAIRS, DIV_TFS, mergeDivHistory, type DivFinding, type DivPair, type DivHistoryEvent } from "@/lib/divergence-scan";
+import { DIV_PAIRS, DIV_TFS, isRecentDivFinding, mergeDivHistory, type DivFinding, type DivPair, type DivHistoryEvent } from "@/lib/divergence-scan";
 import { divergenceUniverse, type DivUniverse } from "@/lib/divergence-universe";
 import { scanDivergence, type DivDiagnostic, type DivEvidence, type DivInstrument } from "@/lib/divergence.functions";
 import { FNO_LIST_AS_OF } from "@/lib/fno-universe";
@@ -40,7 +40,7 @@ export function DivergenceScanner() {
   const instruments = useMemo(() => divergenceUniverse(uni, custom), [uni, custom]);
   useEffect(() => {
     void status().then(x => setConnected(x.connected)).catch(() => setConnected(false));
-    try { const raw = localStorage.getItem(KEY); if (raw) { const saved = JSON.parse(raw); setSnapshot(saved.snapshot ?? empty); setHistory(saved.history ?? []); setArchive(saved.archive ?? {}); } } catch { setStorageError("Saved scan history could not be read on this device."); }
+    try { const raw = localStorage.getItem(KEY); if (raw) { const saved = JSON.parse(raw); const retained: Snapshot = saved.snapshot ?? empty; setSnapshot({ ...retained, findings: retained.findings.filter(f => isRecentDivFinding(f, retained.evidence[`${f.symbol}|${f.tf}`]?.candles ?? [])) }); setHistory(saved.history ?? []); setArchive(saved.archive ?? {}); } } catch { setStorageError("Saved scan history could not be read on this device."); }
     ready.current = true;
   }, []);
   useEffect(() => {
@@ -91,7 +91,7 @@ export function DivergenceScanner() {
     <div className="grid gap-4 border-y border-border py-4 md:grid-cols-[1fr_1.4fr_auto]">
       <div className="space-y-3"><Choice label="Which instruments?" value={uni} options={[["250", "Top 250 · maintained universe"], ["500", "Top 500 · maintained universe"], ["1000", "Top 1,000 · maintained universe"], ["fno", "F&O stocks only"], ["indices", "All supported indices"], ["custom", "Custom watchlist"]]} onChange={v => setUni(v as DivUniverse)} />{uni === "custom" && <Input aria-label="Custom instruments" placeholder="RELIANCE, NIFTY, SENSEX, BSE:500325-EQ" value={custom} onChange={e => setCustom(e.target.value)} />}<p className="text-xs text-muted-foreground">{instruments.length} instruments · F&O list: {FNO_LIST_AS_OF}</p></div>
       <div><p className="mb-2 text-xs text-muted-foreground">Which divergence combinations?</p><div className="grid gap-2 sm:grid-cols-2">{DIV_PAIRS.map(p => <label key={p} className="flex items-center gap-2 text-xs"><Checkbox checked={pairs.includes(p)} disabled={busy} onCheckedChange={() => setPairs(old => old.includes(p) ? old.filter(x => x !== p) : [...old, p])} />{p}</label>)}</div></div>
-      <div className="flex items-end gap-2 md:flex-col md:justify-end"><Badge variant="outline" className="py-1.5">Weekly · Daily · 4H</Badge><Button disabled={busy} onClick={() => void run()}><ScanLine className="mr-2 h-4 w-4" />Scan divergences</Button>{busy && <Button variant="outline" onClick={() => { cancel.current = true; }}><X className="mr-2 h-4 w-4" />Stop</Button>}</div>
+      <div className="flex items-end gap-2 md:flex-col md:justify-end"><Badge variant="outline" className="py-1.5">Weekly · Daily · 4H · Last 5 bars</Badge><Button disabled={busy} onClick={() => void run()}><ScanLine className="mr-2 h-4 w-4" />Scan divergences</Button>{busy && <Button variant="outline" onClick={() => { cancel.current = true; }}><X className="mr-2 h-4 w-4" />Stop</Button>}</div>
     </div>
     {busy && <p role="status" className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" />Evaluating {progress} / {instruments.length} instruments · all three timeframes</p>}
     {failure && <p role="alert" className="rounded border border-bear/40 p-3 text-sm text-bear">{failure}{snapshot.at > 0 && " Any retained results show their original detection dates."}</p>}{storageError && <p role="alert" className="text-sm text-bear">{storageError}</p>}

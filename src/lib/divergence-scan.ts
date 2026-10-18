@@ -7,11 +7,17 @@ export const DIV_PAIRS = ["RSI vs Stochastic", "RSI vs Price", "RSI vs MACD", "M
 export type DivPair = typeof DIV_PAIRS[number];
 export type DivComponent = "Price" | "RSI (14)" | "Stochastic %K (14,3,3)" | "Stochastic %D (14,3,3)" | "MACD line (12,26,9)" | "MACD histogram (12,26,9)";
 export type DivSettings = { pivot: number; minGap: number; maxGap: number; lookback: number; pricePct: number; oscillatorPoints: number; macdPricePct: number; developing: boolean; macd: "line" | "hist"; stochastic: "k" | "d" };
-export const DIV_DEFAULTS: DivSettings = { pivot: 3, minGap: 5, maxGap: 60, lookback: 30, pricePct: 0.1, oscillatorPoints: 1, macdPricePct: 0.02, developing: true, macd: "hist", stochastic: "k" };
+export const DIV_RECENT_BARS = 5;
+export const DIV_DEFAULTS: DivSettings = { pivot: 3, minGap: 5, maxGap: 60, lookback: DIV_RECENT_BARS, pricePct: 0.1, oscillatorPoints: 1, macdPricePct: 0.02, developing: true, macd: "hist", stochastic: "k" };
 export type DivIndicators = { rsi: number[]; k: number[]; d: number[]; line: number[]; hist: number[] };
 export type DivAnchor = { t: number; price: number; first: number; second: number };
 export type DivFinding = { id: string; label: DivPair; symbol: string; tf: DivTf; direction: "bull" | "bear"; type: "Regular" | "Hidden"; status: "Confirmed" | "Developing"; firstComponent: DivComponent; secondComponent: DivComponent; anchors: [DivAnchor, DivAnchor]; detectedAt: number; knownAt: number; magnitude: number; explanation: string; lastCandle: number };
 export const divDuration = (tf: DivTf) => tf === "Weekly" ? 7 * 86400000 : tf === "Daily" ? 86400000 : 14400000;
+
+/** Recheck retained snapshots by actual bar positions, never calendar duration. */
+export function isRecentDivFinding(f: DivFinding, candles: Candle[]): boolean {
+  return candles.filter(c => c.t <= f.lastCandle).slice(-DIV_RECENT_BARS).some(c => c.t === f.anchors[1].t);
+}
 
 export function divIndicators(c: Candle[]): DivIndicators {
   const closes = c.map(x => x.c), s = stochastic(c), m = macd(closes);
@@ -62,7 +68,7 @@ export function detectDivergences(symbol: string, tf: DivTf, c: Candle[], pairs:
     const pivots = divPivots(c, side, s.pivot).filter(i => i >= 35);
     const b = pivots.at(-1), a = pivots.at(-2);
     const windows: { a: number; b: number; status: "Confirmed" | "Developing" }[] = [];
-    if (a !== undefined && b !== undefined && c.length - 1 - b <= s.lookback) windows.push({ a, b, status: "Confirmed" });
+    if (a !== undefined && b !== undefined && c.length - b <= Math.min(s.lookback, DIV_RECENT_BARS)) windows.push({ a, b, status: "Confirmed" });
     if (s.developing && b !== undefined) {
       const start = Math.max(b + s.minGap, c.length - s.pivot), key = side === "low" ? "l" : "h";
       let rolling: number | undefined;
@@ -74,6 +80,7 @@ export function detectDivergences(symbol: string, tf: DivTf, c: Candle[], pairs:
       if (rolling !== undefined) windows.push({ a: b, b: rolling, status: "Developing" });
     }
     for (const w of windows) {
+      if (c.length - w.b > Math.min(s.lookback, DIV_RECENT_BARS)) continue;
       if (w.b - w.a < s.minGap || w.b - w.a > s.maxGap) continue;
       const ca = c[w.a], cb = c[w.b], confirmation = c[w.status === "Confirmed" ? w.b + s.pivot : c.length - 1];
       if (!ca || !cb || !confirmation) continue;

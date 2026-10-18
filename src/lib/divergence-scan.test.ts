@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Candle } from "./indicators";
-import { classifyDiv, detectDivergences, divIndicators, divPivots, mergeDivHistory, DIV_DEFAULTS, DIV_PAIRS, type DivIndicators, type DivFinding } from "./divergence-scan";
+import { classifyDiv, detectDivergences, divIndicators, divPivots, isRecentDivFinding, mergeDivHistory, DIV_DEFAULTS, DIV_PAIRS, type DivIndicators, type DivFinding } from "./divergence-scan";
 import { prepareDivSeries } from "./divergence-data";
 
 const DAY = 86400000, IST = 19800000, start = Date.UTC(2026, 0, 1) - IST;
@@ -10,7 +10,7 @@ const fakeIndicators = (c: Candle[], first = 30, second = 40): DivIndicators => 
   const opposite = c.map((_, i) => i === 55 ? 60 : i === 75 ? 40 : 50);
   return { rsi, k: [...opposite], d: [...opposite], line: [...opposite], hist: [...opposite] };
 };
-const scan = (c = fixture(), ind = fakeIndicators(c), pairs = [...DIV_PAIRS]) => detectDivergences("TEST", "Daily", c, pairs, DIV_DEFAULTS, start + 100 * DAY, ind);
+const scan = (c = fixture().slice(0, 79), ind = fakeIndicators(c), pairs = [...DIV_PAIRS]) => detectDivergences("TEST", "Daily", c, pairs, DIV_DEFAULTS, start + 100 * DAY, ind);
 
 describe("Divergence rules", () => {
   it("regular bullish is lower reference low and higher comparison low", () => expect(classifyDiv([100, 95], [30, 40], "low", .1, 1)).toEqual({ direction: "bull", type: "Regular" }));
@@ -23,7 +23,7 @@ describe("Divergence rules", () => {
     expect(classifyDiv([100, 90], [40, 30], "low", .1, 1)).toBeNull();
   });
   for (const pair of DIV_PAIRS) it(`supports independent comparison ${pair}`, () => {
-    const c = fixture(), ind = fakeIndicators(c);
+    const c = fixture().slice(0, 79), ind = fakeIndicators(c);
     if (pair === "MACD vs Price") { ind.hist[55] = 1; ind.hist[75] = 2; }
     if (pair === "Stochastic vs Price") { ind.k[55] = 30; ind.k[75] = 40; }
     if (pair === "Stochastic vs MACD") { ind.k[55] = 30; ind.k[75] = 40; }
@@ -32,7 +32,7 @@ describe("Divergence rules", () => {
     expect(found[0]?.anchors.map(a => a.t)).toEqual([c[55]?.t, c[75]?.t]);
   });
   it("reverse RSI/MACD labels share event and direction but expose correctly ordered values", () => {
-    const rows = scan(fixture(), fakeIndicators(fixture()), ["RSI vs MACD", "MACD vs RSI"]);
+    const rows = scan(fixture().slice(0, 79), fakeIndicators(fixture()), ["RSI vs MACD", "MACD vs RSI"]);
     expect(rows).toHaveLength(2); expect(new Set(rows.map(x => x.id)).size).toBe(1);
     expect(rows[0]?.direction).toBe(rows[1]?.direction);
     expect(rows[1]?.firstComponent).toBe("MACD histogram (12,26,9)");
@@ -59,7 +59,7 @@ describe("Divergence rules", () => {
     expect(atSameCutoff).toEqual(after); expect(before).toHaveLength(1);
   });
   it("MACD line and Stochastic D are explicitly identifiable", () => {
-    const rows = detectDivergences("TEST", "Weekly", fixture(), ["RSI vs MACD", "RSI vs Stochastic"], { ...DIV_DEFAULTS, macd: "line", stochastic: "d" }, start + 100 * DAY, fakeIndicators(fixture()));
+    const rows = detectDivergences("TEST", "Weekly", fixture().slice(0, 79), ["RSI vs MACD", "RSI vs Stochastic"], { ...DIV_DEFAULTS, macd: "line", stochastic: "d" }, start + 100 * DAY, fakeIndicators(fixture()));
     expect(rows.map(x => x.secondComponent)).toEqual(["MACD line (12,26,9)", "Stochastic %D (14,3,3)"]);
     expect(rows.every(x => x.tf === "Weekly")).toBe(true);
   });
@@ -69,7 +69,7 @@ describe("Divergence rules", () => {
     expect(Number.isNaN(ind.k[14])).toBe(true); expect(ind.k[30]).toBeCloseTo(14 / 15 * 100);
   });
   it("history deduplicates rescan, retains first detection, appends lifecycle without mutating evidence", () => {
-    const base = scan(fixture(), fakeIndicators(fixture()), ["RSI vs Price"])[0]; if (!base) throw new Error("Fixture must produce an event");
+    const base = scan(fixture().slice(0, 79), fakeIndicators(fixture()), ["RSI vs Price"])[0]; if (!base) throw new Error("Fixture must produce an event");
     const provisional: DivFinding = { ...base, status: "Developing" }, old = mergeDivHistory([], [provisional], [], 100);
     const repeated = mergeDivHistory(old, [{ ...provisional, detectedAt: 200 }], [], 200);
     expect(repeated[0]?.firstSeen).toBe(100); expect(repeated[0]?.observations).toHaveLength(1);
@@ -79,6 +79,33 @@ describe("Divergence rules", () => {
     const disappeared = mergeDivHistory(old, [], [{ symbol: "TEST", tf: "Daily" }], 400);
     expect(disappeared[0]?.observations.at(-1)?.status).toBe("Not observed");
     expect(mergeDivHistory(old, [], [], 400)[0]?.observations).toHaveLength(1);
+  });
+});
+
+describe("Five-bar divergence recency", () => {
+  for (const tf of ["Weekly", "Daily", "4H"] as const) it(`${tf} includes the fifth latest swing but excludes the sixth without older fallback`, () => {
+    const step = tf === "Weekly" ? 7 * DAY : tf === "Daily" ? DAY : 3600000;
+    const c = fixture().map((z, i) => ({ ...z, t: start + i * step }));
+    const ind = fakeIndicators(c), now = start + 1000 * DAY;
+    const find = (n: number) => detectDivergences("TEST", tf, c.slice(0, n), ["RSI vs Price"], { ...DIV_DEFAULTS, lookback: 30 }, now, ind);
+    expect(find(80)).toHaveLength(1);
+    expect(find(80)[0]?.anchors[1].t).toBe(c[75]?.t);
+    expect(find(81)).toHaveLength(0);
+    expect(find(90)).toHaveLength(0);
+  });
+  it("includes a developing divergence on the latest completed bar", () => {
+    const c = fixture().slice(0, 76), rows = scan(c, fakeIndicators(c), ["RSI vs Price"]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.anchors[1].t).toBe(c.at(-1)?.t);
+    expect(rows[0]?.status).toBe("Developing");
+  });
+  it("filters older retained findings by bar position without deleting history", () => {
+    const f = scan(undefined, undefined, ["RSI vs Price"])[0];
+    if (!f) throw new Error("Fixture must produce an event");
+    expect(isRecentDivFinding({ ...f, lastCandle: fixture()[79]?.t ?? 0 }, fixture())).toBe(true);
+    expect(isRecentDivFinding({ ...f, lastCandle: fixture()[80]?.t ?? 0 }, fixture())).toBe(false);
+    expect(isRecentDivFinding(f, [])).toBe(false);
+    expect(mergeDivHistory([], [f], [], 100)[0]?.finding).toEqual(f);
   });
 });
 

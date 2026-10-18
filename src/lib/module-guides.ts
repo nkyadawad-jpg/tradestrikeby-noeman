@@ -22,7 +22,7 @@ export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
     "RSI 14, Stochastic 14/3/3 (%K default, %D optional), MACD 12/26/9 (histogram default, line optional). Missing values never become zero signals.",
   ], [
     "Latest two strict price pivots use three candles on either side. Compared readings are taken at the same exact price-pivot candles, never unrelated oscillator extrema.",
-    "Minimum separation 5 / maximum 60 candles; second swing within 30 candles. Minimum differences: price 0.1%, RSI/Stochastic 1 point, MACD 0.02% of the reference price. Magnitude is threshold-normalized evidence strength, not probability.",
+    "Minimum separation 5 / maximum 60 candles; the second swing must be within the latest 5 completed bars of its own timeframe, including the latest bar. Older divergences are excluded from current findings, not used as fallback; saved history remains available. Minimum differences: price 0.1%, RSI/Stochastic 1 point, MACD 0.02% of the reference price. Magnitude is threshold-normalized evidence strength, not probability.",
     "Confirmed pivots require completed right-side candles. Developing findings use rolling unconfirmed swings from completed candles only and may disappear.",
     "Weekly buckets are IST Monday-based and exclude the unfinished week; 4H buckets start 09:15 IST, with the final shorter session bucket. Incomplete hourly buckets are omitted and diagnosed. At least 60 candles per timeframe are required.",
     "Regular and hidden are calculated separately. Price-based comparisons use price as reference. Oscillator pairs use the canonical first oscillator (RSI for RSI/MACD); reverse labels share the same event and direction.",
