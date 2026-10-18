@@ -28,6 +28,7 @@ import { PositionalIntelligence } from "@/components/PositionalIntelligence";
 import { ElliottWaveStrike } from "@/components/ElliottWaveStrike";
 import { EarlyReversalRadar } from "@/components/EarlyReversalRadar";
 import { EmaStrike } from "@/components/EmaStrike";
+import { DivergenceScanner } from "@/components/DivergenceScanner";
 import { AskAnalyst } from "@/components/AskAnalyst";
 import { ModuleExplanation } from "@/components/ModuleExplanation";
 import { MODULE_GUIDES, ELLIOTT_DAILY_GUIDE } from "@/lib/module-guides";
@@ -46,7 +47,7 @@ export const Route = createFileRoute("/")({
   ] }),
 });
 
-const MODULE_IDS = ["home", "notes", "patterns", "papa", "obo", "mh", "ii", "ews", "aa", "hp", "ema", "isi", "fsi", "rsi", "adx", "rbb", "err", "ems"];
+const MODULE_IDS = ["home", "notes", "patterns", "papa", "obo", "mh", "ii", "ews", "aa", "hp", "ema", "isi", "fsi", "rsi", "adx", "rbb", "err", "ems", "div"];
 
 function Screener() {
   const { theme } = useAppTheme();
@@ -103,11 +104,13 @@ function Screener() {
                 <TabsTrigger value="rbb" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Radar className="mr-1.5 h-3.5 w-3.5" />RSI + BB + EMA</TabsTrigger>
                 <TabsTrigger value="err" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Radar className="mr-1.5 h-3.5 w-3.5" />Early Reversal Radar</TabsTrigger>
                 <TabsTrigger value="ems" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />EMA Strike</TabsTrigger>
+                 <TabsTrigger value="div" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />Divergence Scanner</TabsTrigger>
             </TabsList>
           </div>
 
           <TabsContent value="notes" className="mt-4"><StickyNotes /></TabsContent>
           <TabsContent value="patterns" className="mt-4"><ChartPatternSheet /></TabsContent>
+          <TabsContent value="div" className="mt-4"><DivergenceScanner /></TabsContent>
           <TabsContent value="papa" className="mt-4 grid gap-3 md:grid-cols-2">
             {PAPA_SETUPS.map(setup => <PapaCard key={setup.id} setup={setup} selected={papa === setup.name} onSelect={() => setPapa(papa === setup.name ? "" : setup.name)} />)}
           </TabsContent>

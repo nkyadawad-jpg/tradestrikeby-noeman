@@ -13,6 +13,25 @@ function guide(title: string, purpose: string[], inputs: string[], checks: strin
 }
 
 export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
+  div: guide("Divergence Scanner", [
+    "Discovers instruments, timeframes and exact paired measurements moving in opposite directions; independent of every other scanner.",
+    "Automatically checks Weekly, Daily and 4H separately on every manual scan. No simultaneous three-timeframe match is required.",
+  ], [
+    "Fyers candles and separately fetched latest quotes; maintained Top 250/500/1,000 universe, F&O stocks, supported indices or a custom watchlist. These lists are not live market-cap rankings.",
+    "BSE equities require an explicit supported Fyers symbol such as BSE:500325-EQ in the custom watchlist. No BSE-wide equity list is assumed.",
+    "RSI 14, Stochastic 14/3/3 (%K default, %D optional), MACD 12/26/9 (histogram default, line optional). Missing values never become zero signals.",
+  ], [
+    "Latest two strict price pivots use three candles on either side. Compared readings are taken at the same exact price-pivot candles, never unrelated oscillator extrema.",
+    "Minimum separation 5 / maximum 60 candles; second swing within 30 candles. Minimum differences: price 0.1%, RSI/Stochastic 1 point, MACD 0.02% of the reference price. Magnitude is threshold-normalized evidence strength, not probability.",
+    "Confirmed pivots require completed right-side candles. Developing findings use rolling unconfirmed swings from completed candles only and may disappear.",
+    "Weekly buckets are IST Monday-based and exclude the unfinished week; 4H buckets start 09:15 IST, with the final shorter session bucket. Incomplete hourly buckets are omitted and diagnosed. At least 60 candles per timeframe are required.",
+    "Regular and hidden are calculated separately. Price-based comparisons use price as reference. Oscillator pairs use the canonical first oscillator (RSI for RSI/MACD); reverse labels share the same event and direction.",
+  ], [
+    "Open each finding for price candles, exact compared indicator lines, matched swing values, timestamps and an explanation of the rule.",
+    "View-only direction/type/status/instrument/combination/magnitude filters never select timeframes. Summary totals deduplicate reverse RSI/MACD labels.",
+    "Original on-device discovery time and evidence are retained. Provisional confirmation or disappearance adds an observation instead of rewriting history. History charts and Excel/JPEG/Sticky Notes are snapshots, not continuously updated feeds.",
+    "Diagnostics distinguish truly empty evaluated timeframes from insufficient, stale or failed data. Freshness uses weekday sessions; exchange holidays can require manual review. Scans are manual, not a background monitoring service.",
+  ]),
   notes: guide("Sticky Notes", [
     "Gives you a personal board of colourful notes for ideas, rules and levels to watch.",
     "Keeps poster cards you save from any module as reference notes.",
