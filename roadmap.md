@@ -1,6 +1,6 @@
 - [x] Add RSI + Bollinger Band + EMA Scanner module (tab rbb): pure engine src/lib/rbb-scan.ts, Fyers server fn src/lib/rbb.functions.ts, UI src/components/RbbScanner.tsx with All/Bullish/Bearish/Custom/Presets/History tabs, per-condition timeframes, AND/OR groups, FULL/PARTIAL/TRIGGERED/WATCHLIST statuses, device-stored presets and scan history. 8 engine tests pass; tab verified in browser, no errors. Live Fyers scan verification pending login.
 # Roadmap
-- [ ] Restrict current divergence findings to the last five completed bars per timeframe and verify boundary tests; preserve saved history.
+- [x] Restrict current divergence findings to the last five completed bars per timeframe; 27 tests pass, preview scope verified, saved history preserved. Live Fyers validation remains blocked by login as noted below.
 - [x] Add independent Divergence Scanner: seven comparisons, fixed Weekly/Daily/4H, causal evidence, persistent history, focused results and diagnostics.
 - [x] Verify 22 divergence rule tests plus 49 existing scanner tests; preview controls, exact chart anchors, Sticky Notes and persistent history deletion checked using isolated controlled fixtures. Real RELIANCE scan attempted and correctly reports missing Fyers login; no synthetic signals seeded into the app.
 - [ ] Verify Divergence Scanner against real Fyers candles, quotes and returned evidence — blocked by missing active Fyers session.
