@@ -12,6 +12,7 @@ import { downloadPdf, downloadXlsx, stamp } from "@/lib/exporters";
 import type { Candle } from "@/lib/indicators";
 import { AskAnalystOi, oiHighlight } from "@/components/AskAnalystOi";
 import { SaveToSticky } from "@/components/SaveToSticky";
+import { buildBuyerPlan, type BuyerSide } from "@/lib/aa-buyer-plan";
 
 type Snap = { at: number; price: number; regime: string; bias: string; tech: number; conf: number; buildup: string | null; pcr: number | null; rsiD: number };
 const MEM = "aa-memory";
@@ -88,11 +89,17 @@ export function AskAnalyst() {
       ["Options", rep.options ? `PCR ${rep.options.pcr} · Call wall ${rep.options.callWall} · Put wall ${rep.options.putWall}` : "N/A"],
       ["Relative strength", rep.relative.label], ["Bull trigger", rep.bull.confirm], ["Bull targets", rep.bull.targets.join(" / ")], ["Bear trigger", rep.bear.confirm], ["Bear targets", rep.bear.targets.join(" / ")],
       ["Conflicts", rep.conflicts.join("; ")], ["Verdict", aiRes?.verdict ?? ""], ["News", (aiRes?.news ?? []).map(n => `[${n.impact}] ${n.title}`).join(" | ")], ["Watch", rep.watch.join("; ")]].map(([k, v]) => ({ Field: k, Value: v })),
+    ...(plan ? [["Buyer plan — window", `${plan.window} ${plan.expiryNote}`], ["Buyer plan — preferred", plan.preferred], ["Buyer plan — CALL", sideText(plan.call)], ["Buyer plan — PUT", sideText(plan.put)], ["Buyer plan — OI exit (CALL)", plan.call.oiExit], ["Buyer plan — OI exit (PUT)", plan.put.oiExit], ["Buyer plan — time stop", plan.timeStop], ["Buyer plan — no-trade", plan.noTrade.join("; ") || "None"]].map(([k, v]) => ({ Field: k, Value: v })) : []),
     ...rep.tech.rows.map(r => ({ Field: r.name, Value: `${r.value} — ${r.signal}` })),
     ...rep.levels.map(l => ({ Field: `Level: ${l.label}`, Value: l.price })),
     ...(rep.options?.buildup.contracts ?? []).map(c => ({ Field: `Option ${c.strike} ${c.type} · ${c.symbol}`, Value: `${c.state} · Premium change ${c.priceChangePct ?? "unavailable"}% · OI ${c.oi ?? "unavailable"} · OI addition ${c.oiChg ?? "unavailable"} · Expiry ${rep.options?.expiry}` })),
   ], `ask-analyst-${rep.symbol}-${stamp()}`, "Ask Analyst");
 
+  const [cap, setCap] = useState(200000), [riskPct, setRiskPct] = useState(1.5), [lot, setLot] = useState(75);
+  useEffect(() => { try { const v = JSON.parse(localStorage.getItem("aa-buyer-risk") ?? "null"); if (v) { setCap(v.cap); setRiskPct(v.riskPct); setLot(v.lot); } } catch { /* ignore */ } }, []);
+  useEffect(() => { localStorage.setItem("aa-buyer-risk", JSON.stringify({ cap, riskPct, lot })); }, [cap, riskPct, lot]);
+  const plan = rep ? buildBuyerPlan({ price: rep.ltp ?? rep.price, bias: rep.bias, atr: rep.indicators.atr, conflicts: rep.conflicts, bull: rep.bull, bear: rep.bear, options: rep.options }) : null;
+  const sideText = (s: BuyerSide) => `${s.type === "CE" ? "BUY CALL" : "BUY PUT"} ${s.strike ?? "—"}${s.type} when price closes ${s.type === "CE" ? "above" : "below"} ${s.trigger} · premium ${s.premium ?? "—"} · premium stop ${s.premiumStop ?? "—"} · underlying stop ${s.underlyingStop} · targets ${s.targets.join(" / ")}`;
   const recent = Object.entries(mem).sort((a, b) => (b[1][0]?.at ?? 0) - (a[1][0]?.at ?? 0)).slice(0, 12);
   const r = rep;
   return (
@@ -109,7 +116,7 @@ export function AskAnalyst() {
         </CardHeader>
         <CardContent className="space-y-3">
           <form className="flex gap-2" onSubmit={e => { e.preventDefault(); analyse(); }}>
-            <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Enter NSE symbol — e.g. RELIANCE, TCS, SBIN" className="h-11 text-base" />
+            <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Enter symbol — e.g. NIFTY, SENSEX, NIFTYIT, BANKNIFTY, RELIANCE" className="h-11 text-base" />
             <Button type="submit" disabled={busy} className="h-11">{busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Search className="mr-1.5 h-4 w-4" />}Analyse</Button>
           </form>
           {!!recent.length && <div className="flex flex-wrap gap-1.5 text-[11px]"><span className="text-muted-foreground">Recently analysed:</span>
@@ -181,6 +188,32 @@ export function AskAnalyst() {
           {r.options && <Sec title="Strike-level buildup — nearest expiry">
             <AskAnalystOi options={r.options} />
             <p className="pt-2 text-muted-foreground">Expiry {r.options.expiry}. Ranked by largest OI addition among fetched strikes (10 around ATM per side), not the entire exchange chain. Long buildup = premium rises + OI rises; short buildup = premium falls + OI rises. CE/PE buildup describes the option premium, not a guaranteed stock direction.</p>
+          </Sec>}
+
+          {plan && <Sec title="Option buyer plan — 2–4 day / weekly expiry (buy CALL or PUT only)">
+            <div className="flex flex-wrap gap-2 pb-1 text-[11px]" data-html2canvas-ignore>
+              <label>Capital ₹<input type="number" value={cap} onChange={e => setCap(+e.target.value || 0)} className="ml-1 w-24 rounded border border-border bg-background px-1" /></label>
+              <label>Risk %<input type="number" step="0.5" value={riskPct} onChange={e => setRiskPct(+e.target.value || 0)} className="ml-1 w-14 rounded border border-border bg-background px-1" /></label>
+              <label>Lot size<input type="number" value={lot} onChange={e => setLot(+e.target.value || 0)} className="ml-1 w-16 rounded border border-border bg-background px-1" /></label>
+            </div>
+            <div>{plan.window} {plan.expiryNote}</div>
+            <div>OI map: {plan.oiMap.join(" · ") || "unavailable"}</div>
+            <div className="font-semibold">Preferred side: <span className={plan.preferred === "CALL" ? "text-bull" : plan.preferred === "PUT" ? "text-bear" : "text-gold"}>{plan.preferred === "NONE" ? "None — trade only the side that triggers" : `${plan.preferred} (other side only if triggered)`}</span></div>
+            <div className="grid gap-2 pt-1 md:grid-cols-2">
+              {[plan.call, plan.put].map(s => { const z = plan.sizing(cap, riskPct, lot, s); const bull = s.type === "CE"; return (
+                <div key={s.type} className={`rounded border p-2 ${bull ? "border-bull/40" : "border-bear/40"}`}>
+                  <div className={`font-bold ${bull ? "text-bull" : "text-bear"}`}>Aggressive {bull ? "CALL" : "PUT"} buy point</div>
+                  <div>Buy {s.strike ?? "—"} {s.type} when a 15-min/hourly candle closes {bull ? "above" : "below"} <b>₹{fmt(s.trigger)}</b></div>
+                  <div>Premium now ₹{fmt(s.premium)} · premium stop ₹{fmt(s.premiumStop)} (−35%)</div>
+                  <div>Underlying stop ₹{fmt(s.underlyingStop)} — exit at whichever stop hits first</div>
+                  <div>Targets ₹{s.targets.map(fmt).join(" / ₹") || "—"} (book half at T1, trail rest)</div>
+                  <div>Risk ₹{fmt(z.risk)} → max {z.lots ?? "—"} lot(s)</div>
+                  <div className="text-muted-foreground">{s.oiExit}</div>
+                </div>); })}
+            </div>
+            <div>Time stop: {plan.timeStop}</div>
+            {plan.noTrade.length ? plan.noTrade.map((n, i) => <div key={i} className="text-gold">⚠ No-trade/caution: {n}</div>) : <div className="text-bull">No no-trade conditions detected.</div>}
+            <p className="text-muted-foreground">Planning points from live OI and completed daily candles — not guaranteed outcomes. Option buying can lose the full premium.</p>
           </Sec>}
 
           <Sec title={`News & deals — ${aiRes?.newsState ?? "unavailable"}`}>

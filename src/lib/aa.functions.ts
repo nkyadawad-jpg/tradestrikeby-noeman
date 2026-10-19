@@ -79,7 +79,7 @@ export const analyzeAsk = createServerFn({ method: "POST" })
       }
       let chain: Parameters<typeof analyzeStock>[0]["chain"] = null;
       // Fetch the option chain even if the futures quote failed (indices always have options)
-      try { const ch = await f.fetchChain(token, eq, 10); if (ch.rows.length) chain = { expiry: ch.expiries[0]?.label ?? "", rows: ch.rows }; } catch { /* not F&O */ }
+      try { const ch = await f.fetchChain(token, eq, 10); if (ch.rows.length) chain = { expiry: ch.expiries[0]?.label ?? "", expiryTs: ch.expiries[0]?.ts ?? null, rows: ch.rows }; } catch { /* not F&O */ }
       const report = analyzeStock({ symbol: sym, name, daily, weekly, nifty, ltp, chgPct, fut, chain });
       if (!report) return { report: null, ai: null, error: "Insufficient data to analyse.", aiError: null };
 
