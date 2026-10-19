@@ -53,8 +53,6 @@ export function buildBuyerPlan(x: BuyerInput, now = Date.now()): BuyerPlan {
   const side = (type: "CE" | "PE"): BuyerSide => {
     const s = type === "CE" ? ceStrike : peStrike, p = prem(s, type);
     const bull = type === "CE";
-    const walls = bull ? strikes.filter(k => k > callTrig).slice(0, 0) : [];
-    void walls;
     const oiTargets = o ? o.rows.filter(r => bull ? r.strike > callTrig : r.strike < putTrig).sort((a, b) => bull ? b.ceOi - a.ceOi : b.peOi - a.peOi).slice(0, 1).map(r => r.strike) : [];
     const targets = [...new Set([...(bull ? x.bull.targets : x.bear.targets).slice(0, 2), ...oiTargets])].sort((a, b) => bull ? a - b : b - a).slice(0, 2);
     return {
