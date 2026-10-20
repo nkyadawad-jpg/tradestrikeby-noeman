@@ -212,7 +212,7 @@ function RsiStrategy({ onScreen, strategy }: { onScreen: (symbol: string) => voi
                 <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Stop ({Math.round(progress * 100)}%)
               </Button>
             ) : (
-              <Button onClick={() => void run()} className="h-11 w-full bg-gold text-primary-foreground hover:bg-gold/90 sm:h-10">
+              <Button disabled={strategy === "b" && !zoneTwoAnyOn(zoneTwo)} onClick={() => void run()} className="h-11 w-full bg-gold text-primary-foreground hover:bg-gold/90 sm:h-10">
                 <RefreshCw className="mr-1.5 h-4 w-4" /> Scan {size.toLocaleString()} stocks
               </Button>
             )}
