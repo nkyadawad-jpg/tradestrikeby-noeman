@@ -26,7 +26,7 @@ export const scanRsiSetups = createServerFn({ method: "POST" })
       symbols: z.array(z.string().min(1).max(20)).min(1).max(12),
       bias: z.enum(["bull", "bear", "both"]).default("both"),
       strategy: z.enum(["a", "b", "c"]).default("a"),
-      zoneTwo: z.object({ bullWeekly: z.number().min(0).max(100), bullDaily: z.number().min(0).max(100), bullMonthly: z.number().min(0).max(100), bullEarlier: z.number().min(0).max(100), bearWeekly: z.number().min(0).max(100), bearDaily: z.number().min(0).max(100), bearMonthly: z.number().min(0).max(100), bearEarlier: z.number().min(0).max(100), width: z.number().min(1).max(10), monthly: z.boolean(), earlier: z.boolean().optional() }).optional(),
+      zoneTwo: z.object({ bullWeekly: z.number().min(0).max(100), bullDaily: z.number().min(0).max(100), bullMonthly: z.number().min(0).max(100), bullEarlier: z.number().min(0).max(100), bearWeekly: z.number().min(0).max(100), bearDaily: z.number().min(0).max(100), bearMonthly: z.number().min(0).max(100), bearEarlier: z.number().min(0).max(100), width: z.number().min(1).max(10), monthly: z.boolean(), earlier: z.boolean().optional(), weekly: z.boolean().optional(), daily: z.boolean().optional() }).optional(),
       zoneSwing: z.object({ bullWeekly: z.number().min(0).max(100), bullDaily: z.number().min(0).max(100), bullFlex: z.number().min(1).max(10), bearWeekly: z.number().min(0).max(100), bearDaily: z.number().min(0).max(100), bearFlex: z.number().min(1).max(10) }).optional(),
       config: z.object({
         weekly60: zone, weekly40: zone, daily40: zone, daily50: zone, daily60: zone,

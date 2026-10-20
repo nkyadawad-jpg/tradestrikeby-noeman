@@ -114,6 +114,8 @@ function RsiStrategy({ onScreen, strategy }: { onScreen: (symbol: string) => voi
       Strategy: h.zoneSwing ? "C — Swing Trade by RSI" : h.zoneTwo ? "B — Zone Two" : "A — Current Setup",
       "Monthly RSI": h.monthlyRsi ?? "Unavailable",
       "Monthly filter": h.zoneTwo?.monthly ? "On" : "Off",
+      "Weekly filter": h.zoneTwo ? h.zoneTwo.weekly !== false ? "On" : "Off" : "—",
+      "Daily filter": h.zoneTwo ? h.zoneTwo.daily !== false ? "On" : "Off" : "—",
       Classification: h.classification,
       "Weekly RSI": h.weeklyRsi,
       "Daily RSI": h.dailyRsi,
@@ -210,7 +212,7 @@ function RsiStrategy({ onScreen, strategy }: { onScreen: (symbol: string) => voi
                 <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Stop ({Math.round(progress * 100)}%)
               </Button>
             ) : (
-              <Button onClick={() => void run()} className="h-11 w-full bg-gold text-primary-foreground hover:bg-gold/90 sm:h-10">
+              <Button disabled={strategy === "b" && !zoneTwoAnyOn(zoneTwo)} onClick={() => void run()} className="h-11 w-full bg-gold text-primary-foreground hover:bg-gold/90 sm:h-10">
                 <RefreshCw className="mr-1.5 h-4 w-4" /> Scan {size.toLocaleString()} stocks
               </Button>
             )}
@@ -554,6 +556,8 @@ function ZoneSwingSettings({ value, onChange, disabled }: { value: ZoneSwingConf
   </fieldset>;
 }
 
+const tfOn = (v: ZoneTwoConfig, tf: "Weekly" | "Daily" | "Monthly") => tf === "Monthly" ? v.monthly : tf === "Weekly" ? v.weekly !== false : v.daily !== false;
+const zoneTwoAnyOn = (v: ZoneTwoConfig) => v.monthly || v.weekly !== false || v.daily !== false;
 function ZoneTwoSettings({ value, onChange, disabled }: { value: ZoneTwoConfig; onChange: (v: ZoneTwoConfig) => void; disabled: boolean }) {
   return <fieldset disabled={disabled} className="space-y-3 border-t border-border pt-3">
     <div className="grid gap-4 sm:grid-cols-2">
@@ -561,17 +565,20 @@ function ZoneTwoSettings({ value, onChange, disabled }: { value: ZoneTwoConfig; 
         <h3 className={`text-xs font-bold ${side === "bull" ? "text-bull" : "text-bear"}`}>{side === "bull" ? "Bullish — fall into support, turn up" : "Bearish — rise into resistance, turn down"}</h3>
         {(["Weekly", "Daily", "Monthly"] as const).map(tf => {
           const key = `${side}${tf}` as keyof ZoneTwoConfig;
-          return <div key={tf} className={tf === "Monthly" && !value.monthly ? "opacity-50" : ""}><ZoneNum label={`${tf} RSI ${side === "bull" ? "support" : "resistance"}${tf === "Monthly" && !value.monthly ? " (filter off)" : ""}`} value={Number(value[key])} min={5} max={95} onChange={v => onChange({ ...value, [key]: v })} /></div>;
+          return <div key={tf} className={!tfOn(value, tf) ? "opacity-50" : ""}><ZoneNum label={`${tf} RSI ${side === "bull" ? "support" : "resistance"}${!tfOn(value, tf) ? " (off)" : ""}`} value={Number(value[key])} min={5} max={95} onChange={v => onChange({ ...value, [key]: v })} /></div>;
         })}
-        <div className={!value.earlier ? "opacity-50" : ""}><ZoneNum label={`Daily RSI ${side === "bull" ? "was at least (before fall)" : "was at most (before rise)"}${!value.earlier ? " (filter off)" : ""}`} value={side === "bull" ? value.bullEarlier : value.bearEarlier} min={0} max={100} onChange={v => onChange({ ...value, [side === "bull" ? "bullEarlier" : "bearEarlier"]: v })} /></div>
+        <div className={!value.earlier || value.daily === false ? "opacity-50" : ""}><ZoneNum label={`Daily RSI ${side === "bull" ? "was at least (before fall)" : "was at most (before rise)"}${!value.earlier ? " (filter off)" : ""}`} value={side === "bull" ? value.bullEarlier : value.bearEarlier} min={0} max={100} onChange={v => onChange({ ...value, [side === "bull" ? "bullEarlier" : "bearEarlier"]: v })} /></div>
       </div>)}
     </div>
     <div className="flex flex-wrap items-center gap-4">
-      <label className="flex items-center gap-2 text-xs"><Switch checked={value.monthly} onCheckedChange={v => onChange({ ...value, monthly: v })} aria-label="Require monthly RSI zone" />Require monthly RSI zone</label>
-      <label className="flex items-center gap-2 text-xs"><Switch checked={value.earlier} onCheckedChange={v => onChange({ ...value, earlier: v })} aria-label="Require daily RSI earlier high/low" />Require daily RSI earlier high/low</label>
+      <label className="flex items-center gap-2 text-xs"><Switch checked={value.monthly} onCheckedChange={v => onChange({ ...value, monthly: v })} aria-label="Monthly RSI on" />Monthly RSI</label>
+      <label className="flex items-center gap-2 text-xs"><Switch checked={value.weekly !== false} onCheckedChange={v => onChange({ ...value, weekly: v })} aria-label="Weekly RSI on" />Weekly RSI</label>
+      <label className="flex items-center gap-2 text-xs"><Switch checked={value.daily !== false} onCheckedChange={v => onChange({ ...value, daily: v })} aria-label="Daily RSI on" />Daily RSI</label>
+      <label className="flex items-center gap-2 text-xs"><Switch disabled={value.daily === false} checked={value.earlier} onCheckedChange={v => onChange({ ...value, earlier: v })} aria-label="Require daily RSI earlier high/low" />Require daily RSI earlier high/low</label>
       <div className="flex items-center gap-1 text-xs"><span className="mr-1">Zone width</span>{[2, 3, 4, 5].map(w => <Button key={w} type="button" size="sm" variant={value.width === w ? "default" : "outline"} onClick={() => onChange({ ...value, width: w })}>±{w}</Button>)}</div>
       <Button size="sm" variant="ghost" onClick={() => onChange(DEFAULT_ZONE_TWO)}>Reset Zone Two</Button>
     </div>
+    {!zoneTwoAnyOn(value) && <p className="text-xs text-destructive">Switch on at least one of Monthly, Weekly or Daily RSI to scan.</p>}
   </fieldset>;
 }
 

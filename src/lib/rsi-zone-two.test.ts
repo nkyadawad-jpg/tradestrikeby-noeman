@@ -37,3 +37,20 @@ describe("completed higher-timeframe candles", () => {
     expect(monthly[1]).toMatchObject({c:105});
   });
 });
+describe("Zone Two independent timeframe switches", () => {
+  const mk = (closes: number[]): Candle[] => closes.map((c, i) => ({ t: Date.UTC(2015, 0, 1) + i * 86400000, o: c, h: c + 1, l: c - 1, c, v: 1 }));
+  const series = mk(Array.from({ length: 1500 }, (_, i) => 100 + Math.sin(i / 9) * 20 + i * 0.01));
+  it("returns nothing when every timeframe is switched off", () => {
+    expect(detectZoneTwo("T", series, Date.now(), { ...DEFAULT_ZONE_TWO, weekly: false, daily: false, monthly: false }, 0, "both")).toBeNull();
+  });
+  it("defaults keep weekly and daily on, monthly off", () => {
+    expect(DEFAULT_ZONE_TWO.weekly).toBe(true);
+    expect(DEFAULT_ZONE_TWO.daily).toBe(true);
+    expect(DEFAULT_ZONE_TWO.monthly).toBe(false);
+  });
+  it("a hit from a weekly-off scan records weekly off and never says weekly was required", () => {
+    const cfg = { ...DEFAULT_ZONE_TWO, weekly: false, earlier: false, width: 10 };
+    const hit = detectZoneTwo("T", series, Date.now(), cfg, 0, "both");
+    if (hit) { expect(hit.zoneTwo?.weekly).toBe(false); expect(hit.zoneTested).not.toContain("W "); }
+  });
+});

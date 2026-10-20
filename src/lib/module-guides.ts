@@ -290,7 +290,7 @@ export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
     "C inputs: separate bullish and bearish RSI weekly zone, RSI daily zone and ±1 to ±10 flexibility; the exact scanned ranges are shown under the settings.",
     "Uses Fyers completed Daily and Weekly candles and real 14-period RSI; the latest quote is shown separately when available.",
     "Choose 250, 500 or 1,000 stocks (F&O first, then Nifty 500, then other NSE), bullish/bearish custom zones, earlier-strength/weakness levels, zone width and minimum score.",
-    "Zone Two has separate daily/weekly/monthly bull and bear levels. Monthly filtering is optional and off by default; enabling it requires a recent approach-and-touch on completed monthly candles. Daily RSI must turn; weekly/monthly turns upgrade Watch to Confirmed.",
+    "Zone Two has separate daily/weekly/monthly bull and bear levels. Monthly, Weekly and Daily each have their own On/Off switch (defaults: Weekly and Daily on, Monthly off) and only switched-on timeframes must match, so you can scan Monthly only, Weekly only or any mix; at least one must be on. The earlier daily high/low check needs Daily on. Monthly filtering is off by default; enabling it requires a recent approach-and-touch on completed monthly candles. Daily RSI must turn; weekly/monthly turns upgrade Watch to Confirmed.",
   ], [
     "Bullish logic looks for earlier RSI strength, a weekly pullback into support and a daily support test followed by recovery. Bearish logic mirrors this with earlier weakness and resistance rejection.",
     "Earlier reached/fell-to values describe the prior momentum move, not today's RSI. Scoring adds evidence from RSI turns/reclaims, the latest candle and price relative to recent swing levels.",
