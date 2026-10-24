@@ -23,4 +23,19 @@ describe("Ask Analyst equity coverage", () => {
   it("does not hide expired sessions as pre-listing history gaps", async () => {
     await expect(loadAaHistory(async () => { throw new Error("Fyers token expired"); })).rejects.toThrow("token expired");
   });
+});describe("Ask Analyst stock lookup robustness", () => {
+  const rows = parseAaMaster(csv);
+  it("finds SWIGGY by company name written as Ltd or Limited", () => {
+    expect(matchAaInstruments(rows, "Swiggy Ltd")[0]?.fy).toBe("NSE:SWIGGY-EQ");
+    expect(matchAaInstruments(rows, "swiggy limited")[0]?.fy).toBe("NSE:SWIGGY-EQ");
+  });
+  it("keeps SWIGGY candles when Fyers rejects a pre-listing range with any non-login message", async () => {
+    const c = { t: 1, o: 100, h: 110, l: 90, c: 105, v: 1000 };
+    expect(await loadAaHistory(async offset => { if (offset) throw new Error("Fyers: no_data"); return [c]; })).toEqual([c]);
+    expect(await loadAaHistory(async offset => { if (offset) throw new Error("Fyers: Invalid input"); return [c]; })).toEqual([c]);
+  });
+  it("still reports an expired login even after recent candles loaded", async () => {
+    const c = { t: 1, o: 100, h: 110, l: 90, c: 105, v: 1000 };
+    await expect(loadAaHistory(async offset => { if (offset) throw new Error("Fyers: token expired"); return [c]; })).rejects.toThrow("expired");
+  });
 });
