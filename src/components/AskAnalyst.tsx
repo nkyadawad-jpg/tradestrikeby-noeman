@@ -7,7 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Loader2, Plug, Search, Send, FileDown, FileSpreadsheet, Trash2, Sun, Moon } from "lucide-react";
 import { toast } from "sonner";
 import { fyersStatus } from "@/lib/obo.functions";
-import { analyzeAsk, askAnalystChat, type AaReport, type AaAi } from "@/lib/aa.functions";
+import { analyzeAsk, askAnalystChat, searchAskInstruments, type AaReport, type AaAi } from "@/lib/aa.functions";
+import type { AaInstrument } from "@/lib/aa-instruments";
+import { FNO_STOCKS, isFnoStock } from "@/lib/fno-universe";
 import { downloadPdf, downloadXlsx, stamp } from "@/lib/exporters";
 import type { Candle } from "@/lib/indicators";
 import { AskAnalystOi, oiHighlight } from "@/components/AskAnalystOi";
@@ -52,6 +54,10 @@ function Sec({ title, children }: { title: string; children: React.ReactNode }) 
 
 export function AskAnalyst() {
   const status = useServerFn(fyersStatus), run = useServerFn(analyzeAsk), chat = useServerFn(askAnalystChat);
+  const lookup = useServerFn(searchAskInstruments);
+  const [matches, setMatches] = useState<AaInstrument[]>([]);
+  const [lookupError, setLookupError] = useState("");
+  const [reportError, setReportError] = useState("");
   const [connected, setConnected] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [q, setQ] = useState(""); const [busy, setBusy] = useState(false);
@@ -60,19 +66,27 @@ export function AskAnalyst() {
   const [msgs, setMsgs] = useState<{ role: "user" | "assistant"; content: string }[]>([]); const [ask, setAsk] = useState(""); const [asking, setAsking] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { status().then(s => setConnected(s.connected)).catch(() => {}); setMem(readMem()); }, [status]);
+  useEffect(() => {
+    let active = true;
+    if (q.trim().length < 2) { setMatches([]); return; }
+    const timer = setTimeout(() => {
+      lookup({ data: { q } }).then(rows => { if (active) { setMatches(rows); setLookupError(""); } }).catch(() => { if (active) { setMatches([]); setLookupError("Stock directory unavailable — retry shortly."); } });
+    }, 300);
+    return () => { active = false; clearTimeout(timer); };
+  }, [q, lookup]);
 
   async function analyse(sym = q) {
     const s = sym.trim().toUpperCase(); if (!s) return;
-    setBusy(true); setQ(s);
+    setBusy(true); setQ(s); setRep(null); setAi(null); setReportError("");
     try {
       const r = await run({ data: { symbol: s } });
-      if (r.error || !r.report) { toast.error(r.error ?? "No result"); return; }
+      if (r.error || !r.report) { setReportError(r.error ?? "No result"); toast.error(r.error ?? "No result"); return; }
       if (r.aiError) toast.warning(`News/verdict unavailable: ${r.aiError}`);
       const m = readMem(), list = m[s] ?? [];
       setPrev(list[0] ?? null); setRep(r.report); setAi(r.ai); setMsgs([]);
       const snap: Snap = { at: Date.now(), price: r.report.ltp ?? r.report.price, regime: r.report.regime, bias: r.report.bias, tech: r.report.tech.score, conf: r.report.confidence.score, buildup: r.report.futures?.buildup ?? null, pcr: r.report.options?.pcr ?? null, rsiD: r.report.indicators.rsiD };
       m[s] = [snap, ...list].slice(0, 20); localStorage.setItem(MEM, JSON.stringify(m)); setMem(m);
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); } finally { setBusy(false); }
+    } catch (e) { const message = e instanceof Error ? e.message : "Failed"; setReportError(message); toast.error(message); } finally { setBusy(false); }
   }
   async function send() {
     if (!rep || !ask.trim()) return;
@@ -86,7 +100,9 @@ export function AskAnalyst() {
     ...[["Symbol", rep.symbol], ["Name", rep.name], ["Price", rep.ltp ?? rep.price], ["Change %", rep.chgPct ?? ""], ["Regime", rep.regime], ["Bias", rep.bias], ["Risk", rep.riskLevel], ["Technical score", rep.tech.score], ["Confidence", rep.confidence.score],
       ["Daily trend", rep.daily.trend], ["Daily structure", rep.daily.structure], ["Weekly trend", rep.weekly.trend], ["Weekly structure", rep.weekly.structure],
       ["Futures", rep.futures ? `${rep.futures.symbol} ₹${rep.futures.ltp} · OI ${rep.futures.oi ?? "—"} (${rep.futures.oiChgPct ?? "—"}%) · ${rep.futures.buildup}` : "N/A"],
-      ["Options", rep.options ? `PCR ${rep.options.pcr} · Call wall ${rep.options.callWall} · Put wall ${rep.options.putWall}` : "N/A"],
+      ["Options", rep.options ? `PCR ${rep.options.pcr} · Call wall ${rep.options.callWall} · Put wall ${rep.options.putWall}` : rep.coverage?.options ?? "Unavailable"],
+      ["Instrument", rep.coverage ? `${rep.coverage.fy} · ${rep.coverage.kind} · F&O list ${rep.coverage.asOf}` : rep.symbol],
+      ["Futures availability", rep.coverage?.futures ?? "Unavailable"],
       ["Relative strength", rep.relative.label], ["Bull trigger", rep.bull.confirm], ["Bull targets", rep.bull.targets.join(" / ")], ["Bear trigger", rep.bear.confirm], ["Bear targets", rep.bear.targets.join(" / ")],
       ["Conflicts", rep.conflicts.join("; ")], ["Verdict", aiRes?.verdict ?? ""], ["News", (aiRes?.news ?? []).map(n => `[${n.impact}] ${n.title}`).join(" | ")], ["Watch", rep.watch.join("; ")]].map(([k, v]) => ({ Field: k, Value: v })),
     ...(plan ? [["Buyer plan — window", `${plan.window} ${plan.expiryNote}`], ["Buyer plan — preferred", plan.preferred], ["Buyer plan — CALL", sideText(plan.call)], ["Buyer plan — PUT", sideText(plan.put)], ["Buyer plan — OI exit (CALL)", plan.call.oiExit], ["Buyer plan — OI exit (PUT)", plan.put.oiExit], ["Buyer plan — time stop", plan.timeStop], ["Buyer plan — no-trade", plan.noTrade.join("; ") || "None"]].map(([k, v]) => ({ Field: k, Value: v })) : []),
@@ -116,9 +132,16 @@ export function AskAnalyst() {
         </CardHeader>
         <CardContent className="space-y-3">
           <form className="flex gap-2" onSubmit={e => { e.preventDefault(); analyse(); }}>
-            <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Enter symbol — e.g. NIFTY, SENSEX, NIFTYIT, BANKNIFTY, RELIANCE" className="h-11 text-base" />
+            <Input aria-label="Stock or index" value={q} onChange={e => setQ(e.target.value)} placeholder="SWIGGY, company name, BSE code or index" className="h-11 text-base" />
             <Button type="submit" disabled={busy} className="h-11">{busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Search className="mr-1.5 h-4 w-4" />}Analyse</Button>
           </form>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="text-xs text-muted-foreground" htmlFor="aa-fno">F&O stocks · {FNO_STOCKS.length}</label>
+            <select id="aa-fno" aria-label="F&O stock" value="" onChange={e => { if (e.target.value) setQ(e.target.value); }} className="max-w-full rounded border border-border bg-background p-2 text-xs"><option value="">Select F&O stock</option>{FNO_STOCKS.map(s => <option key={s} value={s}>{s}</option>)}</select>
+          </div>
+          {!rep && !!matches.length && <div className="grid gap-1 sm:grid-cols-2" aria-label="Matching stocks">{matches.map(s => <Button key={s.fy} variant="outline" disabled={busy} onClick={() => analyse(s.fy)} className="h-auto justify-between gap-2 whitespace-normal py-2 text-left text-xs"><span className="min-w-0">{s.name}<span className="block text-muted-foreground">{s.fy} · {s.code}</span></span><Badge variant="outline">{isFnoStock(s.symbol) ? "F&O" : "Non-F&O"}</Badge></Button>)}</div>}
+          {lookupError && <p className="text-xs text-gold">{lookupError}</p>}
+          {reportError && <p role="alert" className="text-sm text-bear">{reportError}</p>}
           {!!recent.length && <div className="flex flex-wrap gap-1.5 text-[11px]"><span className="text-muted-foreground">Recently analysed:</span>
             {recent.map(([s, l]) => <span key={s} className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5">
               <button onClick={() => analyse(s)} className="font-semibold hover:text-gold">{s}</button><span className={tone(l[0]!.bias)}>{l[0]!.bias}</span>
@@ -141,6 +164,7 @@ export function AskAnalyst() {
           <section className="rounded-lg border border-gold/30 bg-panel p-4">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div><div className="text-xl font-bold">{r.name} <span className="text-sm text-muted-foreground">({r.symbol})</span></div>
+                {r.coverage && <div className="text-xs text-muted-foreground">{r.coverage.fy} · {r.coverage.kind} · F&O list as of {r.coverage.asOf} · {r.coverage.dailyBars} daily / {r.coverage.weeklyBars} weekly bars</div>}
                 <div className="text-2xl font-bold">₹{fmt(r.ltp ?? r.price)} {r.chgPct != null && <span className={`text-sm ${r.chgPct >= 0 ? "text-bull" : "text-bear"}`}>{r.chgPct >= 0 ? "+" : ""}{r.chgPct}%</span>}</div>
                 <div className="text-[10px] text-muted-foreground">Last completed daily candle {new Date(r.asOf).toLocaleDateString("en-IN")} · analysed {new Date().toLocaleString("en-IN")}</div></div>
               <div className="text-right"><div className={`text-lg font-bold ${tone(r.bias)}`}>{r.regime}</div>
@@ -176,13 +200,13 @@ export function AskAnalyst() {
               <div>Basis ₹{fmt(r.futures.basis)} ({r.futures.basisPct}%) · Volume {fmt(r.futures.volume)}</div>
               <div>OI {fmt(r.futures.oi)} · Prev OI {fmt(r.futures.pdoi)} · Change {r.futures.oiChgPct ?? "—"}%</div>
               <div className={`font-semibold ${tone(/Long build|covering/.test(r.futures.buildup) ? "BULL" : /Short build|unwinding/.test(r.futures.buildup) ? "BEAR" : "")}`}>{r.futures.buildup}</div><div className="text-muted-foreground">{r.futures.read}</div>
-            </> : <div className="text-muted-foreground">No futures contract found — stock is likely not in the F&O segment.</div>}</Sec>
+            </> : <div className="text-muted-foreground">{r.coverage?.futures ?? "Futures data unavailable — no classification inferred."}</div>}</Sec>
             <Sec title="Options / OI positioning">{r.options ? <>
               <div>Expiry {r.options.expiry} · PCR {r.options.pcr ?? "—"}</div>
               <div><mark className={r.options.callWall != null && r.options.buildup.contracts.some(c => c.type === "CE" && c.strike === r.options?.callWall && (c.oi ?? 0) > 0) ? `${oiHighlight} inline-block rounded px-1.5 py-0.5` : "bg-transparent text-bear"}>Call resistance (highest CE OI): {fmt(r.options.callWall)}</mark> · largest CE OI addition {fmt(r.options.callWriting)}</div>
               <div><mark className={r.options.putWall != null && r.options.buildup.contracts.some(c => c.type === "PE" && c.strike === r.options?.putWall && (c.oi ?? 0) > 0) ? `${oiHighlight} inline-block rounded px-1.5 py-0.5` : "bg-transparent text-bull"}>Put support (highest PE OI): {fmt(r.options.putWall)}</mark> · largest PE OI addition {fmt(r.options.putWriting)}</div>
               <div className="text-muted-foreground">{r.options.read}</div>
-            </> : <div className="text-muted-foreground">No option chain available.</div>}</Sec>
+            </> : <div className="text-muted-foreground">{r.coverage?.options ?? "No option chain available."}</div>}</Sec>
           </div>
 
           {r.options && <Sec title="Strike-level buildup — nearest expiry">

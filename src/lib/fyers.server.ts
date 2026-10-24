@@ -94,11 +94,11 @@ export async function fetchChain(token: string, underlying: string, strikecount:
 const ymd = (ms: number) => new Date(ms + 5.5 * 3600_000).toISOString().slice(0, 10);
 
 /** 15-minute candles for the last `days` calendar days. */
-export async function fetchCandles15(token: string, symbol: string, days = 12, resolution = "15"): Promise<Candle[]> {
+export async function fetchCandles15(token: string, symbol: string, days = 12, resolution = "15", offsetDays = 0): Promise<Candle[]> {
   const now = Date.now();
   const j = await fyersGet(token, "/data/history", {
     symbol, resolution, date_format: "1",
-    range_from: ymd(now - days * 86400_000), range_to: ymd(now), cont_flag: "1",
+    range_from: ymd(now - (days + offsetDays) * 86400_000), range_to: ymd(now - offsetDays * 86400_000), cont_flag: "1",
   });
   return (j.candles ?? []).map((c: number[]) => ({ t: c[0] * 1000, o: c[1], h: c[2], l: c[3], c: c[4], v: c[5] ?? 0 }));
 }
