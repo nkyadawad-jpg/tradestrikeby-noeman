@@ -5,6 +5,7 @@ import { analyzeStock, type AaReport } from "./aa-scan";
 import { resample, type Candle } from "./indicators";
 import { aaFutures, loadAaHistory, matchAaInstruments } from "./aa-instruments";
 import { isFnoStock, FNO_LIST_AS_OF } from "./fno-universe";
+import { errCompleted } from "./err-candles";
 
 export type { AaReport };
 export type AaNews = { title: string; source: string; link: string; date: string; category: string; impact: "POSITIVE" | "NEGATIVE" | "NEUTRAL"; why: string };
@@ -73,14 +74,16 @@ export const analyzeAsk = createServerFn({ method: "POST" })
     try {
       const { aaDirectory } = await import("./aa-instruments.server");
       const isIndex = eq.endsWith("-INDEX") && !sym.includes(":");
-      const candidates = isIndex ? [] : matchAaInstruments((await Promise.all([aaDirectory("NSE_CM"), aaDirectory("BSE_CM")])).flat(), sym);
+      const equities = isIndex ? [] : (await Promise.all([aaDirectory("NSE_CM"), aaDirectory("BSE_CM")])).flat();
+      const candidates = matchAaInstruments(equities, sym);
       const exact = candidates.filter(r => r.symbol === sym || r.fy === sym || `${r.exchange}:${r.symbol}` === sym || r.code === sym);
       const instrument = exact[0] ?? (candidates.length === 1 ? candidates[0] : undefined);
       if (!isIndex && !instrument) return { report: null, ai: null, error: "Select the matching NSE or BSE stock from the search results.", aiError: null };
       if (instrument) { eq = instrument.fy; sym = instrument.symbol; }
       const daily = dropForming(await loadAaHistory(offset => f.fetchCandles15(token, eq, 360, "D", offset)), now);
       if (daily.length < 60) return { report: null, ai: null, error: `Not enough FYERS history for ${sym} — check the symbol.`, aiError: null };
-      const weekly = resample(daily, "weekly").slice(0, -1);
+      const weekly = errCompleted(resample(daily, "weekly"), 7 * 86400_000, now);
+      if (weekly.length < 20) return { report: null, ai: null, error: `Only ${weekly.length} completed weekly candles available for ${sym}; the report needs 20.`, aiError: null };
       let nifty: Candle[] = []; try { nifty = await f.fetchDailyLong(token, "NSE:NIFTY50-INDEX", 60); } catch { /* optional */ }
       let ltp: number | null = null, chgPct: number | null = null, name = instrument?.name ?? sym;
       try { const q = (await f.fetchQuotes(token, [eq]))[eq]; if (q) { ltp = q.lp; chgPct = q.chp; name = q.name ?? sym; } } catch { /* fallback to close */ }
@@ -91,9 +94,12 @@ export const analyzeAsk = createServerFn({ method: "POST" })
       const futRoot = sym === "NIFTY50" ? "NIFTY" : sym;
       const futEx = eq.startsWith("BSE:") ? "BSE" : "NSE";
       let futuresIssue = "", optionsIssue = "";
+      // A BSE cash listing can share NSE stock derivatives; match the ISIN, never a similar company name.
+      const derivativesInstrument = instrument?.exchange === "BSE" && instrument.isin ? equities.find(r => r.exchange === "NSE" && r.isin === instrument.isin && isFnoStock(r.symbol)) ?? instrument : instrument;
+      const derivativeEq = derivativesInstrument?.fy ?? eq;
       const contractSymbols: string[] = [];
-      if (instrument) {
-        try { contractSymbols.push(...aaFutures(await aaDirectory(eq.startsWith("BSE:") ? "BSE_FO" : "NSE_FO"), instrument, now).map(r => r.fy).slice(0, 3)); } catch { futuresIssue = "Contract directory unavailable; attempted standard expiry symbols."; }
+      if (derivativesInstrument) {
+        try { contractSymbols.push(...aaFutures(await aaDirectory(derivativeEq.startsWith("BSE:") ? "BSE_FO" : "NSE_FO"), derivativesInstrument, now).map(r => r.fy).slice(0, 3)); } catch { futuresIssue = "Contract directory unavailable; attempted standard expiry symbols."; }
       }
       for (let k = 0; k < 3 && (!instrument || !contractSymbols.length); k++) {
         const dt = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() + k, 1));
@@ -106,7 +112,7 @@ export const analyzeAsk = createServerFn({ method: "POST" })
       }
       let chain: Parameters<typeof analyzeStock>[0]["chain"] = null;
       // Fetch the option chain even if the futures quote failed (indices always have options)
-      try { const ch = await f.fetchChain(token, eq, 10); if (ch.rows.length) chain = { expiry: ch.expiries[0]?.label ?? "", expiryTs: ch.expiries[0]?.ts ?? null, rows: ch.rows }; } catch { optionsIssue = "Fyers option-chain data unavailable for this instrument; no OI values assumed."; }
+      try { const ch = await f.fetchChain(token, derivativeEq, 10); if (ch.rows.length) chain = { expiry: ch.expiries[0]?.label ?? "", expiryTs: ch.expiries[0]?.ts ?? null, rows: ch.rows }; } catch { optionsIssue = "Fyers option-chain data unavailable for this instrument; no OI values assumed."; }
       const report = analyzeStock({ symbol: sym, name, daily, weekly, nifty, ltp, chgPct, fut, chain });
       if (!report) return { report: null, ai: null, error: "Insufficient data to analyse.", aiError: null };
       report.coverage = { exchange: eq.startsWith("BSE:") ? "BSE" : "NSE", fy: eq, kind: isIndex ? "Index" : isFnoStock(sym) ? "F&O" : "Non-F&O", asOf: FNO_LIST_AS_OF, dailyBars: daily.length, weeklyBars: weekly.length, futures: fut ? "Available" : futuresIssue || "No futures contract data returned by Fyers.", options: chain ? "Available" : optionsIssue || "No option contracts returned by Fyers." };
