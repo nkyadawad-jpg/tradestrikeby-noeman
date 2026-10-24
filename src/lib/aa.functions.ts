@@ -3,6 +3,8 @@ import { getCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { analyzeStock, type AaReport } from "./aa-scan";
 import { resample, type Candle } from "./indicators";
+import { aaFutures, loadAaHistory, matchAaInstruments } from "./aa-instruments";
+import { isFnoStock, FNO_LIST_AS_OF } from "./fno-universe";
 
 export type { AaReport };
 export type AaNews = { title: string; source: string; link: string; date: string; category: string; impact: "POSITIVE" | "NEGATIVE" | "NEUTRAL"; why: string };
@@ -52,19 +54,35 @@ const brief = (r: AaReport) => JSON.stringify({
   bull: r.bull, bear: r.bear, conflicts: r.conflicts,
 });
 
+export const searchAskInstruments = createServerFn({ method: "GET" })
+  .inputValidator(i => z.object({ q: z.string().trim().min(1).max(80) }).parse(i))
+  .handler(async ({ data }) => {
+    const { aaDirectory } = await import("./aa-instruments.server");
+    const rows = (await Promise.all([aaDirectory("NSE_CM"), aaDirectory("BSE_CM")])).flat();
+    return matchAaInstruments(rows, data.q);
+  });
+
 export const analyzeAsk = createServerFn({ method: "POST" })
-  .inputValidator(i => z.object({ symbol: z.string().trim().min(1).max(30).regex(/^[A-Za-z0-9&\-_.]+$/) }).parse(i))
+  .inputValidator(i => z.object({ symbol: z.string().trim().min(1).max(80).regex(/^[A-Za-z0-9&\-_.: ]+$/) }).parse(i))
   .handler(async ({ data }): Promise<{ report: AaReport | null; ai: AaAi; error: string | null; aiError: string | null }> => {
     const f = await import("./fyers.server");
     const token = getCookie(f.TOKEN_COOKIE);
     if (!token) return { report: null, ai: null, error: "Fyers not connected — click Connect Fyers and log in (daily).", aiError: null };
-    const sym = data.symbol.toUpperCase(), eq = f.toFyersUnderlying(sym), now = Date.now();
+    let sym = data.symbol.toUpperCase(), eq = f.toFyersUnderlying(sym);
+    const now = Date.now();
     try {
-      const daily = dropForming(await f.fetchDailyLong(token, eq, 1440), now);
+      const { aaDirectory } = await import("./aa-instruments.server");
+      const isIndex = eq.endsWith("-INDEX") && !sym.includes(":");
+      const candidates = isIndex ? [] : matchAaInstruments((await Promise.all([aaDirectory("NSE_CM"), aaDirectory("BSE_CM")])).flat(), sym);
+      const exact = candidates.filter(r => r.symbol === sym || r.fy === sym || `${r.exchange}:${r.symbol}` === sym || r.code === sym);
+      const instrument = exact[0] ?? (candidates.length === 1 ? candidates[0] : undefined);
+      if (!isIndex && !instrument) return { report: null, ai: null, error: "Select the matching NSE or BSE stock from the search results.", aiError: null };
+      if (instrument) { eq = instrument.fy; sym = instrument.symbol; }
+      const daily = dropForming(await loadAaHistory(offset => f.fetchCandles15(token, eq, 360, "D", offset)), now);
       if (daily.length < 60) return { report: null, ai: null, error: `Not enough FYERS history for ${sym} — check the symbol.`, aiError: null };
       const weekly = resample(daily, "weekly").slice(0, -1);
       let nifty: Candle[] = []; try { nifty = await f.fetchDailyLong(token, "NSE:NIFTY50-INDEX", 60); } catch { /* optional */ }
-      let ltp: number | null = null, chgPct: number | null = null, name = sym;
+      let ltp: number | null = null, chgPct: number | null = null, name = instrument?.name ?? sym;
       try { const q = (await f.fetchQuotes(token, [eq]))[eq]; if (q) { ltp = q.lp; chgPct = q.chp; name = q.name ?? sym; } } catch { /* fallback to close */ }
       // Nearest-expiry futures: try this month, then next month
       let fut: Parameters<typeof analyzeStock>[0]["fut"] = null;
@@ -72,16 +90,26 @@ export const analyzeAsk = createServerFn({ method: "POST" })
       // SENSEX/BANKEX futures trade on BSE; NIFTY50 alias maps to NIFTY futures
       const futRoot = sym === "NIFTY50" ? "NIFTY" : sym;
       const futEx = eq.startsWith("BSE:") ? "BSE" : "NSE";
-      for (let k = 0; k < 2 && !fut; k++) {
+      let futuresIssue = "", optionsIssue = "";
+      const contractSymbols: string[] = [];
+      if (instrument) {
+        try { contractSymbols.push(...aaFutures(await aaDirectory(eq.startsWith("BSE:") ? "BSE_FO" : "NSE_FO"), instrument, now).map(r => r.fy).slice(0, 3)); } catch { futuresIssue = "Contract directory unavailable; attempted standard expiry symbols."; }
+      }
+      for (let k = 0; k < 3 && (!instrument || !contractSymbols.length); k++) {
         const dt = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() + k, 1));
         const fs = `${futEx}:${futRoot}${String(dt.getUTCFullYear()).slice(2)}${MON[dt.getUTCMonth()]}FUT`;
-        try { const dp = await f.fetchDepth(token, fs); if (dp?.ltp) fut = { symbol: fs, ltp: dp.ltp, chp: dp.chp, oi: dp.oi, pdoi: dp.pdoi, volume: dp.volume }; } catch { /* not F&O or expired */ }
+        contractSymbols.push(fs);
+      }
+      for (const fs of contractSymbols) {
+        if (fut) break;
+        try { const dp = await f.fetchDepth(token, fs); if (dp?.ltp) fut = { symbol: fs, ltp: dp.ltp, chp: dp.chp, oi: dp.oi, pdoi: dp.pdoi, volume: dp.volume }; } catch { futuresIssue = "Fyers did not return a futures quote; this does not change the F&O classification."; }
       }
       let chain: Parameters<typeof analyzeStock>[0]["chain"] = null;
       // Fetch the option chain even if the futures quote failed (indices always have options)
-      try { const ch = await f.fetchChain(token, eq, 10); if (ch.rows.length) chain = { expiry: ch.expiries[0]?.label ?? "", expiryTs: ch.expiries[0]?.ts ?? null, rows: ch.rows }; } catch { /* not F&O */ }
+      try { const ch = await f.fetchChain(token, eq, 10); if (ch.rows.length) chain = { expiry: ch.expiries[0]?.label ?? "", expiryTs: ch.expiries[0]?.ts ?? null, rows: ch.rows }; } catch { optionsIssue = "Fyers option-chain data unavailable for this instrument; no OI values assumed."; }
       const report = analyzeStock({ symbol: sym, name, daily, weekly, nifty, ltp, chgPct, fut, chain });
       if (!report) return { report: null, ai: null, error: "Insufficient data to analyse.", aiError: null };
+      report.coverage = { exchange: eq.startsWith("BSE:") ? "BSE" : "NSE", fy: eq, kind: isIndex ? "Index" : isFnoStock(sym) ? "F&O" : "Non-F&O", asOf: FNO_LIST_AS_OF, dailyBars: daily.length, weeklyBars: weekly.length, futures: fut ? "Available" : futuresIssue || "No futures contract data returned by Fyers.", options: chain ? "Available" : optionsIssue || "No option contracts returned by Fyers." };
 
       // News + AI narrative (headlines from Google News RSS; AI never invents news)
       let aiOut: AaAi = null, aiError: string | null = null;

@@ -11,6 +11,7 @@ export type Opt = { expiry: string; pcr: number | null; callWall: number | null;
 export type Level = { label: string; price: number; kind: "support" | "resistance" | "trigger" | "invalidation" | "target" };
 
 export type AaReport = {
+  coverage?: { exchange: string; fy: string; kind: "Index" | "F&O" | "Non-F&O"; asOf: string; dailyBars: number; weeklyBars: number; futures: string; options: string };
   symbol: string; name: string; asOf: number; price: number; ltp: number | null; chgPct: number | null;
   regime: string; bias: Bias; riskLevel: "LOW" | "MODERATE" | "HIGH";
   daily: { trend: string; structure: string; supports: number[]; resistances: number[]; notes: string[] };
