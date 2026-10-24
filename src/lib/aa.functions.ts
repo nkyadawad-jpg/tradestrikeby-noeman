@@ -77,8 +77,10 @@ export const analyzeAsk = createServerFn({ method: "POST" })
       const equities = isIndex ? [] : (await Promise.all([aaDirectory("NSE_CM"), aaDirectory("BSE_CM")])).flat();
       const candidates = matchAaInstruments(equities, sym);
       const exact = candidates.filter(r => r.symbol === sym || r.fy === sym || `${r.exchange}:${r.symbol}` === sym || r.code === sym);
-      const instrument = exact[0] ?? (candidates.length === 1 ? candidates[0] : undefined);
-      if (!isIndex && !instrument) return { report: null, ai: null, error: "Select the matching NSE or BSE stock from the search results.", aiError: null };
+      // Same company listed on NSE and BSE shares an ISIN: prefer the NSE listing (sorted first).
+      const sameCompany = candidates.length > 0 && new Set(candidates.map(r => r.isin || r.fy)).size === 1;
+      const instrument = exact[0] ?? (sameCompany ? candidates[0] : undefined);
+      if (!isIndex && !instrument) return { report: null, ai: null, error: candidates.length ? "Several stocks match — tap the exact NSE or BSE stock from the list below." : `No NSE or BSE stock found for "${sym}". Try the NSE symbol (e.g. SWIGGY), company name or BSE code.`, aiError: null };
       if (instrument) { eq = instrument.fy; sym = instrument.symbol; }
       const daily = dropForming(await loadAaHistory(offset => f.fetchCandles15(token, eq, 360, "D", offset)), now);
       if (daily.length < 60) return { report: null, ai: null, error: `Not enough FYERS history for ${sym} — check the symbol.`, aiError: null };
