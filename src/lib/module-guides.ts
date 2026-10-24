@@ -148,10 +148,10 @@ export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
     "Builds a single-stock research report combining price structure, technicals, derivatives positioning, market comparison and recent headlines.",
     "Offers conditional bullish and bearish scenarios, plus follow-up questions grounded in that report.",
   ], [
-    "Enter an NSE stock symbol. Uses Fyers live quotes, completed Daily/Weekly candles, available futures/option data and NIFTY history.",
+    "Search company name, NSE symbol or BSE code and select the exchange-specific Fyers instrument. The F&O selector uses the shared maintained stock list, not an assumed count of 250. Uses Fyers quotes, completed Daily/Weekly candles and available derivatives data.",
     "Recent Google News headlines supply the news review. AI summarises those headlines and the report; it is not a separate official company-announcement feed.",
   ], [
-    "Reads trends, support/resistance, EMA/RSI/MACD/stochastic, volume/volatility, relative strength, futures premium/OI change, option PCR and highest-OI walls.",
+    "Reads trends, support/resistance, EMA/RSI/MACD/stochastic, volume/volatility, relative strength, futures premium/OI change, option PCR and highest-OI walls. Futures are resolved from actual unexpired Fyers contracts; missing quotes or chains never relabel a stock as Non-F&O. At least 60 daily and 20 weekly candles are required; pre-listing history gaps do not discard available recent candles.",
     "Option long buildup means premium rises with OI; short buildup means premium falls with rising OI. Highest long/short strikes are ranked by OI additions among fetched strikes, using matched daily changes and no invented missing values.",
   ], [
     "Shows regime, bias, technical score, confidence, risk, conflicts, news, key levels, bullish/bearish triggers/targets/invalidation and tradeability.",

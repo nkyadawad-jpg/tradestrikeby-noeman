@@ -15,7 +15,7 @@ export function matchAaInstruments(rows: AaInstrument[], query: string, limit = 
   const q = query.trim().toUpperCase();
   if (!q) return [];
   const rank = (r: AaInstrument) => r.fy === q || `${r.exchange}:${r.symbol}` === q ? 0 : r.symbol === q || r.code === q ? 1 : r.symbol.startsWith(q) ? 2 : 3;
-  return rows.filter(r => [r.fy, r.symbol, r.name.toUpperCase(), r.code].some(v => v.includes(q))).sort((a, b) => rank(a) - rank(b) || a.exchange.localeCompare(b.exchange) || a.symbol.localeCompare(b.symbol)).slice(0, limit);
+  return rows.filter(r => [r.fy, r.symbol, r.name.toUpperCase(), r.code].some(v => v.includes(q))).sort((a, b) => rank(a) - rank(b) || (a.exchange === "NSE" ? 0 : 1) - (b.exchange === "NSE" ? 0 : 1) || a.symbol.localeCompare(b.symbol)).slice(0, limit);
 }
 export function aaFutures(rows: AaInstrument[], equity: AaInstrument, now: number) {
   return rows.filter(r => r.fy.endsWith("FUT") && (r.expiry ?? 0) > now && (r.underlying === equity.underlying || r.symbol === equity.symbol)).sort((a, b) => (a.expiry ?? 0) - (b.expiry ?? 0));
