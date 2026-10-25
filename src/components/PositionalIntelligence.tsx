@@ -17,6 +17,7 @@ import { ExportButtons } from "@/components/ExportButtons";
 import { TradePoster } from "@/components/TradePoster";
 import { PtiPosterEvidence } from "@/components/PtiPosterEvidence";
 import { downloadXlsx, stamp } from "@/lib/exporters";
+import { parsePtiResults, parsePtiMemory, writePtiStorage, type PtiMemoryRecord } from "@/lib/pti-storage";
 
 const BATCH = 10;
 const FNO_SET = new Set<string>(FNO_STOCKS);
@@ -28,7 +29,7 @@ const MEM_KEY = "pti-memory", RES_KEY = "pti-results";
 
 type Life = "DETECTED" | "CONFIRMED" | "ENTERED" | "ACTIVE" | "TARGET / MOMENTUM" | "WEAKENING" | "EXITED" | "INVALIDATED";
 const LIFE: Life[] = ["DETECTED", "CONFIRMED", "ENTERED", "ACTIVE", "TARGET / MOMENTUM", "WEAKENING", "EXITED", "INVALIDATED"];
-type MemRec = { id: string; detectedAt: number; life: Life; r: PtiResult; outcome?: Outcome; updatedAt?: number };
+type MemRec = PtiMemoryRecord;
 
 const actCls = (a: string) => a.startsWith("ENTER") ? "border-bull/30 bg-bull/15 text-bull" : a === "INVALIDATED" ? "border-bear/30 bg-bear/15 text-bear" : a.startsWith("WAIT") ? "border-gold/30 bg-gold/15 text-gold" : "text-muted-foreground";
 const dirCls = (d: string) => (d === "BULL" ? "text-bull" : "text-bear");
@@ -93,12 +94,26 @@ export function PositionalIntelligence() {
   const [memF, setMemF] = useState("all");
   const [tracking, setTracking] = useState(false);
   const stop = useRef(false), tableRef = useRef<HTMLDivElement>(null), memRef = useRef<HTMLDivElement>(null);
+  const storageWarned = useRef(false);
+  const persist = (key: string, rows: unknown[]) => {
+    let saved = false;
+    try { saved = writePtiStorage(localStorage, key, rows); } catch { /* storage can be unavailable */ }
+    if (!saved && !storageWarned.current) {
+      storageWarned.current = true;
+      toast.warning("Device storage is full or unavailable. Results remain visible, but this scan may not be saved.");
+    }
+  };
 
   useEffect(() => {
     status().then(s => setConnected(!!s.connected)).catch(() => {});
-    try { setMem(JSON.parse(localStorage.getItem(MEM_KEY) ?? "[]")); setRes(JSON.parse(localStorage.getItem(RES_KEY) ?? "[]")); } catch { /* ignore */ }
+    try {
+      const memory = parsePtiMemory(localStorage.getItem(MEM_KEY));
+      const results = parsePtiResults(localStorage.getItem(RES_KEY));
+      setMem(memory.rows); setRes(results.rows);
+      if (memory.skipped || results.skipped) toast.warning("Some older saved setups are incomplete and cannot be displayed. Run a fresh scan; the original saved data has not been deleted.");
+    } catch { /* keep the scanner usable when device storage is unavailable */ }
   }, [status]);
-  const saveMem = (m: MemRec[]) => { setMem(m); localStorage.setItem(MEM_KEY, JSON.stringify(m)); };
+  const saveMem = (m: MemRec[]) => { setMem(m); persist(MEM_KEY, m); };
 
   function remember(found: PtiResult[]) {
     setMem(prev => {
@@ -108,7 +123,7 @@ export function PositionalIntelligence() {
         if (dup) continue;
         next.unshift({ id: `${r.symbol}-${r.direction}-${r.asOf}`, detectedAt: Date.now(), life: r.action.startsWith("ENTER") ? "CONFIRMED" : "DETECTED", r });
       }
-      localStorage.setItem(MEM_KEY, JSON.stringify(next));
+      persist(MEM_KEY, next);
       return next;
     });
   }
@@ -125,7 +140,7 @@ export function PositionalIntelligence() {
         setProg({ done: Math.min(items.length, i + BATCH), total: items.length });
       }
     } catch (e) { toast.error(e instanceof Error ? e.message : "Scan failed"); }
-    finally { setBusy(false); localStorage.setItem(RES_KEY, JSON.stringify(all)); }
+    finally { setBusy(false); persist(RES_KEY, all); }
   }
 
   async function updateOutcomes() {
