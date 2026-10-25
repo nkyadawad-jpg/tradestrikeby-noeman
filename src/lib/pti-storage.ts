@@ -35,7 +35,7 @@ export type PtiMemoryRecord = {
 };
 const outcome = z.object({
   r1: num.nullable(), r3: num.nullable(), r5: num.nullable(), r10: num.nullable(), r20: num.nullable(), r1m: num.nullable(), r3m: num.nullable(),
-  mfe: num, mae: num, high: num, low: num, daysToMfe: num, invalidated: z.boolean(), now: num,
+  mfe: num, mae: num, high: num.nullable(), low: num.nullable(), daysToMfe: num, invalidated: z.boolean(), now: num.nullable(), sessions: num,
 }).passthrough();
 const memorySchema = z.object({
   id: text, detectedAt: num, life: z.enum(["DETECTED", "CONFIRMED", "ENTERED", "ACTIVE", "TARGET / MOMENTUM", "WEAKENING", "EXITED", "INVALIDATED"]),
