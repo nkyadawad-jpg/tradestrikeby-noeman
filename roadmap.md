@@ -52,3 +52,5 @@
 - [x] Add auditable option-strike long/short buildup rankings to Ask Analyst and its exports; ten classification/ranking tests pass (live Fyers data not verified).
 - [x] ADX Setup module (tab adx): Daily+1H Wilder ADX/DI engine, states, reversal ladder, alignment/strength scores, universe 250–all, Excel/JPEG.
 - [x] Early Reversal Radar module (live Fyers scan unverified)
+
+- [x] Repair positional module opening from incompatible saved results, guard storage failures, and isolate scanner errors from the whole page. Original crash reproduced then verified recovered; 24 tests pass; all RSI categories and other scanner navigation checked. Real PTI/RSI scan attempts return missing-Fyers connection; live-market result verification remains blocked by unavailable Fyers session.
