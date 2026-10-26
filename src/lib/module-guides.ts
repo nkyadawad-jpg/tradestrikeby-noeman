@@ -28,7 +28,7 @@ export const MODULE_GUIDES: Record<string, ModuleExplanationContent> = {
     "Regular and hidden are calculated separately. Price-based comparisons use price as reference. Oscillator pairs use the canonical first oscillator (RSI for RSI/MACD); reverse labels share the same event and direction.",
   ], [
     "Open each finding for price candles, exact compared indicator lines, matched swing values, timestamps and an explanation of the rule.",
-    "View-only direction/type/status/instrument/combination/magnitude filters never select timeframes. Summary totals deduplicate reverse RSI/MACD labels.",
+    "View-only timeframe/comparison/direction/type/status/instrument/magnitude filters narrow results without changing the scan. Summary totals deduplicate reverse RSI/MACD labels.",
     "Original on-device discovery time and evidence are retained. Provisional confirmation or disappearance adds an observation instead of rewriting history. History charts and Excel/JPEG/Sticky Notes are snapshots, not continuously updated feeds.",
     "Diagnostics distinguish truly empty evaluated timeframes from insufficient, stale or failed data. Freshness uses weekday sessions; exchange holidays can require manual review. Scans are manual, not a background monitoring service.",
   ]),
