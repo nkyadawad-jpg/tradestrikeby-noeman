@@ -1,0 +1,15 @@
+import { describe, it, expect } from 'vitest';
+import { miBreadth, miBuildup, miCashInsight, miContribution, miCorrelation, miGrowth, miNumber, parseMiCash, parseMiPositions, miTechnicals } from './mii-engine';
+describe('Market Intelligence data integrity', () => {
+  it('keeps missing numeric values unavailable, never zero', () => { expect(miNumber(null)).toBeNull(); expect(miNumber('')).toBeNull(); expect(miNumber('   ')).toBeNull(); expect(miNumber('1,200.5')).toBe(1200.5); expect(miNumber(0)).toBe(0); });
+  it('uses actual reported FII DII cash figures and reporting date', () => { expect(parseMiCash([{category:'FII/FPI', date:'30-Oct-2026', buyValue:'10,000', sellValue:'12,000', netValue:'-2,000'}])).toEqual([{participant:'FII',date:'30-Oct-2026',purchases:10000,sales:12000,net:-2000,provisional:true}]); });
+  it('does not invent incomplete cash rows', () => { expect(parseMiCash([{category:'DII',date:'x',buyValue:10,sellValue:5}])).toEqual([]); });
+  it('separates participant positions from broker holdings', () => { expect(parseMiPositions('Participant report\nClient Type,Future Index Long,Future Index Short\nFII,120,80\nPro,40,60', '2026-10-30')).toEqual([{date:'2026-10-30',participant:'FII',instrument:'Index Futures',long:120,short:80,net:40,ratio:1.5},{date:'2026-10-30',participant:'Proprietary',instrument:'Index Futures',long:40,short:60,net:-20,ratio:2/3}]); });
+  it('classifies futures using both price and OI', () => { expect(miBuildup(1,10)).toBe('Long buildup'); expect(miBuildup(-1,10)).toBe('Short buildup'); expect(miBuildup(1,-10)).toBe('Short covering'); expect(miBuildup(-1,-10)).toBe('Long unwinding'); expect(miBuildup(1,null)).toBe('Unavailable'); });
+  it('cannot compute contribution without official weights', () => { expect(miContribution(25000,null,3)).toBeNull(); expect(miContribution(25000,10,2)).toBe(50); });
+  it('does not infer growth when previous profit is a loss', () => { expect(miGrowth(100,-50)).toBeNull(); expect(miGrowth(120,100)).toBe(20); });
+  it('requires matched same-date institutional reports', () => { expect(miCashInsight([{participant:'FII',date:'x',purchases:10,sales:20,net:-10,provisional:true},{participant:'DII',date:'y',purchases:20,sales:10,net:10,provisional:true}])).toContain('required'); });
+  it('counts only returned quotes in breadth coverage', () => { expect(miBreadth([{pct:1},{pct:-1},{pct:0},{pct:null}] as Parameters<typeof miBreadth>[0])).toEqual({advances:1,declines:1,unchanged:1,covered:3,total:4,ratio:1}); });
+  it('requires five paired observations for correlation', () => { expect(miCorrelation([{x:1,y:1}])).toBeNull(); expect(miCorrelation([1,2,3,4,5].map(x=>({x,y:-x})))).toBe(-1); });
+  it('does not fabricate 52-week range from short history', () => { expect(miTechnicals([{t:1,o:10,h:11,l:9,c:10,v:100}]).high52).toBeNull(); });
+});
