@@ -59,6 +59,33 @@ export type Database = {
         }
         Relationships: []
       }
+      mii_exchange_daily: {
+        Row: {
+          captured_at: string
+          cash: Json
+          indices: Json
+          positions: Json
+          report_date: string
+          sources: Json
+        }
+        Insert: {
+          captured_at?: string
+          cash?: Json
+          indices?: Json
+          positions?: Json
+          report_date: string
+          sources?: Json
+        }
+        Update: {
+          captured_at?: string
+          cash?: Json
+          indices?: Json
+          positions?: Json
+          report_date?: string
+          sources?: Json
+        }
+        Relationships: []
+      }
       mii_snapshots: {
         Row: {
           captured_at: string

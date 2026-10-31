@@ -23,7 +23,7 @@ export async function miCashData() {
 }
 export async function miPositionData(date: string) {
   const compact = date.slice(8, 10) + date.slice(5, 7) + date.slice(0, 4);
-  const out = await miDataset('NSE participant open positions • contracts', `https://nsearchives.nseindia.com/content/nsccl/fao_participant_oi_${compact}.csv`, 'End of day', text => parseMiPositions(text, date), 3600000);
+  const out = await miDataset('NSE participant open positions • contracts', `https://archives.nseindia.com/content/nsccl/fao_participant_oi_${compact}.csv`, 'End of day', text => parseMiPositions(text, date), 3600000);
   out.source.reportDate = out.rows.length ? date : null; return out;
 }
 export async function miConstituents() {
