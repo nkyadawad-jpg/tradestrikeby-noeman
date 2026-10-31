@@ -5,4 +5,4 @@ export const Route=createFileRoute('/api/public/market-intelligence-daily')({ser
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
   const {archiveMarketSession}=await import('@/lib/mii-archive.server');
   try{return Response.json(await archiveMarketSession(supabaseAdmin));}catch{return Response.json({saved:false,error:'Official source archive unavailable.'},{status:503});}
-}}});
+}}}});
