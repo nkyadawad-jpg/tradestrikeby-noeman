@@ -38,6 +38,48 @@ export type Database = {
         }
         Relationships: []
       }
+      mii_ai_access: {
+        Row: {
+          blocked_status: number
+          owner_key: string
+          reason: string
+          updated_at: string
+        }
+        Insert: {
+          blocked_status: number
+          owner_key: string
+          reason: string
+          updated_at?: string
+        }
+        Update: {
+          blocked_status?: number
+          owner_key?: string
+          reason?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      mii_snapshots: {
+        Row: {
+          captured_at: string
+          owner_key: string
+          snapshot: Json
+          snapshot_key: string
+        }
+        Insert: {
+          captured_at?: string
+          owner_key: string
+          snapshot: Json
+          snapshot_key: string
+        }
+        Update: {
+          captured_at?: string
+          owner_key?: string
+          snapshot?: Json
+          snapshot_key?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

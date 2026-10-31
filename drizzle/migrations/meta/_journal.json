@@ -8,6 +8,13 @@
       "when": 1791842862002,
       "tag": "0000_create_hhhl_private_history",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793469960056,
+      "tag": "0001_market_intelligence_history",
+      "breakpoints": true
     }
   ]
 }
