@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiPublicFyersCallbackRouteImport } from './routes/api/public/fyers-callback'
 import { Route as ApiPublicFyersLoginRouteImport } from './routes/api/public/fyers-login'
+import { Route as ApiPublicMarketIntelligenceDailyRouteImport } from './routes/api/public/market-intelligence-daily'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,36 +29,58 @@ const ApiPublicFyersLoginRoute = ApiPublicFyersLoginRouteImport.update({
   path: '/api/public/fyers-login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMarketIntelligenceDailyRoute =
+  ApiPublicMarketIntelligenceDailyRouteImport.update({
+    id: '/api/public/market-intelligence-daily',
+    path: '/api/public/market-intelligence-daily',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/public/fyers-callback': typeof ApiPublicFyersCallbackRoute
   '/api/public/fyers-login': typeof ApiPublicFyersLoginRoute
+  '/api/public/market-intelligence-daily': typeof ApiPublicMarketIntelligenceDailyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/public/fyers-callback': typeof ApiPublicFyersCallbackRoute
   '/api/public/fyers-login': typeof ApiPublicFyersLoginRoute
+  '/api/public/market-intelligence-daily': typeof ApiPublicMarketIntelligenceDailyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/public/fyers-callback': typeof ApiPublicFyersCallbackRoute
   '/api/public/fyers-login': typeof ApiPublicFyersLoginRoute
+  '/api/public/market-intelligence-daily': typeof ApiPublicMarketIntelligenceDailyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/public/fyers-callback' | '/api/public/fyers-login'
+  fullPaths:
+    | '/'
+    | '/api/public/fyers-callback'
+    | '/api/public/fyers-login'
+    | '/api/public/market-intelligence-daily'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/public/fyers-callback' | '/api/public/fyers-login'
+  to:
+    | '/'
+    | '/api/public/fyers-callback'
+    | '/api/public/fyers-login'
+    | '/api/public/market-intelligence-daily'
   id:
-    '__root__' | '/' | '/api/public/fyers-callback' | '/api/public/fyers-login'
+    | '__root__'
+    | '/'
+    | '/api/public/fyers-callback'
+    | '/api/public/fyers-login'
+    | '/api/public/market-intelligence-daily'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiPublicFyersCallbackRoute: typeof ApiPublicFyersCallbackRoute
   ApiPublicFyersLoginRoute: typeof ApiPublicFyersLoginRoute
+  ApiPublicMarketIntelligenceDailyRoute: typeof ApiPublicMarketIntelligenceDailyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -83,6 +106,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFyersLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/market-intelligence-daily': {
+      id: '/api/public/market-intelligence-daily'
+      path: '/api/public/market-intelligence-daily'
+      fullPath: '/api/public/market-intelligence-daily'
+      preLoaderRoute: typeof ApiPublicMarketIntelligenceDailyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -90,6 +120,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiPublicFyersCallbackRoute: ApiPublicFyersCallbackRoute,
   ApiPublicFyersLoginRoute: ApiPublicFyersLoginRoute,
+  ApiPublicMarketIntelligenceDailyRoute: ApiPublicMarketIntelligenceDailyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
