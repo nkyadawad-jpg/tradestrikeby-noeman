@@ -30,6 +30,7 @@ import { EarlyReversalRadar } from "@/components/EarlyReversalRadar";
 import { EmaStrike } from "@/components/EmaStrike";
 import { DivergenceScanner } from "@/components/DivergenceScanner";
 import { AskAnalyst } from "@/components/AskAnalyst";
+import { MarketIntelligence } from "@/components/MarketIntelligence";
 import { ModuleExplanation } from "@/components/ModuleExplanation";
 import { MODULE_GUIDES, ELLIOTT_DAILY_GUIDE } from "@/lib/module-guides";
 import { toast, Toaster } from "sonner";
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/")({
   component: Screener,
   head: () => ({ meta: [
     { title: "TradeStrike.Ai — Market Research | Founded by NOEMAN YADAWAD" },
-    { name: "description", content: "TradeStrike.Ai, created and founded by NOEMAN YADAWAD: Indian stock and index research, divergence discovery, momentum, Elliott Wave, EMA, RSI and ADX setups. Educational analysis, not investment advice." },
+    { name: "description", content: "TradeStrike.Ai, created and founded by NOEMAN YADAWAD: Market Intelligence & Insights, official institutional activity, Indian stocks and indices, derivatives research, divergence, EMA, RSI and ADX setups. Educational analysis, not investment advice." },
     { property: "og:title", content: "TradeStrike.Ai — Created & Founded by NOEMAN YADAWAD" },
     { property: "og:description", content: "Indian market research and technical setups with clear risk levels. Educational use only; trading involves risk and outcomes are not guaranteed." },
     { property: "og:type", content: "website" },
@@ -47,7 +48,7 @@ export const Route = createFileRoute("/")({
   ] }),
 });
 
-const MODULE_IDS = ["home", "notes", "patterns", "papa", "obo", "mh", "ii", "ews", "aa", "hp", "ema", "isi", "fsi", "rsi", "adx", "rbb", "err", "ems", "div"];
+const MODULE_IDS = ["home", "notes", "patterns", "papa", "obo", "mh", "ii", "ews", "aa", "hp", "ema", "isi", "fsi", "rsi", "adx", "rbb", "err", "ems", "div", "mii"];
 
 function Screener() {
   const { theme } = useAppTheme();
@@ -89,6 +90,7 @@ function Screener() {
               <TabsTrigger value="home" className="h-9 px-3 text-xs"><Home className="mr-1.5 h-3.5 w-3.5" />Home</TabsTrigger>
               <TabsTrigger value="notes" className="h-9 px-3 text-xs data-[state=active]:text-gold"><StickyNote className="mr-1.5 h-3.5 w-3.5" />Sticky Notes</TabsTrigger>
               <TabsTrigger value="patterns" className="h-9 px-3 text-xs"><LineChart className="mr-1.5 h-3.5 w-3.5" />Chart pattern sheet</TabsTrigger>
+              <TabsTrigger value="mii" className="h-9 px-3 text-xs data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />Market Intelligence & Insights</TabsTrigger>
                 <TabsTrigger value="papa" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><Activity className="mr-1.5 h-3.5 w-3.5" />Price Sheet</TabsTrigger>
                 <TabsTrigger value="obo" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><CandlestickChart className="mr-1.5 h-3.5 w-3.5" />Option Breakouts</TabsTrigger>
                 <TabsTrigger value="mh" className="h-9 shrink-0 whitespace-nowrap rounded px-3 text-xs data-[state=active]:border data-[state=active]:border-gold/30 data-[state=active]:text-gold"><TrendingUp className="mr-1.5 h-3.5 w-3.5" />Momentum Hunter</TabsTrigger>
@@ -109,6 +111,7 @@ function Screener() {
           </div>
 
           <TabsContent value="notes" className="mt-4"><StickyNotes /></TabsContent>
+          <TabsContent value="mii" className="mt-4"><MarketIntelligence /></TabsContent>
           <TabsContent value="patterns" className="mt-4"><ChartPatternSheet /></TabsContent>
           <TabsContent value="div" className="mt-4"><DivergenceScanner /></TabsContent>
           <TabsContent value="papa" className="mt-4 grid gap-3 md:grid-cols-2">
