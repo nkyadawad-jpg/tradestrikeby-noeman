@@ -1,0 +1,12 @@
+import { useState } from 'react';
+import { useServerFn } from '@tanstack/react-start';
+import { Database } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { getMarketArchive } from '@/lib/mii-archive.functions';
+import type { MiCash } from '@/lib/mii-engine';
+export function MarketSessionArchive(){
+  const load=useServerFn(getMarketArchive),[rows,setRows]=useState<Awaited<ReturnType<typeof getMarketArchive>>>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[loaded,setLoaded]=useState(false);
+  async function refresh(){setBusy(true);setError('');try{setRows(await load({data:{limit:250}}));setLoaded(true);}catch(e){setError(e instanceof Error?e.message:'Archive unavailable.');}finally{setBusy(false);}}
+  function net(raw:unknown,participant:string){if(!Array.isArray(raw))return '—';const r=raw.find((r:Partial<MiCash>)=>r?.participant===participant);return typeof r?.net==='number'?r.net.toLocaleString('en-IN',{maximumFractionDigits:2}):'—';}
+  return <section className="mb-5 border-b border-border pb-5"><h3 className="mb-3 text-sm font-semibold">Official exchange session archive</h3><Button variant="outline" disabled={busy} onClick={()=>void refresh()}><Database className="mr-2 h-4 w-4"/>{busy?'Loading…':'Load official sessions'}</Button><p className="my-3 text-xs text-muted-foreground">Weekday capture around 9:00 pm IST; source publication dates remain authoritative. Only successfully retrieved sessions are stored. Partial coverage is not full MTD/YTD.</p>{error&&<p className="text-sm text-warn">{error}</p>}{loaded&&!rows.length&&<p className="text-sm text-muted-foreground">No official sessions archived yet. Collection begins after the scheduled callback is published.</p>}{rows.length>0&&<div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr className="border-b border-border"><th className="py-3">Report session</th><th>FII net · ₹ Cr</th><th>DII net · ₹ Cr</th><th>Retrieved</th></tr></thead><tbody>{rows.map(r=><tr key={r.report_date} className="border-b border-border"><td className="py-3">{r.report_date}</td><td>{net(r.cash,'FII')}</td><td>{net(r.cash,'DII')}</td><td>{new Date(r.captured_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</td></tr>)}</tbody></table></div>}</section>;
+}

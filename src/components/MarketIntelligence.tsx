@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ModuleExplanation } from './ModuleExplanation';
 import { MarketPriceChart, InstitutionalFlowChart } from './MarketIntelligenceChart';
+import { MarketSessionArchive } from './MarketSessionArchive';
 import { getMarketIntelligence, getMarketQuotes, getMarketChart, getMarketDerivatives, searchMarketContracts, marketIntelligenceHistory, marketAiReport } from '@/lib/mii.functions';
 import { MI_CATEGORIES, MI_GUIDE, type MiCategory } from '@/lib/mii-catalog';
 import { miBreadth, miRank, miCashInsight, miCorrelation, miGrowth, miAlertHit, type MiAlert, type MiDataset, type MiSource, type MiQuote, type MiSnapshot } from '@/lib/mii-engine';
@@ -66,7 +67,7 @@ export function MarketIntelligence() {
         {category==='F'&&<><QuoteTable rows={snapshot.global.rows} search={search} onSelect={setSelected}/><Provenance source={snapshot.global.source}/><Empty text="International benchmark prices are not invented or relabelled from CFDs. A permitted global exchange/data-provider feed is required. No global sentiment is generated from missing prices."/></>}
         {category==='G'&&<CommodityTerminal snapshot={snapshot} search={search}/>}
         {category==='H'&&<AiTerminal/>}
-        {category==='history'&&<HistoryTerminal/>}
+        {category==='history'&&<><MarketSessionArchive/><HistoryTerminal/></>}
         {category==='alerts'&&<AlertsTerminal rules={alertRules} onChange={setAlertRules} quotes={allQuotes}/>}
       </>}
       </div>
