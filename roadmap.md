@@ -1,5 +1,7 @@
 - [x] Add RSI + Bollinger Band + EMA Scanner module (tab rbb): pure engine src/lib/rbb-scan.ts, Fyers server fn src/lib/rbb.functions.ts, UI src/components/RbbScanner.tsx with All/Bullish/Bearish/Custom/Presets/History tabs, per-condition timeframes, AND/OR groups, FULL/PARTIAL/TRIGGERED/WATCHLIST statuses, device-stored presets and scan history. 8 engine tests pass; tab verified in browser, no errors. Live Fyers scan verification pending login.
 # Roadmap
+- [ ] Build independent Market Intelligence & Insights A–H terminal with official-source adapters, Fyers quotes/charts/derivatives, rankings, interpretation, history, alerts and AI; disclose inaccessible/licensed datasets.
+- [ ] Verify new terminal calculations and actual available-source workflows; live broker verification depends on active Fyers session.
 - [x] Repair Ask Analyst lookup using Fyers NSE/BSE directories, preserve recent candles across pre-listing gaps, resolve actual futures and disclose derivatives availability. SWIGGY NSE/BSE and BSE-code lookup verified in browser; 23 report/lookup/OI tests pass; build OK.
 - [ ] Verify SWIGGY live report, futures/options OI and downloaded report — blocked by missing active Fyers login; real SWIGGY analysis attempted and returned the connection requirement.
 - [x] Restrict current divergence findings to the last five completed bars per timeframe; 27 tests pass, preview scope verified, saved history preserved. Live Fyers validation remains blocked by login as noted below.
