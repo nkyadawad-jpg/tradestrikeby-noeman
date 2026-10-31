@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { miBreadth, miBuildup, miCashInsight, miContribution, miCorrelation, miGrowth, miNumber, parseMiCash, parseMiPositions, miTechnicals } from './mii-engine';
 describe('Market Intelligence data integrity', () => {
-  it('keeps missing numeric values unavailable, never zero', () => { expect(miNumber(null)).toBeNull(); expect(miNumber('')).toBeNull(); expect(miNumber('1,200.5')).toBe(1200.5); expect(miNumber(0)).toBe(0); });
+  it('keeps missing numeric values unavailable, never zero', () => { expect(miNumber(null)).toBeNull(); expect(miNumber('')).toBeNull(); expect(miNumber('   ')).toBeNull(); expect(miNumber('1,200.5')).toBe(1200.5); expect(miNumber(0)).toBe(0); });
   it('uses actual reported FII DII cash figures and reporting date', () => { expect(parseMiCash([{category:'FII/FPI', date:'30-Oct-2026', buyValue:'10,000', sellValue:'12,000', netValue:'-2,000'}])).toEqual([{participant:'FII',date:'30-Oct-2026',purchases:10000,sales:12000,net:-2000,provisional:true}]); });
   it('does not invent incomplete cash rows', () => { expect(parseMiCash([{category:'DII',date:'x',buyValue:10,sellValue:5}])).toEqual([]); });
   it('separates participant positions from broker holdings', () => { expect(parseMiPositions('Participant report\nClient Type,Future Index Long,Future Index Short\nFII,120,80\nPro,40,60', '2026-10-30')).toEqual([{date:'2026-10-30',participant:'FII',instrument:'Index Futures',long:120,short:80,net:40,ratio:1.5},{date:'2026-10-30',participant:'Proprietary',instrument:'Index Futures',long:40,short:60,net:-20,ratio:2/3}]); });

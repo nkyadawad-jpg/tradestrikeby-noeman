@@ -11,7 +11,16 @@ const symbolSchema = z.string().trim().min(1).max(80).regex(/^[A-Za-z0-9 &._:()-
 export const getMarketIntelligence = createServerFn({ method: 'GET' }).handler(async (): Promise<MiSnapshot> => {
   setResponseHeader('Cache-Control','private, no-store');
   const s = await import('./mii-sources.server');
-  const [cash, constituents, indices, stocks, calendar, announcements, results] = await Promise.all([s.miCashData(), s.miConstituents(), s.miIndexData(), s.miStockData(), s.miEvents(), s.miAnnouncements(), s.miResults()]);
+  const [cash, constituents, indices, initialStocks, calendar, announcements, results] = await Promise.all([s.miCashData(), s.miConstituents(), s.miIndexData(), s.miStockData(), s.miEvents(), s.miAnnouncements(), s.miResults()]);
+  let stocks=initialStocks;
+  if(!stocks.rows.length && constituents.rows.length){
+    const f=await import('./fyers.server'),token=getCookie(f.TOKEN_COOKIE);
+    if(token){
+      try{const rows=await brokerQuoteRows(token,constituents.rows.slice(0,50).map(c=>`NSE:${c.symbol}-EQ`));
+        stocks={rows:rows.map(r=>({...r,symbol:r.symbol.replace(/^NSE:/,'').replace(/-EQ$/,'')})),source:s.miSource('Fyers NIFTY 50 quotes','https://www.fyers.in','Quote snapshot',rows.some(r=>r.price!==null)?null:'No permitted quotes returned.')};
+      }catch{/* Keep the explicit official-source failure when broker access is unavailable. */}
+    }
+  }
   const reported = cash.rows[0]?.date, d = reported ? new Date(reported) : null;
   const date = d && Number.isFinite(d.getTime()) ? d.toISOString().slice(0,10) : new Date(Date.now()-86400000).toISOString().slice(0,10);
   const positions = await s.miPositionData(date);
@@ -42,7 +51,11 @@ export const getMarketQuotes = createServerFn({method:'POST'}).inputValidator(i=
   if(!token)return {rows:[] as MiQuote[],error:'Connect Fyers to load broker quotes.'};
   try {
     const symbols=data.symbols.map(s=>s.includes(':')?s:f.toFyersUnderlying(s));
-    const {appId}=f.fyersCreds();
+    return {rows:await brokerQuoteRows(token,symbols),error:null};
+  }catch(e){return {rows:[] as MiQuote[],error:e instanceof Error?e.message:'Quotes unavailable'};}
+});
+async function brokerQuoteRows(token:string,symbols:string[]):Promise<MiQuote[]> {
+    const f=await import('./fyers.server'),{appId}=f.fyersCreds();
     const r=await fetch(`${f.FYERS_API}/data/quotes?${new URLSearchParams({symbols:symbols.join(',')})}`,{headers:{Authorization:`${appId}:${token}`}});
     const j=await r.json() as {s?:string;d?:{n:string;s?:string;v?:Record<string,unknown>}[]};
     if(!r.ok||j.s!=='ok')throw new Error('Fyers quotes unavailable — check your session and instrument permissions.');
@@ -50,9 +63,8 @@ export const getMarketQuotes = createServerFn({method:'POST'}).inputValidator(i=
       const v=j.d?.find(x=>x.n===symbol&&x.s==='ok')?.v;
       const ts=miNumber(v?.['tt']);
       return {symbol,name:String(v?.['short_name']??v?.['description']??symbol),group:symbol.startsWith('MCX:')?'MCX futures':symbol.includes('USDINR')?'Currency futures':symbol.endsWith('FUT')?'Futures':symbol.endsWith('INDEX')?'Indian index':'Equity',price:miNumber(v?.['lp']),previous:miNumber(v?.['prev_close_price']),change:miNumber(v?.['ch']),pct:miNumber(v?.['chp']),open:miNumber(v?.['open_price']),high:miNumber(v?.['high_price']),low:miNumber(v?.['low_price']),volume:miNumber(v?.['volume']),at:ts?new Date(ts*1000).toISOString():null,currency:'INR',status:v?'Fyers quote snapshot — not streaming':'No permitted quote returned'};
-    });return {rows,error:null};
-  }catch(e){return {rows:[] as MiQuote[],error:e instanceof Error?e.message:'Quotes unavailable'};}
-});
+    });return rows;
+}
 
 export const getMarketChart = createServerFn({method:'POST'}).inputValidator(i=>z.object({symbol:symbolSchema,tf:z.enum(['5','15','60','240','D','W','M'])}).parse(i)).handler(async({data})=>{
   const f=await import('./fyers.server'),token=getCookie(f.TOKEN_COOKIE);if(!token)throw new Error('Connect Fyers for price charts.');
@@ -94,7 +106,9 @@ export const marketIntelligenceHistory = createServerFn({method:'POST'}).inputVa
   if(data.action==='save'){
     // Snapshot is reconstructed server-side from fetched sources, never client-invented market numbers.
     const s=await import('./mii-sources.server');
-    const [cash,positions,indices,stocks,constituents,events,results]=await Promise.all([s.miCashData(),s.miPositionData(data.id??new Date(Date.now()-86400000).toISOString().slice(0,10)),s.miIndexData(),s.miStockData(),s.miConstituents(),s.miEvents(),s.miResults()]);
+    const [cash,indices,stocks,constituents,events,results]=await Promise.all([s.miCashData(),s.miIndexData(),s.miStockData(),s.miConstituents(),s.miEvents(),s.miResults()]);
+    const reported=cash.rows[0]?.date,reportDate=reported?new Date(reported):null;
+    const positions=await s.miPositionData(reportDate&&Number.isFinite(reportDate.getTime())?reportDate.toISOString().slice(0,10):new Date(Date.now()-86400000).toISOString().slice(0,10));
     const snapshot={at:new Date().toISOString(),cash,positions,indices,stocks,constituents,events,results};
     const out=await db.from('mii_snapshots').upsert({owner_key:key,snapshot_key:snapshot.at,captured_at:snapshot.at,snapshot:snapshot as unknown as import('@/integrations/supabase/types').Json});if(out.error)throw new Error('Snapshot could not be saved.');
   }
@@ -108,10 +122,12 @@ export const marketAiReport = createServerFn({method:'POST'}).inputValidator(i=>
   const owner=j.data.fy_id,{supabaseAdmin:db}=await import('@/integrations/supabase/client.server');
   const blocked=await db.from('mii_ai_access').select('*').eq('owner_key',owner).maybeSingle();
   if(blocked.error)throw new Error('AI access state could not be checked.');
-  if(blocked.data){if(!data.resume)throw new Error(blocked.data.reason);await db.from('mii_ai_access').delete().eq('owner_key',owner);}
+  if(blocked.data){if(!data.resume)throw new Error(blocked.data.reason);const cleared=await db.from('mii_ai_access').delete().eq('owner_key',owner);if(cleared.error)throw new Error('AI pause could not be cleared.');}
   const key=process.env['LOVABLE_API_KEY'];if(!key)throw new Error('AI is not configured.');
   const s=await import('./mii-sources.server');const [cash,indices,stocks,events,results]=await Promise.all([s.miCashData(),s.miIndexData(),s.miStockData(),s.miEvents(),s.miResults()]);
-  const evidence={cash,indices,stocks,events:{...events,rows:events.rows.slice(0,40)},results:{...results,rows:results.rows.slice(0,40)}};
+  const cashDate=cash.rows[0]?.date,reportedDate=cashDate?new Date(cashDate):null;
+  const positions=reportedDate&&Number.isFinite(reportedDate.getTime())?await s.miPositionData(reportedDate.toISOString().slice(0,10)):null;
+  const evidence={cash,positions,indices,stocks,events:{...events,rows:events.rows.slice(0,40)},results:{...results,rows:results.rows.slice(0,40)}};
   if(!cash.rows.length&&!indices.rows.length&&!stocks.rows.length)throw new Error('Required market evidence is unavailable; no outlook generated.');
   const {createResponsesCall}=await import('./mii/responses.server');
   try{

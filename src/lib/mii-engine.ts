@@ -11,7 +11,8 @@ export type MiFinancial = { symbol: string; period: string; basis: string; reven
 export type MiSnapshot = { at: string; cash: MiDataset<MiCash>; positions: MiDataset<MiPosition>; indices: MiDataset<MiQuote>; constituents: MiDataset<MiConstituent>; stocks: MiDataset<MiQuote>; events: MiDataset<MiEvent>; results: MiDataset<MiFinancial>; global: MiDataset<MiQuote>; commodities: MiDataset<MiQuote>; errors: string[] };
 export const miNumber = (value: unknown): number | null => {
   if (value === null || value === undefined || value === '' || value === '-' || typeof value === 'boolean') return null;
-  const n = Number(String(value).replace(/,/g, '').trim()); return Number.isFinite(n) ? n : null;
+  const text = String(value).replace(/,/g, '').trim(); if (!text) return null;
+  const n = Number(text); return Number.isFinite(n) ? n : null;
 };
 export function miCsv(text: string): Record<string, string>[] {
   const rows: string[][] = []; let row: string[] = [], cell = '', quoted = false;
