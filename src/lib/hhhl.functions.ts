@@ -107,7 +107,7 @@ export const saveHhhlHistory=createServerFn({method:'POST'}).inputValidator(i=>z
     const prior=old.data?.snapshot as unknown as HhhlRow|undefined;const terminal=prior&&['SETUP INVALIDATED','SETUP EXPIRED'].includes(prior.stage);
     const snapshot=terminal?{...row,stage:prior.stage}:row;const events:unknown[]=Array.isArray(old.data?.events)?[...old.data.events]:[];
     if(!prior||prior.stage!==snapshot.stage)events.push({at:Date.now(),stage:snapshot.stage,symbol:row['symbol'],tf:row['tf'],price:row['current'],fib:row['fib'],option:row['option'],plan:row['plan']});
-    const result=await db.from('hhhl_history').upsert({owner_key:key,setup_id:row.id,snapshot:snapshot as unknown as import('@/integrations/supabase/types').Json,events:events as import('@/integrations/supabase/types').Json,updated_at:new Date().toISOString()});if(result.error)throw new Error('History save failed');
+    const result=await db.from('hhhl_history').upsert({owner_key:key,setup_id:row.id,snapshot:snapshot as unknown as NonNullable<import('@/integrations/supabase/types').Json>,events:events as NonNullable<import('@/integrations/supabase/types').Json>,updated_at:new Date().toISOString()});if(result.error)throw new Error('History save failed');
   }return {ok:true};
 });
 export const hhhlValidation=createServerFn({method:'POST'}).inputValidator(i=>z.object({symbol:z.string().regex(/^[A-Z0-9&._-]{1,25}$/),tf:z.enum(['15','60']),config}).parse(i)).handler(async({data})=>{

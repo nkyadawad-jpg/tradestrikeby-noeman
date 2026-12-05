@@ -110,7 +110,7 @@ export const marketIntelligenceHistory = createServerFn({method:'POST'}).inputVa
     const reported=cash.rows[0]?.date,reportDate=reported?new Date(reported):null;
     const positions=await s.miPositionData(reportDate&&Number.isFinite(reportDate.getTime())?reportDate.toISOString().slice(0,10):new Date(Date.now()-86400000).toISOString().slice(0,10));
     const snapshot={at:new Date().toISOString(),cash,positions,indices,stocks,constituents,events,results};
-    const out=await db.from('mii_snapshots').upsert({owner_key:key,snapshot_key:snapshot.at,captured_at:snapshot.at,snapshot:snapshot as unknown as import('@/integrations/supabase/types').Json});if(out.error)throw new Error('Snapshot could not be saved.');
+    const out=await db.from('mii_snapshots').upsert({owner_key:key,snapshot_key:snapshot.at,captured_at:snapshot.at,snapshot:snapshot as unknown as NonNullable<import('@/integrations/supabase/types').Json>});if(out.error)throw new Error('Snapshot could not be saved.');
   }
   const out=await db.from('mii_snapshots').select('snapshot_key,captured_at,snapshot').eq('owner_key',key).order('captured_at',{ascending:false}).limit(250);if(out.error)throw new Error('History unavailable.');return out.data;
 });
