@@ -16,24 +16,25 @@ export type Database = {
     Tables: {
       hhhl_history: {
         Row: {
-          events: Json
+          events: NonNullable<Json>
           owner_key: string
           setup_id: string
-          snapshot: Json
+          snapshot: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          events?: Json
+          events?: NonNullable<Json>
           owner_key: string
           setup_id: string
-          snapshot: Json
+          snapshot: NonNullable<Json>
           updated_at?: string
         }
         Update: {
-          events?: Json
+          events?: NonNullable<Json>
           owner_key?: string
           setup_id?: string
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -45,6 +46,7 @@ export type Database = {
           reason: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           blocked_status: number
           owner_key: string
@@ -62,27 +64,28 @@ export type Database = {
       mii_exchange_daily: {
         Row: {
           captured_at: string
-          cash: Json
-          indices: Json
-          positions: Json
+          cash: NonNullable<Json>
+          indices: NonNullable<Json>
+          positions: NonNullable<Json>
           report_date: string
-          sources: Json
+          sources: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           captured_at?: string
-          cash?: Json
-          indices?: Json
-          positions?: Json
+          cash?: NonNullable<Json>
+          indices?: NonNullable<Json>
+          positions?: NonNullable<Json>
           report_date: string
-          sources?: Json
+          sources?: NonNullable<Json>
         }
         Update: {
           captured_at?: string
-          cash?: Json
-          indices?: Json
-          positions?: Json
+          cash?: NonNullable<Json>
+          indices?: NonNullable<Json>
+          positions?: NonNullable<Json>
           report_date?: string
-          sources?: Json
+          sources?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -90,19 +93,20 @@ export type Database = {
         Row: {
           captured_at: string
           owner_key: string
-          snapshot: Json
+          snapshot: NonNullable<Json>
           snapshot_key: string
         }
+        ComputedFields: never
         Insert: {
           captured_at?: string
           owner_key: string
-          snapshot: Json
+          snapshot: NonNullable<Json>
           snapshot_key: string
         }
         Update: {
           captured_at?: string
           owner_key?: string
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
           snapshot_key?: string
         }
         Relationships: []
