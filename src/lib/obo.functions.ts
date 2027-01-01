@@ -6,7 +6,7 @@ import { FNO_UNIVERSE, FNO_INDICES, FNO_STOCKS } from "./fno-universe";
 
 export type { OboHit, OboMissing };
 export { FNO_UNIVERSE, FNO_INDICES, FNO_STOCKS };
-/** Full NSE F&O universe (indices + ~250 option-eligible stocks). */
+/** Full NSE F&O universe: supported indices plus the shared current stock list. */
 export const OBO_DEFAULT_UNIVERSE = FNO_UNIVERSE;
 
 export const fyersStatus = createServerFn({ method: "GET" }).handler(async () => {

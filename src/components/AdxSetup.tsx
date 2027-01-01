@@ -24,7 +24,7 @@ const FNO_SET = new Set<string>(FNO_STOCKS);
 const UNIVERSE = Array.from(new Set([...FNO_STOCKS, ...PA_UNIVERSE_500, ...NSE_ALL]));
 const SIZES = [
   { v: "idx", l: `All Indices (${HP_INDICES.length})`, n: HP_INDICES.length },
-  { v: "fno", l: "250 F&O Stocks", n: FNO_SET.size },
+  { v: "fno", l: `${FNO_STOCKS.length} F&O Stocks`, n: FNO_SET.size },
   { v: "500", l: "500 Stocks", n: 500 }, { v: "1000", l: "1000 Stocks", n: 1000 },
   { v: "2000", l: "2000 Stocks", n: 2000 }, { v: "all", l: `All Available (${UNIVERSE.length})`, n: UNIVERSE.length },
 ];

@@ -224,7 +224,7 @@ export function ElliottWaveStrike() {
 
       {view === "scan" && (<>
         <div className="flex flex-wrap items-center gap-2">
-          {sel(size, setSize, [["250", "250 F&O"], ["500", "500 stocks"], ["1000", "1,000 stocks"]])}
+          {sel(size, setSize, [["250", `${FNO_STOCKS.length} F&O`], ["500", "500 stocks"], ["1000", "1,000 stocks"]])}
           {busy
             ? <Button size="sm" variant="destructive" onClick={() => { stop.current = true; }}>Stop ({prog.done}/{prog.total})</Button>
             : <Button size="sm" onClick={() => void run()}><RefreshCw className="mr-1.5 h-4 w-4" />Scan {UNI[size]!.length.toLocaleString()} stocks</Button>}
