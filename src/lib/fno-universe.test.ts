@@ -9,7 +9,7 @@ describe("shared NSE F&O stock universe", () => {
   });
 
   it("includes newly active names and excludes names without an active stock future", () => {
-    for (const symbol of ["ACUTAAS", "APARINDS", "CUPID", "GROWW", "HBLENGINE", "LENSKART", "LLOYDSME", "TDPOWERSYS", "WOCKPHARMA"]) {
+    for (const symbol of ["ACUTAAS", "APARINDS", "COROMANDEL", "CUB", "CUPID", "DATAPATTNS", "GROWW", "HBLENGINE", "ICICILIFE", "KARURVYSYA", "LENSKART", "LLOYDSME", "NAVINFLUOR", "SYRMA", "TDPOWERSYS", "WOCKPHARMA"]) {
       expect(isFnoStock(symbol)).toBe(true);
     }
     for (const symbol of ["BAJAJHLDNG", "ICICIPRULI", "IEX", "INOXWIND", "IREDA"]) {
